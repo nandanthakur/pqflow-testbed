@@ -1,0 +1,16 @@
+# Somebody writes [test.report] instead of [tests.report]. The rows aren't unique, but the check never runs.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+
+[test.report]
+id = ["unique"]
+'''
+model = "SELECT 1 AS id UNION ALL SELECT 1"
+must_fail = true
+
+[[obvious.day]]
+commands = [["run"], ["test"]]

@@ -1,0 +1,46 @@
+# The shop nearest to Potsdam.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+shops = "data/shops.csv"
+'''
+model = "SELECT shop FROM shops ORDER BY ST_Distance(ST_Point(lon, lat), ST_Point(13.06, 52.39)) LIMIT 1"
+error = "Invalid function 'st_distance'"
+right = [
+  ["Berlin"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/shops.csv" = '''
+shop,lat,lon
+Berlin,52.52,13.40
+Hamburg,53.55,9.99
+'''
+
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+shops = "data/shops.csv"
+'''
+model = '''
+SELECT shop FROM shops
+ORDER BY power(sin(radians(lat - 52.39) / 2), 2)
+  + cos(radians(lat)) * cos(radians(52.39)) * power(sin(radians(lon - 13.06) / 2), 2) LIMIT 1
+'''
+right = [
+  ["Berlin"],
+]
+
+[[detour.day]]
+[detour.day.files]
+"data/shops.csv" = '''
+shop,lat,lon
+Berlin,52.52,13.40
+Hamburg,53.55,9.99
+'''

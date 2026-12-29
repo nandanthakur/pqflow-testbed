@@ -1,0 +1,67 @@
+# The latest two orders of each customer.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+customers = "data/customers.csv"
+'''
+model = '''
+SELECT c.id AS customer, o.id AS order_id FROM customers c
+CROSS JOIN LATERAL (SELECT id FROM orders WHERE customer = c.id ORDER BY id DESC LIMIT 2) o
+'''
+error = "OuterReferenceColumn"
+right = [
+  ["7", "3"],
+  ["7", "2"],
+  ["8", "4"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/orders.csv" = '''
+id,customer
+1,7
+2,7
+3,7
+4,8
+'''
+"data/customers.csv" = '''
+id,shop
+7,1
+8,1
+'''
+
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+'''
+model = '''
+SELECT customer, id AS order_id FROM orders
+QUALIFY ROW_NUMBER() OVER (PARTITION BY customer ORDER BY id DESC) <= 2
+'''
+right = [
+  ["7", "3"],
+  ["7", "2"],
+  ["8", "4"],
+]
+
+[[detour.day]]
+[detour.day.files]
+"data/orders.csv" = '''
+id,customer
+1,7
+2,7
+3,7
+4,8
+'''
+"data/customers.csv" = '''
+id,shop
+7,1
+8,1
+'''

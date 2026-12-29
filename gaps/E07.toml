@@ -1,0 +1,45 @@
+# Months from rows to columns.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+budget = "data/budget.csv"
+'''
+model = "SELECT * FROM budget PIVOT (SUM(amount) FOR month IN ('jan', 'feb'))"
+error = "Unsupported ast node Pivot"
+right = [
+  ["rent", "10", "20"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/budget.csv" = '''
+account,month,amount
+rent,jan,10
+rent,feb,20
+'''
+
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+budget = "data/budget.csv"
+'''
+model = '''
+SELECT account, SUM(amount) FILTER (WHERE month = 'jan') AS jan, SUM(amount) FILTER (WHERE month = 'feb') AS feb
+FROM budget GROUP BY account
+'''
+right = [
+  ["rent", "10", "20"],
+]
+
+[[detour.day]]
+[detour.day.files]
+"data/budget.csv" = '''
+account,month,amount
+rent,jan,10
+rent,feb,20
+'''

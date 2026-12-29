@@ -1,0 +1,17 @@
+# Median and 90th percentile.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+'''
+model = '''
+SELECT median(v) AS median, percentile_cont(0.9) WITHIN GROUP (ORDER BY v) AS p90
+FROM (VALUES (1.0), (2.0), (3.0), (4.0), (5.0)) AS t(v)
+'''
+right = [
+  ["3.0", "4.6"],
+]
+
+[[obvious.day]]

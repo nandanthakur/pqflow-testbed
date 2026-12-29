@@ -1,0 +1,57 @@
+# Who looked, put it in the cart and paid, in this order.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+clicks = "data/clicks.csv"
+'''
+model = '''
+SELECT visitor FROM clicks MATCH_RECOGNIZE (
+  PARTITION BY visitor ORDER BY at MEASURES V.at AS first_view PATTERN (V C P)
+  DEFINE V AS page = 'view', C AS page = 'cart', P AS page = 'pay')
+'''
+error = "Unsupported ast node MatchRecognize"
+right = [
+  ["1"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/clicks.csv" = '''
+visitor,at,page
+1,1,view
+1,2,cart
+1,3,pay
+2,1,cart
+2,2,view
+'''
+
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+clicks = "data/clicks.csv"
+'''
+model = '''
+SELECT DISTINCT visitor FROM (
+  SELECT visitor, page, LEAD(page) OVER steps AS second, LEAD(page, 2) OVER steps AS third
+  FROM clicks WINDOW steps AS (PARTITION BY visitor ORDER BY at)
+) WHERE page = 'view' AND second = 'cart' AND third = 'pay'
+'''
+right = [
+  ["1"],
+]
+
+[[detour.day]]
+[detour.day.files]
+"data/clicks.csv" = '''
+visitor,at,page
+1,1,view
+1,2,cart
+1,3,pay
+2,1,cart
+2,2,view
+'''
