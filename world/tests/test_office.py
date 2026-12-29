@@ -1,11 +1,11 @@
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 from openpyxl import load_workbook
 
-from world.office import PLANNED, budget, rates, rates_as_csv, write_budget
+from world.office import CORRECTED_ON, PLANNED, Rates, budget, rates, rates_as_csv, write_budget
 
 
 class Office(unittest.TestCase):
@@ -29,3 +29,21 @@ class Office(unittest.TestCase):
         found = rates(1, [date(2026, 7, 3), date(2026, 7, 4), date(2026, 7, 5)])
         self.assertEqual({rate.day for rate in found}, {date(2026, 7, 3)})
         self.assertEqual(rates_as_csv(found).decode().splitlines()[0], "date,currency,rate")
+
+
+class TheRates(unittest.TestCase):
+    JUNE, FRIDAY, SUNDAY = date(2026, 6, 29), date(2026, 7, 3), date(2026, 7, 5)
+
+    def test_a_weekend_has_the_rate_of_friday(self):
+        friday, sunday, monday = (Rates(1).per_euro(date(2026, 6, day), "CHF") for day in (12, 14, 15))
+        self.assertEqual(sunday, friday)
+        self.assertNotEqual(monday, friday)
+
+    def test_the_bank_corrects_both_and_we_go_by_the_one_in_the_open_month(self):
+        ours, days = Rates(1, CORRECTED_ON - timedelta(days=1)), (self.JUNE, self.FRIDAY)
+        before = ours.published(days), [ours.per_euro(day, "CHF") for day in (*days, self.SUNDAY)]
+        ours.today = CORRECTED_ON
+        after = ours.published(days), [ours.per_euro(day, "CHF") for day in (*days, self.SUNDAY)]
+        changed = [new.day for old, new in zip(before[0], after[0]) if old != new]
+        self.assertEqual(changed, [self.JUNE, self.FRIDAY])
+        self.assertEqual([old != new for old, new in zip(before[1], after[1])], [False, True, True])

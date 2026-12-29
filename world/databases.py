@@ -16,6 +16,7 @@ from world.billing import Billing
 from world.catalogue import Product
 from world.company import State
 from world.finance import Finance
+from world.office import Rates
 from world.payments import Payment
 from world.warehouse import Warehouse
 
@@ -23,6 +24,7 @@ from world.warehouse import Warehouse
 @dataclass
 class Databases:
     seed: int
+    rates: Rates
     mysql: pymysql.Connection
     mssql: pymssql.Connection
     mongo: Database
@@ -31,7 +33,7 @@ class Databases:
     products: dict[str, Product] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        self.warehouse, self.finance = Warehouse(self.seed), Finance(self.seed)
+        self.warehouse, self.finance = Warehouse(self.seed), Finance(self.seed, self.rates)
         warehouse.create(self.mysql)
         finance.create(self.mssql)
 
@@ -61,7 +63,7 @@ def urls(password: str) -> dict[str, str]:
 
 
 @contextmanager
-def connected(seed: int) -> Iterator[Databases]:
+def connected(seed: int, rates: Rates) -> Iterator[Databases]:
     password = os.environ["MSSQL_PASSWORD"]
     with pymssql.connect("mssql", "sa", password, autocommit=True) as server, server.cursor() as cursor:
         cursor.execute("CREATE DATABASE finance")
@@ -70,4 +72,4 @@ def connected(seed: int) -> Iterator[Databases]:
         pymssql.connect("mssql", "sa", password, "finance") as mssql,
         pymongo.MongoClient("mongodb://mongodb:27017") as mongo,
     ):
-        yield Databases(seed, mysql, mssql, mongo["catalogue"])
+        yield Databases(seed, rates, mysql, mssql, mongo["catalogue"])

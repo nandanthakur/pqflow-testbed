@@ -11,7 +11,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from world.answers import CENT, euros, split
 from world.catalogue import Product, ean
 from world.company import BERLIN, State
-from world.finance import Finance, rate
+from world.finance import Finance
 from world.payments import Payments
 from world.warehouse import Movement, Warehouse
 
@@ -112,7 +112,8 @@ def costed(warehouse: Warehouse, finance: Finance) -> Costs:
     boxes = defaultdict(deque)
     for receipt in warehouse.receipts:
         order = finance.orders[receipt.purchase_order]
-        per_euro = Decimal(1) if order.currency == "EUR" else rate(finance.seed, berlin(receipt.received_at), order.currency)
+        day = berlin(receipt.received_at)
+        per_euro = Decimal(1) if order.currency == "EUR" else finance.rates.per_euro(day, order.currency)
         boxes[receipt.item].append((order.unit_cost / per_euro).quantize(UNIT, ROUND_HALF_UP))
     shelves, newest, found = defaultdict(Shelf), {}, Costs()
     pieces, cost_before = defaultdict(int), defaultdict(lambda: Decimal(0))

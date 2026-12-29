@@ -26,7 +26,7 @@ from world.crm import Crm
 from world.dimensions import ALWAYS, Dimensions
 from world.databases import Databases, connected, urls
 from world.files import OF_TILLS, Files
-from world.office import Rate
+from world.office import Rate, Rates
 from world.payments import Payments
 from world.s3 import REGION, Bucket
 from world.support import SupportApi
@@ -38,7 +38,7 @@ PROJECT = ROOT / ".project"  # a copy, as the company changes its project while 
 CHANGES = ROOT / "check" / "changes"  # the files that it writes anew, in a folder for each such day
 SERVER = "postgres://postgres@postgres:5432"
 S3_HOST = "s3:9000"
-SEED, LAST_DAY = 1, 7
+SEED, LAST_DAY = 1, 8
 SHOWN = 5
 # The models that are copied to the dashboards, and their tables.
 DASHBOARDS = {
@@ -251,15 +251,15 @@ def play(
     bucket.create()
     clickhouse.create()
     dimensions, segments, starts = Dimensions(), exports.Segments(), []
-    states, payments = company.days(SEED, last), Payments(SEED)
-    files = Files(WORK / "incoming", bucket.put, SEED, list(states[-1].orders.values()))
+    states, payments, rates = company.days(SEED, last), Payments(SEED), databases.rates
+    files = Files(WORK / "incoming", bucket.put, SEED, rates, list(states[-1].orders.values()))
     good = True
     # Nothing is prepared: the loader's temporary table has other columns each time.
     with psycopg.connect(f"{SERVER}/store", autocommit=True, prepare_threshold=None) as connection:
         store.create(connection)
         before, report = None, []
         for day, now in enumerate(states):
-            today = company.dates(day)[-1]
+            today = rates.today = company.dates(day)[-1]
             paid = payments.work(company.dates(day), before, now)
             billing.billing.work(company.dates(day), now)
             desk.tickets, desk.requests = support.tickets(SEED, day), 0
@@ -299,16 +299,16 @@ def play(
             good &= has_skipped(set() if day == 0 else READS_FILES - new)
             execute(environment, day, "pqflow", "test")
             right = files.right | databases.right() | billing.billing.right() | support.right(desk.tickets)
-            rates = [Rate(*row) for row in files.right["stg_exchange_rates"]]
-            right |= payments.right() | identity.right(records) | dimensions.right(now, persons, databases.products, rates)
+            ours = [Rate(on, currency, rates.per_euro(on, currency)) for on, currency, _ in right["stg_exchange_rates"]]
+            right |= payments.right() | identity.right(records) | dimensions.right(now, persons, databases.products, ours)
             events = files.right["stg_shipment_events"]
             ledger = databases.finance
             right |= money.right(today, now, dimensions, payments, events, billing.billing, ledger)
             freight = files.right["stg_freight_charges"]
             right |= goods.right(now, databases.warehouse, ledger, payments, freight, databases.products)
-            right |= earned.right(today, billing.billing)
+            right |= earned.right(today, billing.billing, rates)
             right |= visits.right(now, payments, right["stg_clicks"], right["stg_ad_costs"])
-            right |= members.right(today, billing.billing)
+            right |= members.right(today, billing.billing, rates)
             right |= service.right(today, now, desk.tickets, persons)
             right |= customers.right(today, persons, right) | planning.right(today, right) | shelves.right(right)
             right |= exports.right(right)
@@ -354,7 +354,7 @@ def main() -> int:
             BillingApi(Billing(SEED), port=8082) as billing,
             SupportApi(port=8083) as desk,
             Traffic(S3_HOST, port=8084) as traffic,
-            connected(SEED) as databases,
+            connected(SEED, Rates(SEED)) as databases,
         ):
             good = play(options.days, crm, bank, billing, desk, bucket, traffic, databases)
     except Failed as error:

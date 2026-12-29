@@ -12,6 +12,7 @@ from world.answers import CENT
 from world.billing import Billing
 from world.company import BERLIN
 from world.money import in_euro
+from world.office import Rates
 
 NOTHING = Decimal("0.00")
 
@@ -37,8 +38,8 @@ class Document:
         return earned
 
 
-def right(today: date, billing: Billing) -> dict[str, list[tuple]]:
-    found = documents(billing)
+def right(today: date, billing: Billing, rates: Rates) -> dict[str, list[tuple]]:
+    found = documents(billing, rates)
     rows = earned(found)
     return {
         "fct_earned_revenue": rows,
@@ -47,7 +48,7 @@ def right(today: date, billing: Billing) -> dict[str, list[tuple]]:
     }
 
 
-def documents(billing: Billing) -> list[Document]:
+def documents(billing: Billing, rates: Rates) -> list[Document]:
     """The generator knows from when a refund counts. The model has to find it out."""
     found = []
     for i in billing.invoices.values():
@@ -58,7 +59,7 @@ def documents(billing: Billing) -> list[Document]:
     made = []
     for key, membership, created_at, first_day, period_end, cents, currency in found:
         day = created_at.replace(tzinfo=timezone.utc).astimezone(BERLIN).date()
-        euros = in_euro(billing.seed, day, Decimal(cents) / 100, currency)
+        euros = in_euro(rates, day, Decimal(cents) / 100, currency)
         made.append(Document(key, membership, day, first_day, period_end, euros))
     return made
 

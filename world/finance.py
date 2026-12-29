@@ -11,7 +11,7 @@ import pymssql
 from world.answers import CENT
 from world.billing import Billing
 from world.company import BERLIN
-from world.office import SHOPS, rates
+from world.office import CORRECTED_ON, SHOPS, Rates
 from world.payments import Payment
 from world.warehouse import Purchase, Warehouse
 
@@ -52,6 +52,7 @@ COST_CENTRES = [("WEB", "Web store"), *((shop.id, f"Laden {shop.name}") for shop
 SUPPLIERS = [("Zeltwerk Müller", "EUR"), ("Alpin Größ AG", "CHF"), ("Summit Gear Inc.", "USD"), ("Nähhaus Süd", "EUR")]
 DAYS_TO_PAY = 30
 CUT = 20  # finance takes what billing has at this hour, so what comes later is booked a day later
+FORGOTTEN_ON = date(2026, 7, 7)  # a rent in francs for the month before, which is closed
 DOCUMENTS = {"sales": "SALES", "cancelled": "CANCEL", "returned": "RETURN"}
 
 
@@ -93,6 +94,7 @@ class Invoice:
 @dataclass
 class Finance:
     seed: int
+    rates: Rates
     postings: list[Posting] = field(default_factory=list)
     orders: dict[str, PurchaseOrder] = field(default_factory=dict)
     invoices: dict[str, Invoice] = field(default_factory=dict)
@@ -117,6 +119,11 @@ class Finance:
         for day in days:
             if day.day == 1:
                 self.month(day)
+            if day == FORGOTTEN_ON:
+                last = day.replace(day=1) - timedelta(days=1)
+                self.book(f"RENT-ZRH-{last:%Y-%m}-B", at(day, 11), last, "6100", "1600", Decimal(1_200), "CHF", "ZRH")
+            if day == CORRECTED_ON:
+                self.book_again(day, of_billing)
             for number in due[day]:
                 invoice = replace(self.invoices[number], status="paid", updated_at=at(day, 10))
                 self.invoices[number] = invoice
@@ -154,7 +161,7 @@ class Finance:
             totals["MREFUND", booking_day(refund.created_at), currency] -= Decimal(refund.cents) / 100
         found = defaultdict(Decimal)
         for (document, day, currency), amount in totals.items():
-            found[document, day] += amount if currency == "EUR" else amount / rate(self.seed, day, currency)
+            found[document, day] += amount if currency == "EUR" else amount / self.rates.per_euro(day, currency)
         return defaultdict(Decimal, {key: amount.quantize(CENT, ROUND_HALF_UP) for key, amount in found.items()})
 
     def month(self, day: date) -> None:
@@ -165,6 +172,17 @@ class Finance:
         last = day - timedelta(days=1)
         amount = Decimal(rng.randrange(100_000, 500_000)) / 100
         self.book(f"FREIGHT-{last:%Y-%m}", at(day, 9), last, "6000", "1600", amount, "EUR", "WEB")
+
+    def book_again(self, today: date, of_billing: dict[tuple[str, date], Decimal]) -> None:
+        """A rate of this month was corrected, so the memberships of its days are worth more or less: book the difference."""
+        booked = defaultdict(Decimal)
+        for posting in self.postings:
+            if posting.account == "1200":
+                booked[posting.document, posting.booked_on] += posting.amount
+        for day in (today.replace(day=n) for n in range(1, today.day)):
+            for kind in ("MEMBER", "MREFUND"):
+                difference = of_billing[kind, day] - booked[f"{kind}-{day}", day]
+                self.book(f"{kind}-{day}-B", at(today, 12), day, "1200", "4200", difference, "EUR", "WEB")
 
     def priced(self, purchase: Purchase) -> PurchaseOrder:
         rng = random.Random(f"{self.seed} supplier {purchase.item}")
@@ -259,12 +277,6 @@ def booking_day(created_at: datetime) -> date:
     """The day on which finance books what billing has made at this time."""
     local = created_at.replace(tzinfo=timezone.utc).astimezone(BERLIN)
     return local.date() + timedelta(days=local.hour >= CUT)
-
-
-def rate(seed: int, day: date, currency: str) -> Decimal:
-    """At a weekend that of the Friday before."""
-    day -= timedelta(days=max(day.weekday() - 4, 0))
-    return next(rate.per_euro for rate in rates(seed, [day]) if rate.currency == currency)
 
 
 def with_offset(utc: datetime) -> str:

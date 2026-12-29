@@ -308,6 +308,9 @@ shop_id = ["not_null", { relationships = { table = "stg_shops", column = "shop_i
 [tests.rejected_till_sales]
 shop_id = ["not_null", { relationships = { table = "stg_shops", column = "shop_id" } }]
 
+[tests.booking_rates]
+per_euro = ["not_null", { range = { min = 0.5, max = 2 } }]
+
 [tests.stg_shops]
 shop_id = ["not_null", "unique"]
 

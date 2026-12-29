@@ -7,6 +7,7 @@ from world.catalogue import Product, Variant, ean
 from world.company import Line, Order, State
 from world.finance import Finance
 from world.goods import Shelf, costed, gross_margin, shipped_lines, stock_outs, supplier_invoices
+from world.office import Rates
 from world.payments import Payment, Payments
 from world.warehouse import Movement, Purchase, Receipt, Warehouse
 
@@ -20,7 +21,7 @@ def at(day: date, hour: int = 12) -> datetime:
 
 def company(*boxes: tuple[int, int, str]) -> tuple[Warehouse, Finance]:
     """A warehouse that got these boxes, as (ordered, received, price of one in euros), one a day."""
-    warehouse, finance = Warehouse(1), Finance(1)
+    warehouse, finance = Warehouse(1), Finance(1, Rates(1))
     for n, (ordered, received, price) in enumerate(boxes, start=1):
         day = DAY + timedelta(days=n - 1)
         purchase = Purchase(f"PO-{n}", ITEM, ordered, day)

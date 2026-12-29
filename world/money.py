@@ -9,7 +9,8 @@ from world.answers import CENT, euros, of_orders
 from world.billing import Billing
 from world.company import BERLIN, State
 from world.dimensions import ALWAYS, Dimensions, accounts
-from world.finance import Finance, booking_day, rate
+from world.finance import Finance, booking_day
+from world.office import Rates
 from world.payments import Payments, in_utc
 
 KINDS = ["sales", "cancelled", "returned", "memberships", "membership refunds"]
@@ -41,7 +42,7 @@ def right(
     billing: Billing,
     finance: Finance,
 ) -> dict[str, list[tuple]]:
-    found = charges(today, payments, billing)
+    found = charges(today, payments, billing, finance.rates)
     return {
         "fct_order_lines": order_lines(state, dimensions),
         "fct_orders": orders(state, payments, events),
@@ -90,7 +91,7 @@ def orders(state: State, payments: Payments, events: list[tuple]) -> list[tuple]
     return rows
 
 
-def charges(today: date, payments: Payments, billing: Billing) -> list[Charge]:
+def charges(today: date, payments: Payments, billing: Billing, rates: Rates) -> list[Charge]:
     """What is booked tomorrow has the rate of today until then."""
     found = []
     for p in payments.all:
@@ -102,13 +103,13 @@ def charges(today: date, payments: Payments, billing: Billing) -> list[Charge]:
     for key, kind, cents, currency, created_at in of_billing:
         amount, booked_on = Decimal(cents) / 100, booking_day(created_at)
         day = created_at.replace(tzinfo=timezone.utc).astimezone(BERLIN).date()
-        in_euros = [in_euro(billing.seed, min(on, today), amount, currency) for on in (day, booked_on)]
+        in_euros = [in_euro(rates, min(on, today), amount, currency) for on in (day, booked_on)]
         found.append(Charge("billing", key, kind, day, amount, currency, in_euros[0], booked_on, in_euros[1]))
     return found
 
 
-def in_euro(seed: int, day: date, amount: Decimal, currency: str) -> Decimal:
-    per_euro = Decimal(1) if currency == "EUR" else rate(seed, day, currency)
+def in_euro(rates: Rates, day: date, amount: Decimal, currency: str) -> Decimal:
+    per_euro = Decimal(1) if currency == "EUR" else rates.per_euro(day, currency)
     return (amount / per_euro).quantize(CENT, ROUND_HALF_UP)
 
 
@@ -118,7 +119,7 @@ def ledger(finance: Finance) -> list[tuple]:
     for p in finance.postings:
         posted: datetime = p.posted_at.replace(tzinfo=timezone.utc).astimezone(BERLIN)
         is_late = (posted.year, posted.month) > (p.booked_on.year, p.booked_on.month)
-        amount = in_euro(finance.seed, p.booked_on, p.amount, p.currency)
+        amount = in_euro(finance.rates, p.booked_on, p.amount, p.currency)
         rows.append(
             (p.id, p.document, p.account, root[p.account], p.cost_centre, p.booked_on)
             + (posted.date() if is_late else p.booked_on, p.amount, p.currency, amount)

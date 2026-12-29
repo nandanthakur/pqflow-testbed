@@ -69,14 +69,23 @@ change of the columns that are followed makes a new version. All others are as t
 | `dim_product` | an item while it had a category and a price | It follows `category`, `price` and `is_discontinued`. A version begins at the time of the run that saw it first: the catalogue doesn't know a better one |
 | `dim_account` | an account | `level` is 1 at the top. `root` is the account at the top of its branch, and `path` has all names from there. A leaf has no account below it |
 | `dim_date` | a day of the years 2025 and 2026 of the company | see below |
-| `fx_daily` | a currency on a day | Units for one euro. A day without a rate has the last one before it, and `rate_day` says of which day that is. It goes on for three days after the newest rate. The euro is always 1 |
+| `fx_daily` | a currency on a day | Units for one euro, as [we go by them](#a-corrected-rate). A day without a rate has the last one before it, and `rate_day` says of which day that is. It goes on for three days after the newest rate. The euro is always 1 |
 
 **The calendar.** A year begins on the Monday of the first week that has a Thursday in the new year. Its quarters have 13 weeks, and
 their months 4, 4 and 5. In a year with 53 weeks, such as 2026, the last month has one more. A workday is Monday to
 Friday without the holidays that the whole country has: `project/seeds/holidays.csv`, for Germany, Austria and Switzerland.
 
-`customer_history` and `product_sightings` are what these histories are made from. **They are the only copy** of what the
+`customer_history`, `product_sightings` and `booking_rates` are what these histories are made from. **They are the only copy** of what the
 sources have forgotten.
+
+### A corrected rate
+
+The bank corrects a rate now and then, and its file has only the new one. A correction counts, in every report, as long as the month of its day
+isn't over. Then the ledger gets the difference for the memberships of that day. The first run that
+sees a rate of the next month is the last that takes a correction, and closes the month with it.
+
+`stg_exchange_rates` has what the bank says today, `booking_rates` what we go by, and `fx_daily` is made from that.
+`booking_rates` must not be built with `--full-refresh`: that writes the corrected rates over those of the closed months.
 
 ## Money
 
@@ -87,7 +96,7 @@ sources have forgotten.
 | `fct_order_lines` | a line of an order, also of a cancelled one | `day` is the date of the order in Berlin. `country` and `postcode` are those of the customer **when they ordered**, and NULL for a guest |
 | `fct_orders` | an order | It fills up. Each time is NULL until it happened, in UTC. `amount` is what the lines cost, `paid` and `refunded` what was paid and paid back, 0 if nothing was |
 | `fct_payments` | money from a customer, or back to one (below zero) | From the store (`sales`, `cancelled`, `returned`) and from billing (`memberships`, `membership refunds`). `euros` is at the rate of `day`, rounded to the cent, half a cent away from zero. `booked_on` and `booked_euros` are the day on which finance books it, and the euros at the rate of that day. Until that day comes it is the last known rate |
-| `fct_ledger` | a posting | `euros` is at the rate of `booked_on`. `counts_on` is `booked_on`, unless that month was over when it was posted, in Berlin: then it is the day of posting. So **no posting changes a closed month**. A rate that the bank corrects later still would: that is step 7 |
+| `fct_ledger` | a posting | `euros` is at the rate of `booked_on`. `counts_on` is `booked_on`, unless that month was over when it was posted, in Berlin: then it is the day of posting. So **no posting changes a closed month**, and [no corrected rate](#a-corrected-rate) does |
 
 The `stage` of an order is the first of these that is true: `cancelled`, `returned`, `delivered`, `sent`, `paid`, `open`.
 

@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from world.billing import Billing, Membership, PlanChange
 from world.members import per_month, right
+from world.office import Rates
 
 APRIL, MAY, JUNE = (date(2026, month, 1) for month in (4, 5, 6))
 END = date(2026, 6, 10)
@@ -20,7 +21,7 @@ def billing(*members: Membership, changes: tuple[PlanChange, ...] = ()) -> Billi
 
 def months(found: Billing) -> dict[date, tuple]:
     """Of one member: opening, rates, new, expansion, contraction, churn, closing."""
-    return {row[0]: row[3:] for row in right(END, found)["fct_membership_months"]}
+    return {row[0]: row[3:] for row in right(END, found, Rates(1))["fct_membership_months"]}
 
 
 def euros(*amounts: str) -> tuple[Decimal, ...]:
@@ -60,5 +61,5 @@ class TheBridge(unittest.TestCase):
             member("3", "plus_monthly", datetime(2026, 5, 3)),
             member("gone at once", "plus_monthly", datetime(2026, 5, 3), datetime(2026, 5, 4)),
         )
-        report = {row[0]: row[1:] for row in right(END, found)["rep_membership_bridge"]}
+        report = {row[0]: row[1:] for row in right(END, found, Rates(1))["rep_membership_bridge"]}
         self.assertEqual(report[MAY], (2, 1, 1, 2, *euros("14.80", "0", "9.90", "0", "0", "-9.90", "14.80")))

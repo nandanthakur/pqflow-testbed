@@ -5,7 +5,8 @@ from decimal import Decimal
 
 from world.billing import Billing, Invoice, Refund
 from world.company import Line, Order, State
-from world.finance import DAYS_TO_PAY, Finance, booking_day, rate
+from world.finance import DAYS_TO_PAY, Finance, booking_day
+from world.office import CORRECTED_ON, Rates
 from world.payments import Payment
 from world.warehouse import Warehouse
 
@@ -21,7 +22,7 @@ def state(status: str, changed: datetime) -> State:
 class TheLedger(unittest.TestCase):
     def setUp(self):
         june = state("paid", datetime(2026, 6, 10, 12, tzinfo=timezone.utc))
-        warehouse, self.finance = Warehouse(1), Finance(1)
+        warehouse, self.finance = Warehouse(1), Finance(1, Rates(1))
         warehouse.work(JUNE, june)
         sale = Payment(1, 1, "sales", Decimal("18.98"), datetime(2026, 6, 10, 12, tzinfo=timezone.utc))
         self.finance.work(JUNE, [sale], Billing(1), warehouse)
@@ -65,19 +66,28 @@ class Memberships(unittest.TestCase):
         for key, currency in (("a", "CHF"), ("b", "CHF"), ("c", "EUR")):
             billing.invoices[key] = Invoice(key, "mem", 490, currency, day, day, noon)
         billing.refunds["d"] = Refund("d", "c", 90, "downgrade", noon)
-        found = Finance(1).memberships(billing)
-        self.assertEqual(found["MEMBER", day], round(Decimal("9.80") / rate(1, day, "CHF"), 2) + Decimal("4.90"))
+        found = Finance(1, Rates(1)).memberships(billing)
+        self.assertEqual(found["MEMBER", day], round(Decimal("9.80") / Rates(1).per_euro(day, "CHF"), 2) + Decimal("4.90"))
         self.assertEqual(found["MREFUND", day], Decimal("-0.90"))
 
-    def test_a_weekend_has_the_rate_of_friday(self):
-        friday, sunday, monday = (rate(1, date(2026, 6, day), "CHF") for day in (12, 14, 15))
-        self.assertEqual(sunday, friday)
-        self.assertNotEqual(monday, friday)
+    def test_after_a_correction_the_ledger_has_what_the_new_rate_makes(self):
+        friday, billing, rates = date(2026, 7, 3), Billing(1), Rates(1)
+        billing.invoices["a"] = Invoice("a", "mem", 9_900, "CHF", friday, friday, datetime(2026, 7, 3, 10))
+        finance, warehouse = Finance(1, rates), Warehouse(1)
+        warehouse.work([friday], State({}, {}, {}, {}))
+        for day in (friday, CORRECTED_ON):
+            rates.today = day
+            finance.work([day], [], billing, warehouse)
+        booked = [p for p in finance.postings if p.account == "1200"]
+        self.assertEqual([p.document for p in booked], ["MEMBER-2026-07-03", "MEMBER-2026-07-03-B"])
+        self.assertEqual({p.booked_on for p in booked}, {friday})
+        self.assertNotEqual(booked[1].amount, 0)
+        self.assertEqual(sum(p.amount for p in booked), round(99 / rates.per_euro(friday, "CHF"), 2))
 
 
 class Mistakes(unittest.TestCase):
     def test_some_days_are_typed_twice_or_with_two_digits_swapped(self):
-        finance, amount = Finance(1), Decimal("1234.56")
+        finance, amount = Finance(1, Rates(1)), Decimal("1234.56")
         days = [date(2025, 1, 1) + timedelta(days=n) for n in range(546)]
         typed = {day: finance.typed(day, amount) for day in days}
         kinds = Counter(finance.mistakes.values())

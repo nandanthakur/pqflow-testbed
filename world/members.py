@@ -13,13 +13,14 @@ from world.billing import PLANS, Billing
 from world.carrier import in_utc
 from world.company import BERLIN
 from world.money import in_euro
+from world.office import Rates
 
 NOTHING = Decimal("0.00")
 YEAR = 365
 
 
-def right(today: date, billing: Billing) -> dict[str, list[tuple]]:
-    rows = months(today, billing)
+def right(today: date, billing: Billing, rates: Rates) -> dict[str, list[tuple]]:
+    rows = months(today, billing, rates)
     return {"fct_membership_months": rows, "rep_membership_bridge": bridge(rows)}
 
 
@@ -34,7 +35,7 @@ def happened(billing: Billing) -> list[tuple[datetime, str, str | None]]:
     return sorted(events, key=lambda event: event[0])
 
 
-def months(today: date, billing: Billing) -> list[tuple]:
+def months(today: date, billing: Billing, rates: Rates) -> list[tuple]:
     events, rows, before, last_day = happened(billing), [], {}, None
     month, plans = events[0][0].date().replace(day=1), {}
     while month <= today:
@@ -49,7 +50,7 @@ def months(today: date, billing: Billing) -> list[tuple]:
             currency = billing.memberships[key].currency
 
             def euros(plan: str, day: date) -> Decimal:
-                return in_euro(billing.seed, day, per_month(plan), currency)
+                return in_euro(rates, day, per_month(plan), currency)
 
             opening = euros(old, last_day) if old else NOTHING
             closing = euros(new, end) if new else NOTHING

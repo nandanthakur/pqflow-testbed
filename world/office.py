@@ -2,8 +2,8 @@
 
 import random
 import sqlite3
-from dataclasses import astuple, dataclass
-from datetime import date
+from dataclasses import astuple, dataclass, replace
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 
@@ -94,8 +94,37 @@ def write_budget(path: Path, rows: list[Budget]) -> None:
     book.save(path)
 
 
+# The bank corrects two rates on this day. June is over by then, and July isn't.
+CORRECTED_ON = date(2026, 7, 8)
+CORRECTIONS = {(date(2026, 6, 29), "CHF"): Decimal("0.0300"), (date(2026, 7, 3), "CHF"): Decimal("-0.0250")}
+
+
+@dataclass
+class Rates:
+    """What the bank says, and what we go by: a correction counts only if the month of its day isn't over."""
+
+    seed: int
+    today: date | None = None
+
+    def published(self, days: list[date]) -> list[Rate]:
+        """The rates of these days, as the bank has them today."""
+        return [self.corrected(rate) for rate in rates(self.seed, days)]
+
+    def per_euro(self, day: date, currency: str) -> Decimal:
+        """What we go by. At a weekend that of the Friday before."""
+        day -= timedelta(days=max(day.weekday() - 4, 0))
+        found = next(rate for rate in rates(self.seed, [day]) if rate.currency == currency)
+        is_open = (day.year, day.month) == (CORRECTED_ON.year, CORRECTED_ON.month)
+        return (self.corrected(found) if is_open else found).per_euro
+
+    def corrected(self, rate: Rate) -> Rate:
+        if self.today is None or self.today < CORRECTED_ON:
+            return rate
+        return replace(rate, per_euro=rate.per_euro + CORRECTIONS.get((rate.day, rate.currency), 0))
+
+
 def rates(seed: int, days: list[date]) -> list[Rate]:
-    """None at weekends."""
+    """As the bank says at first. None at weekends."""
     found = []
     for day in days:
         if day.weekday() < 5:

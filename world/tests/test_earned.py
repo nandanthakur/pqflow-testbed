@@ -3,7 +3,8 @@ from datetime import date, datetime
 from decimal import Decimal
 
 from world.billing import Billing, Invoice, Refund
-from world.earned import right
+from world.earned import right as right_by
+from world.office import Rates
 
 MARCH, LAST = date(2026, 3, 10), date(2026, 3, 11)
 
@@ -24,6 +25,10 @@ def invoice(cents: int = 1000, made: date = MARCH, start: date = MARCH, end: dat
 
 def refund(cents: int) -> Refund:
     return Refund("re_1", "in_1", cents, "cancelled", datetime(2026, 3, 11, 10))
+
+
+def right(today: date, found: Billing) -> dict[str, list[tuple]]:
+    return right_by(today, found, Rates(1))
 
 
 def per_day(found: dict[str, list[tuple]]) -> list[Decimal]:

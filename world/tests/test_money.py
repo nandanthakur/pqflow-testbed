@@ -7,6 +7,7 @@ from world.company import Customer, Line, Order, State
 from world.dimensions import Dimensions
 from world.finance import Finance
 from world.money import charges, ledger, ledger_check, net_revenue, order_lines, orders
+from world.office import Rates
 from world.payments import Payment, Payments
 
 DAY, NEXT = date(2026, 6, 10), date(2026, 6, 11)
@@ -31,7 +32,7 @@ def paid(*kinds: str) -> Payments:
 
 
 def booked(*amounts: tuple[date, str, int]) -> Finance:
-    finance = Finance(1)
+    finance = Finance(1, Rates(1))
     for day, document, amount in amounts:
         finance.book(f"{document}-{day}", NOON, day, "1200", "4000", Decimal(amount), "EUR")
     return finance
@@ -72,7 +73,8 @@ class TheLedger(unittest.TestCase):
 
 class TheCheck(unittest.TestCase):
     def reasons(self, payments: Payments, billing: Billing, finance: Finance) -> list[tuple]:
-        return [(day, kind, reason) for day, kind, *_, reason in ledger_check(charges(NEXT, payments, billing), finance)]
+        found = charges(NEXT, payments, billing, Rates(1))
+        return [(day, kind, reason) for day, kind, *_, reason in ledger_check(found, finance)]
 
     def test_agrees(self):
         self.assertEqual(self.reasons(paid("sales"), Billing(1), booked((DAY, "SALES", 20))), [(DAY, "sales", "agrees")])
@@ -91,12 +93,12 @@ class TheCheck(unittest.TestCase):
 class Charges(unittest.TestCase):
     def test_what_is_booked_tomorrow_has_the_rate_of_today_until_then(self):
         billing = Billing(1, invoices={"a": Invoice("a", "mem", 9_900, "CHF", DAY, DAY, EVENING)})
-        today, tomorrow = (charges(day, paid(), billing)[0] for day in (DAY, NEXT))
+        today, tomorrow = (charges(day, paid(), billing, Rates(1))[0] for day in (DAY, NEXT))
         self.assertEqual((today.booked_on, today.booked_euros), (NEXT, today.euros))
         self.assertNotEqual(tomorrow.booked_euros, tomorrow.euros)
 
 
 class NetRevenue(unittest.TestCase):
     def test_what_is_paid_back_counts_on_the_day_it_is_paid_back(self):
-        found = net_revenue(charges(NEXT, paid("sales", "returned"), Billing(1)))
+        found = net_revenue(charges(NEXT, paid("sales", "returned"), Billing(1), Rates(1)))
         self.assertEqual(found, [(DAY, 20, 0, -20, 0, 0, 0)])
