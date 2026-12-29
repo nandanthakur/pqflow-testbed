@@ -127,7 +127,7 @@ nobody knows until it is built.
 | A01 | Join tables of several databases in one model | native | docs |
 | A02 | Web APIs with pages and OAuth | native | docs |
 | A03 | Only new rows of a web API | native; not where the time is inside a filter text | docs |
-| A04 | One request per parent row, such as the messages of each ticket | gap | not in the docs |
+| A04 | One request per parent row, such as the messages of each ticket | gap: a program has to fetch them | tried |
 | A05 | GraphQL with pages | gap | docs |
 | A06 | Lists of objects from MongoDB as rows | gap: they arrive as JSON text, which SQL here can't take apart. `unnest` makes a row of each, still as JSON text. A view in MongoDB helps | docs, tried |
 | A07 | Declare the column types of a CSV file | **wrong**: `00123` becomes `123`, and money becomes `DOUBLE` | tried |
@@ -145,6 +145,7 @@ nobody knows until it is built.
 | A19 | A change log with several, unordered changes per key | open: changes older than the newest one may be lost | docs |
 | A20 | Files in folders below the folder of a source | **wrong**: they are left out without a word, but read when the columns of the files above differ | tried |
 | A21 | Download only the new files of a folder in object storage | gap: each run downloads all of them, also one that then skips its models | tried |
+| A22 | Skip a model when only files changed that its source doesn't read, such as `.DS_Store` | gap: any new or changed file in the folder builds it again. The rows are right | tried |
 
 ### B. Clean and match
 

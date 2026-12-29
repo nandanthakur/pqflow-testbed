@@ -2,7 +2,7 @@
 
 Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3e7bcbd6f9fcf03e0d0c`. Don't edit it.
 
-37 of 88 requirements are measured: 6 wrong, 10 gap, 11 workaround, 10 native.
+38 of 89 requirements are measured: 6 wrong, 11 gap, 11 workaround, 10 native.
 
 ## Wrong, without an error
 
@@ -19,6 +19,7 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 
 | ID | Requirement | What happens | Detour | Issue |
 |---|---|---|---|---|
+| A04 | One request per parent row, such as the messages of each ticket | "each" does not apply to a http_api source | - | - |
 | A06 | Lists of objects from MongoDB as rows | Operator -> is not yet supported | - | - |
 | A10 | Files that aren't UTF-8 | invalid utf-8 | - | - |
 | A13 | XML | format "xml" is not supported | - | - |
@@ -68,13 +69,13 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | A01 | Join tables of several databases in one model | native |
 | A02 | Web APIs with pages and OAuth | native |
 | A03 | Only new rows of a web API | native |
-| A04 | One request per parent row, such as the messages of each ticket | gap |
 | A05 | GraphQL with pages | gap |
 | A15 | Excel | native |
 | A16 | Columns that come and go between files | native |
 | A18 | Files from SFTP | gap |
 | A19 | A change log with several, unordered changes per key | open |
 | A21 | Download only the new files of a folder in object storage | gap |
+| A22 | Skip a model when only files changed that its source doesn't read, such as `.DS_Store` | gap |
 | B10 | Bad rows aside, good rows on | gap |
 | B12 | Mark and mask personal data | gap |
 | C01 | History when the source has a change time | native |

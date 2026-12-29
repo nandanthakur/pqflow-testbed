@@ -1,0 +1,23 @@
+# A support desk that gives out the messages of one ticket at a time: a request for each row of another source.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources.tickets]
+type = "http_api"
+url = "http://127.0.0.1:9/tickets"
+columns = { id = "bigint" }
+
+[sources.messages]
+type = "http_api"
+url = "http://127.0.0.1:9/tickets/{id}/messages"
+each = { source = "tickets", column = "id" }
+columns = { text = "text" }
+'''
+model = "SELECT id, text FROM messages"
+error = '"each" does not apply to a http_api source'
+right = [
+  ["1", "Where is my tent?"],
+  ["2", "Thank you"],
+]

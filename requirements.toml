@@ -86,6 +86,10 @@ title = "Download only the new files of a folder in object storage"
 expect = "gap"
 issue = "nandanthakur/pqflow#331"
 
+[A22]
+title = "Skip a model when only files changed that its source doesn't read, such as `.DS_Store`"
+expect = "gap"
+
 [B01]
 title = "Keep the newest of several copies"
 expect = "native"
