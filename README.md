@@ -3,8 +3,8 @@
 A made-up company, Halden Outdoor, whose whole ETL runs on [pqflow](https://github.com/nandanthakur/pqflow), to find what
 pqflow can't do yet. [gaps.md](gaps.md) has the results, and [docs/design.md](docs/design.md) the plan. So far there are
 the small cases for single requirements, and a part of the company: its store, its CRM,
-its warehouse, finance and catalogue, everything that arrives as a file and the click stream in S3, with 24 models and one
-report.
+its warehouse, finance and catalogue, billing and support, everything that arrives as a file and the click stream in S3, with
+30 models and one report.
 
 You need Docker and nothing else:
 
@@ -40,9 +40,10 @@ minutes and needs the internet: there are no images of it any more. It also star
 | `world/clicks.py`, `world/s3.py` | write the click stream, with late and repeated events, and put it into S3 |
 | `world/warehouse.py`, `world/finance.py`, `world/catalogue.py` | what happens in the warehouse (MySQL), in finance (SQL Server) and in the catalogue (MongoDB), and its right rows |
 | `world/databases.py` | connects to these three, and changes them day by day |
+| `world/billing.py`, `world/support.py` | two more web APIs on `world/web.py`: memberships like Stripe's, and tickets whose messages come one ticket at a time |
 | `world/files.py` | lets them arrive day by day, and knows the right rows of their staging models |
 | `world/answers.py` | the right answers for the report, by the rules in [docs/reports.md](docs/reports.md) |
-| `project/` | the pqflow project. `prepare.py` runs before pqflow and converts what it can't read yet; each part names its requirement. `create_views.py` makes the views in MongoDB |
+| `project/` | the pqflow project. `prepare.py` runs before pqflow and converts what it can't read yet; each part names its requirement. `create_views.py` makes the views in MongoDB, `fetch_messages.py` gets the messages of support |
 | `check/play.py` | plays the days and compares |
 
 `.work/` has what pqflow wrote and printed, until the next run.
