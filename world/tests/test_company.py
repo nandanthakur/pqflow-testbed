@@ -2,13 +2,16 @@ import unittest
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 
-from world.company import BERLIN, FIRST_DAY, days
+from world.company import (
+    BERLIN, DAYS_UNTIL_REFUND, FIRST_DAY, LATE_REFUND_DAY, MOVING_DAY, STRANGER_DAY, days, stranger,
+)
 
 
 class Company(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.first, cls.second = days(seed=1, last=1)
+        cls.nine = days(seed=1, last=9)
+        cls.first, cls.second = cls.nine[:2]
 
     def test_the_same_seed_gives_the_same_company(self):
         self.assertEqual(days(seed=1, last=1), [self.first, self.second])
@@ -52,6 +55,42 @@ class Company(unittest.TestCase):
         vouchers = {n: order.voucher for n, order in self.second.orders.items() if order.voucher}
         self.assertGreater(len(vouchers), len(self.second.orders) / 20)
         self.assertTrue(all(costs[n] >= 4 * voucher for n, voucher in vouchers.items()))
+
+    def test_every_day_stays_in_its_order_when_something_special_happens(self):
+        """Also on those days a change is newer than all of the day before, or pqflow would miss it."""
+        states = self.nine
+        for number, (before, now) in enumerate(zip(states, states[1:]), start=1):
+            end = FIRST_DAY + timedelta(days=number)
+            for name in ("customers", "orders", "contacts"):
+                rows, old = getattr(now, name), getattr(before, name)
+                times = [row.updated_at for key, row in rows.items() if old.get(key) != row]
+                self.assertTrue(end - timedelta(days=1) <= min(times) <= max(times) < end, (number, name))
+
+    def test_somebody_moves_between_two_orders_of_a_day(self):
+        before, now = self.nine[MOVING_DAY - 1 : MOVING_DAY + 1]
+        found = [
+            c
+            for n, c in now.customers.items()
+            if n in before.customers and before.customers[n].country != c.country
+            and {o.ordered_at < c.updated_at for o in now.orders.values() if o.customer_id == n and o.id not in before.orders}
+            == {True, False}
+        ]
+        self.assertGreaterEqual(len(found), 1)
+
+    def test_somebody_new_orders_a_day_before_the_crm_knows_them(self):
+        now, later = self.nine[STRANGER_DAY : STRANGER_DAY + 2]
+        who = stranger(now).id
+        self.assertTrue([o for o in now.orders.values() if o.customer_id == who and o.status == "paid"])
+        self.assertNotIn(who, now.about.values())
+        self.assertIn(who, later.about.values())
+
+    def test_an_order_is_refunded_after_45_days(self):
+        before, now = self.nine[LATE_REFUND_DAY - 1 : LATE_REFUND_DAY + 1]
+        day = (FIRST_DAY + timedelta(days=LATE_REFUND_DAY - 1 - DAYS_UNTIL_REFUND)).date()
+        self.assertTrue([
+            o for n, o in now.orders.items()
+            if o.status == "cancelled" and o.ordered_at.astimezone(BERLIN).date() == day and before.orders[n].status == "paid"
+        ])
 
     def test_some_orders_have_another_date_in_utc(self):
         orders = self.second.orders.values()

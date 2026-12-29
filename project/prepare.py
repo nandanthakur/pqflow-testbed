@@ -12,13 +12,14 @@ from xml.etree import ElementTree
 
 def tills(incoming: Path, prepared: Path) -> None:
     """Latin-1 to UTF-8 (A10), and the shop and the day from the path in front of each line (A17). A folder per shop
-    becomes one folder, as pqflow leaves out files in folders below (A20)."""
+    becomes one folder, as pqflow leaves out files in folders below (A20). A shop can send a file again. It is written
+    only if it says something else, as pqflow builds the models again for any file that is written."""
     for file in sorted(incoming.glob("*/*.csv")):
         shop, day = file.parent.name, file.stem
         target = prepared / f"{shop}-{day}.csv"
-        if not target.exists():
-            lines = file.read_text(encoding="latin-1").splitlines()
-            target.write_text("".join(f"{shop};{day};{line}\n" for line in lines), encoding="utf-8")
+        text = "".join(f"{shop};{day};{line}\n" for line in file.read_text(encoding="latin-1").splitlines())
+        if not target.exists() or target.read_text(encoding="utf-8") != text:
+            target.write_text(text, encoding="utf-8")
 
 
 def tracking(incoming: Path, prepared: Path) -> None:

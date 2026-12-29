@@ -19,6 +19,17 @@ class Prepare(unittest.TestCase):
         text = (self.prepared / "KOE-2026-07-01.csv").read_text(encoding="utf-8")
         self.assertEqual(text, "KOE;2026-07-01;Filiale;Köln\nKOE;2026-07-01;7;1\n")
 
+    def test_a_till_file_that_comes_again_is_written_only_if_it_is_different(self):
+        (self.incoming / "KOE").mkdir()
+        file, target = self.incoming / "KOE" / "2026-07-01.csv", self.prepared / "KOE-2026-07-01.csv"
+        times = []
+        for text in ("7;1\n", "7;1\n", "7;1\n8;1\n"):
+            file.write_text(text)
+            prepare.tills(self.incoming, self.prepared)
+            times.append(target.stat().st_mtime_ns)
+        self.assertEqual(times[0], times[1])
+        self.assertEqual(target.read_text(), "KOE;2026-07-01;7;1\nKOE;2026-07-01;8;1\n")
+
     def test_a_bill_gets_a_line_for_each_charge(self):
         (self.incoming / "b.xml").write_text(
             '<Bill number="NR-1"><Shipment tracking="N1"><Charge kind="freight">4.90</Charge>'

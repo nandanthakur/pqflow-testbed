@@ -17,6 +17,10 @@ OPENED = datetime(2025, 1, 1, tzinfo=BERLIN)
 FIRST_DAY = datetime(2026, 7, 1, tzinfo=BERLIN)
 
 CUSTOMERS, ORDERS = 5_000, 20_000
+# What happens once. Every day has late, changed and deleted rows too: these make sure of the cases that are hard.
+MOVING_DAY, STRANGER_DAY, LATE_REFUND_DAY = 3, 4, 8
+DAYS_UNTIL_REFUND = 45
+NEW_CUSTOMERS = 10  # a day
 COUNTRIES = ["DE", "DE", "DE", "AT", "CH", "NL"]
 VOUCHERS = [Decimal(5), Decimal(10), Decimal(20)]
 SEGMENTS = ["private", "private", "private", "business", "club"]
@@ -179,7 +183,7 @@ def next_state(rng: random.Random, seed: int, before: State, number: int) -> Sta
     for n in rng.sample(here, 5):
         deleted_at = moment(rng, start, end)
         customers[n] = replace(customers[n], updated_at=deleted_at, deleted_at=deleted_at)
-    for n in range(len(customers) + 1, len(customers) + 11):
+    for n in range(len(customers) + 1, len(customers) + 1 + NEW_CUSTOMERS):
         customers[n] = new_customer(rng, seed, n, start, end)
 
     # Some move, and some only have a new phone. With dice of their own, so that everything else stays as it was.
@@ -204,7 +208,50 @@ def next_state(rng: random.Random, seed: int, before: State, number: int) -> Sta
         orders[n] = replace(orders[n], status="cancelled", updated_at=moment(rng, start, end))
     for n in range(len(orders) + 1, len(orders) + 41):
         add_order(orders, lines, new_order(rng, seed, n, list(customers), start, end))
-    return State(customers, orders, lines, contacts, about)
+    now = State(customers, orders, lines, contacts, about)
+    if number == MOVING_DAY:
+        move_between_two_orders(seed, before, now, start)
+    if number == STRANGER_DAY:
+        who = stranger(now)
+        place_order(random.Random(f"{seed} stranger"), seed, now, who.id, who.updated_at + timedelta(minutes=1))
+    if number == STRANGER_DAY + 1:
+        # One of today's new contacts is about them, so their order gets another segment.
+        who, contact = stranger(before), max(contacts)
+        about[contact] = who.id
+        new = new_contact(random.Random(f"{seed} stranger in the CRM"), seed, contact, who, start, end)
+        contacts[contact] = replace(new, email=who.email)
+    if number == LATE_REFUND_DAY:
+        refund_late(seed, now, start)
+    return now
+
+
+def move_between_two_orders(seed: int, before: State, now: State, start: datetime) -> None:
+    """One order goes to the old address and one to the new, on the same day."""
+    dice = random.Random(f"{seed} moves between two orders")
+    here = [n for n, c in before.customers.items() if c == now.customers[n] and c.deleted_at is None and c.country == "DE"]
+    who = dice.choice(here)
+    for hour in (9, 18):
+        place_order(dice, seed, now, who, start + timedelta(hours=hour))
+    moved_at = start + timedelta(hours=12)
+    now.customers[who] = replace(now.customers[who], country="AT", postcode="1010", updated_at=moved_at)
+
+
+def stranger(state: State) -> Customer:
+    """Of the customers who were new on STRANGER_DAY the first one, who orders at once. The CRM hears of them a day later."""
+    return min(list(state.customers.values())[-NEW_CUSTOMERS:], key=lambda customer: customer.updated_at)
+
+
+def refund_late(seed: int, now: State, start: datetime) -> None:
+    day = (start - timedelta(days=DAYS_UNTIL_REFUND)).date()
+    of_day = [o for o in now.orders.values() if o.status == "paid" and o.ordered_at.astimezone(BERLIN).date() == day]
+    order = random.Random(f"{seed} late refund").choice(of_day)
+    now.orders[order.id] = replace(order, status="cancelled", updated_at=start + timedelta(hours=11))
+
+
+def place_order(rng: random.Random, seed: int, now: State, customer: int, at: datetime) -> None:
+    number = max(now.orders) + 1
+    order, lines = new_order(rng, seed, number, [customer], at, at + timedelta(minutes=1))
+    add_order(now.orders, now.lines, (replace(order, customer_id=customer, status="paid"), lines))
 
 
 def add_order(orders: dict, lines: dict, new: tuple[Order, list[Line]]) -> None:

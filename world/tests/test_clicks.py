@@ -3,7 +3,9 @@ import json
 import unittest
 from datetime import date, datetime, timedelta, timezone
 
-from world.clicks import MOST_DAYS_LATE, Click, Delivery, as_event, deliver, local_day, shopping
+from world.clicks import (
+    DOWN_DAYS, DOWN_SINCE, DOWN_UNTIL, MOST_DAYS_LATE, Click, Delivery, as_event, deliver, local_day, shopping,
+)
 from world.company import Order
 
 JUNE = [date(2026, 6, 1) + timedelta(days=n) for n in range(30)]
@@ -57,6 +59,13 @@ class Clicks(unittest.TestCase):
         sent = as_event(Delivery(noon, new, True))
         self.assertEqual(sent["page"]["url"], "https://www.halden.example/sale")
         self.assertEqual((sent["campaign"], sent["device"]), ({"source": "search", "name": "tents"}, "phone"))
+
+
+    def test_what_happened_while_the_tracker_was_down_comes_two_days_later(self):
+        clicks = events_of([DOWN_SINCE.date() + timedelta(days=n) for n in range(MOST_DAYS_LATE + 1)])[1]
+        late = [local_day(c.received_at) - DOWN_SINCE.date() for c in clicks if DOWN_SINCE <= c.occurred_at < DOWN_UNTIL]
+        self.assertGreater(len(late), 30)
+        self.assertGreaterEqual(min(late), timedelta(days=DOWN_DAYS))
 
 
 class Shopping(unittest.TestCase):

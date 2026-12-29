@@ -317,7 +317,7 @@ say the time in Berlin.
 
 | Model | A row is | Rules |
 |---|---|---|
-| `stg_till_sales` | a line of a receipt | The lines above the header, the header and the total aren't sales. `1.234,56` is 1234.56. What was brought back has a quantity and an amount below zero. A postcode is text (`01067`), and NULL when the customer didn't say |
+| `stg_till_sales` | a line of a receipt | A file can come again, and then the new one counts. The lines above the header, the header and the total aren't sales. `1.234,56` is 1234.56. What was brought back has a quantity and an amount below zero. A postcode is text (`01067`), and NULL when the customer didn't say |
 | `stg_shops` | a shop | - |
 | `stg_shipments` | a parcel that the carrier picked up | the records with `S` |
 | `stg_shipment_events` | something that happened to a parcel | the records with `E`. `PUP` is picked up, `DLV` delivered, `RET` brought back |

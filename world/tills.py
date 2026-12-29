@@ -2,7 +2,7 @@
 
 import random
 from dataclasses import dataclass
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 
@@ -10,6 +10,10 @@ from world.company import BERLIN
 from world.office import SHOPS
 
 NAMES = ["Zelt Größe L", 'Schlafsack "Fjäll"', "Kocher", "Rucksack 40 l", "Stirnlampe", "Wanderstöcke"]
+# On this day a till was offline, and its last receipt is missing in the file. The next day both files come again, one
+# as it was and one complete.
+OFFLINE_DAY = date(2026, 7, 1)
+OFFLINE, AS_BEFORE = "HAM", "BER"
 POSTCODES = ["01067", "04109", "20095", "50667", "80331", "99084"]
 
 
@@ -44,17 +48,27 @@ def sales(seed: int, shop: str, day: date) -> list[Sale]:
     return found
 
 
-def deliver(folder: Path, seed: int, days: list[date]) -> list[Sale]:
-    """Write a file for each shop and day, but not for Sundays. Returns what is in them."""
-    delivered = []
+def deliver(folder: Path, seed: int, days: list[date]) -> dict[tuple[str, date], list[Sale]]:
+    """Write a file for each shop and day, but not for Sundays, and those that come again. Returns what is in them."""
+    delivered = {}
     for shop in SHOPS:
         (folder / shop.id).mkdir(parents=True, exist_ok=True)
         for day in days:
-            if day.weekday() != 6:
-                rows = sales(seed, shop.id, day)
-                (folder / shop.id / f"{day}.csv").write_bytes(as_file(shop.name, day, rows).encode("latin-1"))
-                delivered += rows
+            for of_day in arriving(shop.id, day):
+                rows = sales(seed, shop.id, of_day)
+                if (shop.id, of_day, day) == (OFFLINE, OFFLINE_DAY, OFFLINE_DAY):
+                    rows = [row for row in rows if row.receipt != rows[-1].receipt]
+                (folder / shop.id / f"{of_day}.csv").write_bytes(as_file(shop.name, of_day, rows).encode("latin-1"))
+                delivered[shop.id, of_day] = rows
     return delivered
+
+
+def arriving(shop: str, day: date) -> list[date]:
+    """The days whose files this shop sends on this one."""
+    again = []
+    if day == OFFLINE_DAY + timedelta(days=1) and shop in (OFFLINE, AS_BEFORE):
+        again = [OFFLINE_DAY]
+    return again + ([day] if day.weekday() != 6 else [])
 
 
 def as_file(shop: str, day: date, rows: list[Sale]) -> str:

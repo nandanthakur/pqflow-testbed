@@ -34,9 +34,10 @@ from world.traffic import Traffic
 
 ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / ".work"
+PROJECT = ROOT / ".project"  # a copy, as the company will change it while the days go by
 SERVER = "postgres://postgres@postgres:5432"
 S3_HOST = "s3:9000"
-SEED, LAST_DAY = 1, 1
+SEED, LAST_DAY = 1, 4
 SHOWN = 5
 # The models that are copied to the dashboards, and their tables.
 DASHBOARDS = {
@@ -49,6 +50,7 @@ DASHBOARDS = {
 MOST_MISSED, MOST_WRONG = 0.10, 0.03
 CREATE_VIEWS = ["python", "create_views.py"]
 FETCH = ["python", "fetch_messages.py", "../.work/prepared/messages"]
+RUN = ["pqflow", "run", "--test", "--results", "../.work/results.json"]
 PREPARE = ["python", "prepare.py", "../.work/incoming", "../.work/prepared"]
 # pqflow can see whether files have changed, but not a database, SQLite included, or a web server.
 READS_FILES = {
@@ -70,22 +72,26 @@ class Failed(Exception):
     """pqflow, or the program before it, ended with an error."""
 
 
-def execute(environment: dict[str, str], day: int, *command: str) -> None:
-    """Run it. What it prints goes to .work/, and only an error is shown."""
-    started = time.monotonic()
+def run(environment: dict[str, str], day: int, *command: str) -> tuple[bool, str]:
+    """Whether it ends well, and what it prints, which goes to .work/ too."""
     done = subprocess.run(
         command,
-        cwd=ROOT / "project",
+        cwd=PROJECT,
         env=os.environ | environment,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
         text=True,
     )
-    name = " ".join(command)
     with (WORK / f"day-{day}.log").open("a", encoding="utf-8") as log:
-        log.write(f"$ {name}\n{done.stdout}\n")
-    if done.returncode != 0:
-        raise Failed(f"{name}:\n{done.stdout}")
+        log.write(f"$ {' '.join(command)}\n{done.stdout}\n")
+    return done.returncode == 0, done.stdout
+
+
+def execute(environment: dict[str, str], day: int, *command: str) -> None:
+    started, name = time.monotonic(), " ".join(command)
+    is_good, output = run(environment, day, *command)
+    if not is_good:
+        raise Failed(f"{name}:\n{output}")
     print(f"  ✓ {name}  {time.monotonic() - started:.1f}s")
 
 
@@ -191,7 +197,14 @@ def has_skipped(expected: set[str]) -> bool:
 
 
 def play(
-    crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bucket, traffic: Traffic, databases: Databases
+    last: int,
+    crm: Crm,
+    bank: Bank,
+    billing: BillingApi,
+    desk: SupportApi,
+    bucket: Bucket,
+    traffic: Traffic,
+    databases: Databases,
 ) -> bool:
     environment = {
         "STORE_URL": f"{SERVER}/store?sslmode=disable",
@@ -218,7 +231,7 @@ def play(
     bucket.create()
     clickhouse.create()
     dimensions, segments, starts = Dimensions(), exports.Segments(), []
-    states, payments = company.days(SEED, LAST_DAY), Payments(SEED)
+    states, payments = company.days(SEED, last), Payments(SEED)
     files = Files(WORK / "incoming", bucket.put, SEED, list(states[-1].orders.values()))
     good = True
     # Nothing is prepared: the loader's temporary table has other columns each time.
@@ -226,14 +239,17 @@ def play(
         store.create(connection)
         before = None
         for day, now in enumerate(states):
+            today = company.dates(day)[-1]
             paid = payments.work(company.dates(day), before, now)
             billing.billing.work(company.dates(day), now)
+            desk.tickets, desk.requests = support.tickets(SEED, day), 0
             changed = store.load(connection, before, now, paid)
             changed |= databases.work(day, company.dates(day), before, now, paid, billing.billing)
             crm.contacts, crm.sent, crm.received, crm.is_busy = now.contacts, 0, 0, True
-            desk.tickets, desk.requests = support.tickets(SEED, day), 0
             # The carrier has what was paid by the evening before.
             new = files.arrive(company.dates(day), before or now)
+            # Every day somebody writes to support.
+            new.add("stg_ticket_messages")
             if "stg_clicks" in new:
                 new.add("fct_sessions")
             bank.file = files.rates
@@ -248,17 +264,16 @@ def play(
             execute(environment, day, *FETCH)
             print(f"    support was asked {desk.requests} times for {len(desk.tickets)} tickets")
             billing.requests = 0
-            execute(environment, day, "pqflow", "run", "--test", "--results", "../.work/results.json")
+            execute(environment, day, *RUN)
             print(f"    billing was asked {billing.requests} times")
             good &= is_count("contacts that the CRM sent", new_contacts(before, now), crm.sent)
-            # Every day somebody writes to support.
-            good &= has_skipped(set() if day == 0 else READS_FILES - new - {"stg_ticket_messages"})
+            good &= has_skipped(set() if day == 0 else READS_FILES - new)
             execute(environment, day, "pqflow", "test")
             right = files.right | databases.right() | billing.billing.right() | support.right(desk.tickets)
             rates = [Rate(*row) for row in files.right["stg_exchange_rates"]]
             right |= payments.right() | identity.right(records) | dimensions.right(now, persons, databases.products, rates)
             events = files.right["stg_shipment_events"]
-            today, ledger = company.dates(day)[-1], databases.finance
+            ledger = databases.finance
             right |= money.right(today, now, dimensions, payments, events, billing.billing, ledger)
             freight = files.right["stg_freight_charges"]
             right |= goods.right(now, databases.warehouse, ledger, payments, freight, databases.products)
@@ -295,9 +310,12 @@ def play(
 def main() -> int:
     parser = argparse.ArgumentParser(prog="./testbed run")
     parser.add_argument("--pinned", action="store_true", help="fail when a model is wrong")
+    parser.add_argument("--days", type=int, default=LAST_DAY, choices=range(LAST_DAY + 1), help="stop after so many")
     options = parser.parse_args()
     shutil.rmtree(WORK, ignore_errors=True)
     WORK.mkdir()
+    shutil.rmtree(PROJECT, ignore_errors=True)
+    shutil.copytree(ROOT / "project", PROJECT, ignore=shutil.ignore_patterns("__pycache__"))
     started = time.monotonic()
     bucket = Bucket(S3_HOST, "halden", os.environ["S3_KEY"], os.environ["S3_SECRET"])
     try:
@@ -309,7 +327,7 @@ def main() -> int:
             Traffic(S3_HOST, port=8084) as traffic,
             connected(SEED) as databases,
         ):
-            good = play(crm, bank, billing, desk, bucket, traffic, databases)
+            good = play(options.days, crm, bank, billing, desk, bucket, traffic, databases)
     except Failed as error:
         print(f"  ✗ {error}")
         good = False

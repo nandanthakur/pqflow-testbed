@@ -1,10 +1,10 @@
 import tempfile
 import unittest
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
-from world.tills import Sale, as_file, deliver, german
+from world.tills import AS_BEFORE, OFFLINE, OFFLINE_DAY, Sale, as_file, deliver, german
 
 NOON = datetime(2026, 7, 1, 10)  # in UTC; 12:00 in Berlin
 
@@ -32,8 +32,26 @@ class Tills(unittest.TestCase):
 
     def test_shops_are_closed_on_sundays_and_write_latin_1(self):
         with tempfile.TemporaryDirectory() as folder:
-            rows = deliver(Path(folder), 1, [date(2026, 7, 4), date(2026, 7, 5)])
+            found = deliver(Path(folder), 1, [date(2026, 7, 4), date(2026, 7, 5)])
             files = sorted(Path(folder).glob("KOE/*"))
             self.assertEqual([file.name for file in files], ["2026-07-04.csv"])
             self.assertIn(b"K\xf6ln", files[0].read_bytes())
-        self.assertEqual({row.sold_at.date() for row in rows}, {date(2026, 7, 4)})
+        self.assertEqual({row.sold_at.date() for file in found.values() for row in file}, {date(2026, 7, 4)})
+
+
+class FilesThatComeAgain(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(self.enterContext(tempfile.TemporaryDirectory()))
+
+    def arrive(self, day: date) -> tuple[dict, dict[str, bytes]]:
+        found = deliver(self.folder, 1, [day])
+        return found, {f"{path.parent.name} {path.stem}": path.read_bytes() for path in self.folder.glob("*/*.csv")}
+
+    def test_one_is_the_same_and_one_has_the_receipt_that_was_missing(self):
+        first, before = self.arrive(OFFLINE_DAY)
+        second, after = self.arrive(OFFLINE_DAY + timedelta(days=1))
+        again = {shop for shop, day in second if day == OFFLINE_DAY}
+        self.assertEqual(again, {OFFLINE, AS_BEFORE})
+        self.assertEqual(before[f"{AS_BEFORE} {OFFLINE_DAY}"], after[f"{AS_BEFORE} {OFFLINE_DAY}"])
+        whole, short = (len(found[OFFLINE, OFFLINE_DAY]) for found in (second, first))
+        self.assertGreater(whole, short)

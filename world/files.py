@@ -7,11 +7,12 @@ from pathlib import Path
 
 from world import ads, carrier, clicks, office, tills
 from world.company import Order, State
+from world.tills import Sale
 
 
 @dataclass
 class Files:
-    """`right` has the rows of each staging model so far. Files that have arrived never change."""
+    """`right` has the rows of each staging model so far. Only the files of the tills can come again."""
 
     folder: Path
     put: Callable[[str, bytes], None]  # a file into the bucket
@@ -19,6 +20,7 @@ class Files:
     orders: Iterable[Order] = ()  # all until the last day, for the visits that lead to them
     right: dict[str, list[tuple]] = field(default_factory=dict)
     rates: bytes = b""
+    of_tills: dict[tuple[str, date], list[Sale]] = field(default_factory=dict)
     clicks: int = 0  # files in the bucket, one for each day
 
     def arrive(self, days: list[date], state: State) -> set[str]:
@@ -32,7 +34,6 @@ class Files:
             new = {"stg_shops": office.SHOPS, "stg_budget": budget}
         from_carrier = carrier.deliver(self.folder, self.seed, days, state)
         new |= {
-            "stg_till_sales": tills.deliver(self.folder / "tills", self.seed, days),
             "stg_shipments": from_carrier.shipments,
             "stg_shipment_events": from_carrier.events,
             "stg_freight_charges": from_carrier.charges,
@@ -40,6 +41,9 @@ class Files:
             "stg_exchange_rates": office.rates(self.seed, days),
         }
         self.clicks += len(days)
+        from_tills = tills.deliver(self.folder / "tills", self.seed, days)
+        self.of_tills |= from_tills
+        self.right["stg_till_sales"] = [astuple(row) for file in self.of_tills.values() for row in file]
         for model, rows in new.items():
             self.right.setdefault(model, []).extend(astuple(row) for row in rows)
         self.rates = office.rates_as_csv([office.Rate(*row) for row in self.right["stg_exchange_rates"]])
@@ -48,4 +52,5 @@ class Files:
         ads.write_ad_costs(self.folder / "ad_costs.csv", costs)
         self.right["stg_ad_costs"] = ads.staged(costs)
         new["stg_ad_costs"] = costs
+        new["stg_till_sales"] = from_tills
         return {model for model, rows in new.items() if rows}

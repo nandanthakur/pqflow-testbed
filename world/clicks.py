@@ -16,6 +16,9 @@ LATE, TWICE = 0.04, 0.03
 MOST_DAYS_BEFORE = 45  # of an order, on which its customer looked around
 # From this day on, the tracker sends the campaign and the device as fields. Before, a campaign was only in the address.
 NEW_TRACKER = date(2026, 3, 1)
+# On this evening the tracker couldn't be reached, so the phones kept what they had for two days.
+DOWN_SINCE, DOWN_UNTIL = datetime(2026, 6, 30, 16), datetime(2026, 6, 30, 22)
+DOWN_DAYS = 2
 CAMPAIGNS = [("newsletter", "summer_sale"), ("search", "tents"), ("social", "summer_sale"), ("partner", "alps-2026")]
 PAGES = ["/", "/tents", "/stoves", "/sale", "/cart"]
 
@@ -81,6 +84,8 @@ def pages(
     for page in range(rng.randint(1, 6)):
         path = rng.choice([*PAGES, f"/p/HO-{rng.randrange(400):04}"])
         days_late = rng.randint(1, MOST_DAYS_LATE) if rng.random() < LATE else 0
+        if DOWN_SINCE <= at < DOWN_UNTIL:
+            days_late = max(days_late, DOWN_DAYS)
         received = later(rng, at, days_late) if days_late else at + timedelta(milliseconds=rng.randrange(50, 3000))
         click = Click(
             f"{visit}-{page}",
