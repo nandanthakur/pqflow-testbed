@@ -289,6 +289,7 @@ expect = "native"
 [E16]
 title = "Tax on an amount, exact to the cent"
 expect = "wrong"
+issue = "nandanthakur/pqflow#334"
 
 [F01]
 title = "Checks of columns, relations and types"
