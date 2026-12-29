@@ -67,6 +67,12 @@ class Clicks(unittest.TestCase):
         self.assertGreater(len(late), 30)
         self.assertGreaterEqual(min(late), timedelta(days=DOWN_DAYS))
 
+    def test_the_newest_tracker_sends_fields_that_nobody_uses_yet(self):
+        for day, is_new in ((4, False), (5, True)):
+            noon = datetime(2026, 7, day, 10)
+            sent = as_event(Delivery(noon, Click("1", "v1", None, noon, noon, "/", None, None, "phone", noon.date()), True))
+            self.assertEqual(("app" in sent, "title" in sent["page"]), (is_new, is_new))
+
 
 class Shopping(unittest.TestCase):
     AT = datetime(2026, 7, 1, 10, tzinfo=timezone.utc)

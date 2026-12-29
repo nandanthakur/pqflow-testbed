@@ -34,10 +34,11 @@ from world.traffic import Traffic
 
 ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / ".work"
-PROJECT = ROOT / ".project"  # a copy, as the company will change it while the days go by
+PROJECT = ROOT / ".project"  # a copy, as the company changes its project while the days go by
+CHANGES = ROOT / "check" / "changes"  # the files that it writes anew, in a folder for each such day
 SERVER = "postgres://postgres@postgres:5432"
 S3_HOST = "s3:9000"
-SEED, LAST_DAY = 1, 4
+SEED, LAST_DAY = 1, 5
 SHOWN = 5
 # The models that are copied to the dashboards, and their tables.
 DASHBOARDS = {
@@ -93,6 +94,20 @@ def execute(environment: dict[str, str], day: int, *command: str) -> None:
     if not is_good:
         raise Failed(f"{name}:\n{output}")
     print(f"  ✓ {name}  {time.monotonic() - started:.1f}s")
+
+
+def change_the_project(environment: dict[str, str], day: int, published: Rows) -> tuple[bool, set[str]]:
+    """The run fails, names the column, and leaves the report of yesterday. Then somebody changes the models.
+
+    Returns whether that is so, and the models that were built all the same."""
+    is_good, output = run(environment, day, *RUN)
+    names_it = not is_good and store.OLD_NAME in output and store.NEW_NAME in output
+    print(f"  {'✓' if names_it else '✗'} pqflow stops at the renamed column, and names the old one and the new one")
+    unharmed = is_right("published, after the run that failed", published, from_postgres())
+    changed = CHANGES / f"day-{day}"
+    shutil.copytree(changed, PROJECT, dirs_exist_ok=True)
+    print(f"    changed: {', '.join(sorted(path.stem for path in changed.rglob('*.sql')))}")
+    return names_it and unharmed, models_with("built")
 
 
 def from_parquet(model: str) -> Rows:
@@ -186,10 +201,15 @@ def finds_the_persons(true: dict[int, int]) -> bool:
     return good
 
 
+def models_with(status: str) -> set[str]:
+    """Those of the last run."""
+    models = json.loads((WORK / "results.json").read_text(encoding="utf-8"))["models"]
+    return {model["name"] for model in models if model["status"] == status}
+
+
 def has_skipped(expected: set[str]) -> bool:
     """Whether the last run left out exactly the models whose files are the same as before."""
-    models = json.loads((WORK / "results.json").read_text(encoding="utf-8"))["models"]
-    skipped = {model["name"] for model in models if model["status"] == "skipped"}
+    skipped = models_with("skipped")
     print(f"  {'✓' if skipped == expected else '✗'} skipped: {', '.join(sorted(skipped)) or 'nothing'}")
     if skipped != expected:
         print(f"      right is: {', '.join(sorted(expected)) or 'nothing'}")
@@ -237,12 +257,14 @@ def play(
     # Nothing is prepared: the loader's temporary table has other columns each time.
     with psycopg.connect(f"{SERVER}/store", autocommit=True, prepare_threshold=None) as connection:
         store.create(connection)
-        before = None
+        before, report = None, []
         for day, now in enumerate(states):
             today = company.dates(day)[-1]
             paid = payments.work(company.dates(day), before, now)
             billing.billing.work(company.dates(day), now)
             desk.tickets, desk.requests = support.tickets(SEED, day), 0
+            if today == store.RENAMED_ON:
+                store.rename(connection)
             changed = store.load(connection, before, now, paid)
             changed |= databases.work(day, company.dates(day), before, now, paid, billing.billing)
             crm.contacts, crm.sent, crm.received, crm.is_busy = now.contacts, 0, 0, True
@@ -255,7 +277,7 @@ def play(
             bank.file = files.rates
             print(f"Day {day}: " + ", ".join(f"{count} {table}" for table, count in changed.items()))
             persons = identity.persons(records := identity.records(now, billing.billing, desk.tickets))
-            report = as_rows(revenue_per_day(now, persons))
+            yesterday, report = report, as_rows(revenue_per_day(now, persons))
             dimensions.see(day, now, databases.products)
             starts.append(datetime.now(timezone.utc).replace(tzinfo=None))
             if before is None:
@@ -263,10 +285,17 @@ def play(
             execute(environment, day, *PREPARE)
             execute(environment, day, *FETCH)
             print(f"    support was asked {desk.requests} times for {len(desk.tickets)} tickets")
+            known = before
+            if (CHANGES / f"day-{day}").exists():
+                is_good, built = change_the_project(environment, day, yesterday)
+                good &= is_good
+                new -= built
+                known = now if "stg_crm_contacts" in built else before
+                crm.sent = 0
             billing.requests = 0
             execute(environment, day, *RUN)
             print(f"    billing was asked {billing.requests} times")
-            good &= is_count("contacts that the CRM sent", new_contacts(before, now), crm.sent)
+            good &= is_count("contacts that the CRM sent", new_contacts(known, now), crm.sent)
             good &= has_skipped(set() if day == 0 else READS_FILES - new)
             execute(environment, day, "pqflow", "test")
             right = files.right | databases.right() | billing.billing.right() | support.right(desk.tickets)

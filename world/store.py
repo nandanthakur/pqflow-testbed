@@ -1,7 +1,7 @@
 """The web store: a Postgres database. It writes the time on the wall in Berlin, without saying so."""
 
 from dataclasses import astuple
-from datetime import datetime
+from datetime import date, datetime
 
 import psycopg
 
@@ -28,11 +28,17 @@ CREATE TABLE payments (
   paid_at timestamp NOT NULL
 );
 """
+RENAMED_ON = date(2026, 7, 5)  # with a new version of the store
+OLD_NAME, NEW_NAME = "postcode", "postal_code"  # of a column of the customers
 KEYS = {"customers": 1, "orders": 1, "order_lines": 2, "payments": 1}  # how many of the first columns are the key
 
 
 def create(connection: psycopg.Connection) -> None:
     connection.execute(TABLES)
+
+
+def rename(connection: psycopg.Connection) -> None:
+    connection.execute(f"ALTER TABLE customers RENAME COLUMN {OLD_NAME} TO {NEW_NAME}")
 
 
 def load(connection: psycopg.Connection, before: State | None, now: State, payments: list[Payment]) -> dict[str, int]:

@@ -19,6 +19,8 @@ NEW_TRACKER = date(2026, 3, 1)
 # On this evening the tracker couldn't be reached, so the phones kept what they had for two days.
 DOWN_SINCE, DOWN_UNTIL = datetime(2026, 6, 30, 16), datetime(2026, 6, 30, 22)
 DOWN_DAYS = 2
+# From this day on there is a version of the app, and a title in the page. Nobody uses them yet.
+NEWER_TRACKER = date(2026, 7, 5)
 CAMPAIGNS = [("newsletter", "summer_sale"), ("search", "tents"), ("social", "summer_sale"), ("partner", "alps-2026")]
 PAGES = ["/", "/tents", "/stoves", "/sale", "/cart"]
 
@@ -144,6 +146,9 @@ def as_event(delivery: Delivery) -> dict:
     if is_new:
         campaign = {"source": click.campaign_source, "name": click.campaign_name} if click.campaign_source else None
         event |= {"campaign": campaign, "device": click.device}
+    if local_day(delivery.received_at) >= NEWER_TRACKER:
+        event["app"] = {"version": "5.0"}
+        event["page"]["title"] = "Halden Outdoor"
     return event
 
 
