@@ -34,6 +34,9 @@ shops = { type = "sqlite", connection = "../.work/incoming/shops.db", table = "s
 # A folder per day, dt=2026-07-01, with what the tracker received on it.
 clicks = { path = "s3://halden/clicks/", format = "json", compression = "gzip" }
 
+# fetch_messages.py writes a file for each ticket.
+support_messages = { path = "../.work/prepared/messages", format = "json" }
+
 # Views that create_views.py makes. The columns are declared: a field that is in no document of a sample would be missing.
 [sources.catalogue_products]
 connection = "catalogue"
@@ -61,6 +64,80 @@ client_secret = "${CRM_CLIENT_SECRET}"
 id = "bigint"
 email = { type = "text", from = "/properties/email" }
 segment = { type = "text", from = "/properties/segment" }
+updated_at = "timestamp"
+
+[sources.billing_memberships]
+type = "http_api"
+url = "${BILLING_URL}/v1/memberships"
+token = "${BILLING_TOKEN}"
+rows = "/data"
+paging = { type = "last_row", from = "/id", parameter = "starting_after", more = "/has_more" }
+
+[sources.billing_memberships.columns]
+id = "text"
+email = { type = "text", from = "/customer/email" }
+plan = "text"
+status = "text"
+currency = "text"
+created = "bigint"
+ended = "bigint"
+
+[sources.billing_plan_changes]
+type = "http_api"
+url = "${BILLING_URL}/v1/plan_changes"
+token = "${BILLING_TOKEN}"
+rows = "/data"
+paging = { type = "last_row", from = "/id", parameter = "starting_after", more = "/has_more" }
+incremental = { column = "created", parameter = "created[gte]" }
+
+[sources.billing_plan_changes.columns]
+id = "text"
+created = "bigint"
+membership = { type = "text", from = "/data/membership" }
+from_plan = { type = "text", from = "/data/from" }
+to_plan = { type = "text", from = "/data/to" }
+effective = { type = "bigint", from = "/data/effective" }
+
+[sources.billing_invoices]
+type = "http_api"
+url = "${BILLING_URL}/v1/invoices"
+token = "${BILLING_TOKEN}"
+rows = "/data"
+paging = { type = "last_row", from = "/id", parameter = "starting_after", more = "/has_more" }
+incremental = { column = "created", parameter = "created[gte]" }
+
+[sources.billing_invoices.columns]
+id = "text"
+created = "bigint"
+membership = "text"
+amount = "bigint"
+currency = "text"
+period_start = { type = "date", from = "/period/start" }
+period_end = { type = "date", from = "/period/end" }
+
+[sources.billing_refunds]
+type = "http_api"
+url = "${BILLING_URL}/v1/refunds"
+token = "${BILLING_TOKEN}"
+rows = "/data"
+paging = { type = "last_row", from = "/id", parameter = "starting_after", more = "/has_more" }
+columns = { id = "text", created = "bigint", invoice = "text", amount = "bigint", reason = "text" }
+incremental = { column = "created", parameter = "created[gte]" }
+
+[sources.support_tickets]
+type = "http_api"
+url = "${SUPPORT_URL}/tickets"
+token = "${SUPPORT_TOKEN}"
+rows = "/tickets"
+paging = { type = "page", parameter = "page", more = "/has_more" }
+incremental = { column = "updated_at", parameter = "updated_since" }
+
+[sources.support_tickets.columns]
+id = "bigint"
+email = { type = "text", from = "/requester/email" }
+subject = "text"
+status = "text"
+created_at = "timestamp"
 updated_at = "timestamp"
 
 [models.rep_revenue_per_day]
@@ -146,3 +223,29 @@ purchase_order = ["not_null", "unique"]
 invoice = ["not_null", "unique"]
 purchase_order = ["not_null", { relationships = { table = "stg_purchase_orders", column = "purchase_order" } }]
 status = ["not_null", { accepted_values = ["open", "paid"] }]
+
+[tests.stg_memberships]
+membership_id = ["not_null", "unique"]
+plan = ["not_null", { accepted_values = ["basic_monthly", "plus_monthly", "basic_yearly", "plus_yearly"] }]
+status = ["not_null", { accepted_values = ["active", "cancelled"] }]
+
+[tests.stg_plan_changes]
+plan_change_id = ["not_null", "unique"]
+membership_id = ["not_null", { relationships = { table = "stg_memberships", column = "membership_id" } }]
+
+[tests.stg_membership_invoices]
+invoice_id = ["not_null", "unique"]
+membership_id = ["not_null", { relationships = { table = "stg_memberships", column = "membership_id" } }]
+
+[tests.stg_refunds]
+refund_id = ["not_null", "unique"]
+invoice_id = ["not_null", { relationships = { table = "stg_membership_invoices", column = "invoice_id" } }]
+
+[tests.stg_tickets]
+ticket_id = ["not_null", "unique"]
+status = ["not_null", { accepted_values = ["open", "pending", "solved"] }]
+
+[tests.stg_ticket_messages]
+message_id = ["not_null", "unique"]
+ticket_id = ["not_null", { relationships = { table = "stg_tickets", column = "ticket_id" } }]
+author = ["not_null", { accepted_values = ["customer", "agent"] }]
