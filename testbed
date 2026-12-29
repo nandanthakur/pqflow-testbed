@@ -3,6 +3,8 @@
 #
 #   ./testbed gaps [ID...]                    measure the cases in gaps/ with the pinned pqflow, and write gaps.md
 #   ./testbed gaps --pqflow IMAGE [ID...]     the same with another pqflow: show what differs, change nothing
+#   ./testbed run                             play the company's days with the pinned pqflow, and check its reports
+#   ./testbed run --pqflow IMAGE              the same with another pqflow: show what is wrong, but don't fail for it
 #   ./testbed test                            the tests of the testbed's own code
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -24,11 +26,13 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+network=none
+
 in_container() {
   local tag
   tag="pqflow-testbed:$(printf '%s' "$image" | cksum | cut -d' ' -f1)"
   docker build --quiet --build-arg PQFLOW_IMAGE="$image" --tag "$tag" check > /dev/null
-  docker run --rm --network none --user "$(id -u):$(id -g)" --volume "$PWD:/testbed" "$tag" "$@"
+  docker run --rm --network "$network" --user "$(id -u):$(id -g)" --volume "$PWD:/testbed" "$tag" "$@"
 }
 
 case "$command" in
@@ -39,9 +43,20 @@ case "$command" in
       in_container check.gaps --image "$image" ${ids[@]+"${ids[@]}"}
     fi
     ;;
+  run)
+    remove_servers() { docker compose --progress quiet down --volumes --timeout 1; }
+    trap remove_servers EXIT
+    remove_servers
+    docker compose --progress quiet up --detach --wait || {
+      docker compose logs
+      exit 1
+    }
+    network=pqflow-testbed_default
+    if [[ "$image" == "$pinned" ]]; then in_container check.play --pinned; else in_container check.play; fi
+    ;;
   test) in_container unittest discover --start-directory . --top-level-directory . ;;
   *)
-    sed -n '2,6s/^# \{0,1\}//p' "$0" >&2
+    sed -n '2,8s/^# \{0,1\}//p' "$0" >&2
     exit 2
     ;;
 esac
