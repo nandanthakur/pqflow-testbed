@@ -1,6 +1,7 @@
 """One case: a tiny pqflow project in a TOML file, run the obvious way and, if there is one, by a detour."""
 
 import os
+import sqlite3
 import subprocess
 import tempfile
 import time
@@ -63,6 +64,17 @@ def read_report(project: Path) -> list[list[str]]:
     return sorted([["NULL" if value is None else value for value in row] for row in rows.fetchall()])
 
 
+def read_published(project: Path, query: str, database: str | None) -> list[list[str]]:
+    """What a query finds in a SQLite database that pqflow published to or, without one, in files below exports/."""
+    if database:
+        connection = sqlite3.connect(project / database)
+        rows = connection.execute(query).fetchall()
+        connection.close()
+    else:
+        rows = duckdb.connect().execute(query.replace("exports/", f"{project}/exports/")).fetchall()
+    return sorted([["NULL" if value is None else str(value) for value in row] for row in rows])
+
+
 def attempt(way: dict, project: Path) -> Outcome:
     """Run one way of doing it, day by day, and compare its last output."""
     write_files(project, {"pqflow.toml": way["config"], "models/report.sql": way["model"]})
@@ -74,10 +86,12 @@ def attempt(way: dict, project: Path) -> Outcome:
             write_files(project, day.get("files", {}))
             prepared = day
         succeeded, output = run_pqflow(project, args)
-        if not succeeded:
+        if not succeeded and not day.get("may_fail"):
             return failed(way, output, last=number == len(commands))
     if way.get("must_fail"):
         return Outcome("wrong", "no error")
+    if "query" in way:
+        return compare(way, read_published(project, way["query"], way.get("database")))
     return compare(way, read_report(project))
 
 

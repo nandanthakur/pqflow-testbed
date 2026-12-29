@@ -235,11 +235,11 @@ nobody knows until it is built.
 
 | ID | Requirement | Expected | How we know |
 |---|---|---|---|
-| G01 | Only changed and deleted rows to a database and an API | native | docs |
-| G02 | One model to two destinations | workaround: a second model | docs |
-| G03 | Several tables that change together | gap | docs |
-| G04 | One file per country, or an Excel file | gap | docs |
-| G05 | Lists and structs to a database | gap: cast them first | docs |
+| G01 | Only changed and deleted rows to a database and an API | native, when the rows have a time of change. Those of the newest time are sent once more | tried |
+| G02 | One model to two destinations | workaround: a second model | tried |
+| G03 | Several tables that change together | **wrong**: when the second model fails, the first table has already changed. Put both into one table, and make a view of each part | tried |
+| G04 | One file per country, or an Excel file | workaround: a model for each country; no Excel | tried |
+| G05 | Lists and structs to a database | workaround: `array_to_string` | tried |
 | G06 | Go on after a crash | native | docs |
 | G07 | Two schedules at the same time | gap: one run per output folder | docs |
 | G08 | Billing is down, and other reports still arrive | open: nothing new starts after a failure | docs |
@@ -248,6 +248,8 @@ nobody knows until it is built.
 | G11 | Something before or after a run, such as a grant | gap | not in the docs |
 | G12 | Undo a run in object storage | gap: snapshots are local | docs |
 | G13 | Joins larger than memory | gap: the build side has to fit | docs |
+| G14 | Publish to a web API that wants OAuth | gap: a source can log in with it, a destination can't | tried |
+| G15 | Only the changed rows of a computed report | workaround: keep all rows of each run, and publish a list of the changes with `only_new` | tried |
 
 Change capture from a database log and streaming are out: issue 277 proposes not to do them. A19 tests a change log
 that something else has written to files.

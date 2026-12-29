@@ -1,0 +1,67 @@
+# Who bought for 100 or more is `gold`. The report is computed, so nothing says when a row changed. The CRM wants only what did: on the
+# first day two rows, and on the second Ben, who has become gold.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+customers = "data/customers.csv"
+
+[models.report]
+publish = { type = "sqlite", connection = "exports/crm.db", table = "sent" }
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: unique_key=id
+SELECT id, CASE WHEN euros >= 100 THEN 'gold' ELSE 'basic' END AS segment FROM customers
+'''
+database = "exports/crm.db"
+query = "SELECT rowid, id, segment FROM sent"
+error = "is incremental but sets no updated_at column"
+right = [["1", "1", "gold"], ["2", "2", "basic"], ["3", "2", "gold"]]
+
+[[obvious.day]]
+[obvious.day.files]
+"exports/readme.txt" = "pqflow creates the database here, but not the folder.\n"
+"data/customers.csv" = "id,euros\n1,150\n2,50\n"
+
+[[obvious.day]]
+files = { "data/customers.csv" = "id,euros\n1,170\n2,120\n" }
+
+# Each run adds all rows to a model, and a second one keeps the changes. That one only grows, and pqflow sends what a run added. A web
+# API needs `only_new = true` for it.
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+customers = "data/customers.csv"
+
+[models.report]
+publish = { type = "sqlite", connection = "exports/crm.db", table = "sent" }
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=changed_at
+-- pqflow: sort_by=["id"]
+SELECT id, segment, seen_at AS changed_at
+FROM (SELECT *, lag(segment) OVER (PARTITION BY id ORDER BY seen_at) AS before FROM seen) s
+WHERE segment IS DISTINCT FROM before
+'''
+database = "exports/crm.db"
+query = "SELECT rowid, id, segment FROM sent"
+right = [["1", "1", "gold"], ["2", "2", "basic"], ["3", "2", "gold"]]
+
+[[detour.day]]
+[detour.day.files]
+"exports/readme.txt" = "pqflow creates the database here, but not the folder.\n"
+"models/seen.sql" = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=seen_at
+SELECT id, CASE WHEN euros >= 100 THEN 'gold' ELSE 'basic' END AS segment, now() AS seen_at FROM customers
+'''
+"data/customers.csv" = "id,euros\n1,150\n2,50\n"
+
+[[detour.day]]
+files = { "data/customers.csv" = "id,euros\n1,170\n2,120\n" }

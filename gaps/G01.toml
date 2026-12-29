@@ -1,0 +1,43 @@
+# Anna stays, Ben is deleted, Cem gets another name and Dora is new. SQLite numbers the rows of a table as they come, here
+# by `id`. So Anna and Cem keep the numbers 1 and 3 only if nobody deleted all rows and wrote them again. For a web API, `./testbed run` counts what it gets.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+customers = "data/customers.csv"
+
+[models.report]
+publish = { type = "sqlite", connection = "exports/bi.db", table = "report" }
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=changed
+-- pqflow: unique_key=id
+-- pqflow: delete_missing=true
+-- pqflow: sort_by=["id"]
+SELECT id, name, changed FROM customers
+'''
+database = "exports/bi.db"
+query = "SELECT rowid, id, name FROM report"
+right = [["1", "a", "Anna"], ["3", "c", "Cemil"], ["4", "d", "Dora"]]
+
+[[obvious.day]]
+[obvious.day.files]
+"exports/readme.txt" = "pqflow creates the database here, but not the folder.\n"
+"data/customers.csv" = '''
+id,name,changed
+a,Anna,1
+b,Ben,1
+c,Cem,1
+'''
+
+[[obvious.day]]
+[obvious.day.files]
+"data/customers.csv" = '''
+id,name,changed
+a,Anna,1
+c,Cemil,2
+d,Dora,2
+'''

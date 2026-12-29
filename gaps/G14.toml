@@ -1,0 +1,22 @@
+# A source can log in with OAuth, and a destination can't. It takes a token, but one that runs out within the hour helps only a run that
+# starts right after somebody fetched it. No server is needed to see this: pqflow refuses the setting.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+customers = "data/customers.csv"
+
+[models.report.publish]
+type = "http"
+url = "http://127.0.0.1:9/customers"
+method = "post"
+oauth = { token_url = "http://127.0.0.1:9/token", client_id = "etl", client_secret = "made up" }
+'''
+model = "SELECT * FROM customers"
+error = '"oauth" does not apply to a http destination'
+right = [["1", "Anna"]]
+
+[[obvious.day]]
+files = { "data/customers.csv" = "id,name\n1,Anna\n" }

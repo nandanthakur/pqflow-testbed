@@ -1,3 +1,4 @@
+import sqlite3
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -26,6 +27,34 @@ class Content(unittest.TestCase):
             case.write_files(Path(folder), {"new": "x", "old": {"text": "x", "hours_old": 48}})
             new, old = (Path(folder, name).stat().st_mtime for name in ("new", "old"))
         self.assertAlmostEqual((new - old) / 3600, 48, places=1)
+
+
+class Published(unittest.TestCase):
+    def test_reads_a_database_or_files(self):
+        with tempfile.TemporaryDirectory() as folder:
+            case.write_files(Path(folder), {"exports/a.csv": "id,name\n1,Anna\n2,\n"})
+            found = case.read_published(Path(folder), "SELECT * FROM 'exports/a.csv'", None)
+            self.assertEqual(found, [["1", "Anna"], ["2", "NULL"]])
+            connection = sqlite3.connect(Path(folder, "exports/bi.db"))
+            connection.executescript("CREATE TABLE report (id); INSERT INTO report VALUES (2), (1)")
+            connection.close()
+            self.assertEqual(case.read_published(Path(folder), "SELECT id FROM report", "exports/bi.db"), [["1"], ["2"]])
+
+
+class Days(unittest.TestCase):
+    def outcome(self, **day) -> str:
+        """Of a way whose command fails, and whose report is right."""
+        way = {"config": "", "model": "", "right": [["1"]], "day": [day]}
+        with (
+            tempfile.TemporaryDirectory() as folder,
+            patch.object(case, "run_pqflow", return_value=(False, "Error")),
+            patch.object(case, "read_report", return_value=[["1"]]),
+        ):
+            return case.attempt(way, Path(folder)).result
+
+    def test_a_day_may_fail_when_the_case_says_so(self):
+        self.assertEqual(self.outcome(), "broken")
+        self.assertEqual(self.outcome(may_fail=True), "native")
 
 
 class Results(unittest.TestCase):

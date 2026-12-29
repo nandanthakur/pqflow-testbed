@@ -2,7 +2,7 @@
 
 Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3e7bcbd6f9fcf03e0d0c`. Don't edit it.
 
-61 of 94 requirements are measured: 8 wrong, 10 gap, 15 workaround, 28 native.
+68 of 96 requirements are measured: 9 wrong, 11 gap, 19 workaround, 29 native.
 
 ## Wrong, without an error
 
@@ -16,6 +16,7 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | D09 | Reports that depend on today's date | [['1', 'false']] instead of [['1', 'true']] | [yes](gaps/D09.toml) | nandanthakur/pqflow#328 |
 | E16 | Tax on an amount, exact to the cent | [['2.97']] instead of [['2.98']] | [yes](gaps/E16.toml) | nandanthakur/pqflow#334 |
 | F07 | A misspelled part of `pqflow.toml` is an error | no error | - | nandanthakur/pqflow#327 |
+| G03 | Several tables that change together | [['line', '1'], ['order', '1'], ['order', '2']] instead of [['line', '1'], ['order', '1']] | [yes](gaps/G03.toml) | - |
 
 ## Gaps
 
@@ -31,6 +32,7 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | B13 | One rule used by many models | only supports a single SQL statement | - | - |
 | B15 | Whole-number keys that stay the same | cycle detected | - | - |
 | D06 | Late rows **and** merging by key | sets both lookback and unique_key | - | - |
+| G14 | Publish to a web API that wants OAuth | "oauth" does not apply to a http destination | - | - |
 
 ## Only with a detour
 
@@ -51,6 +53,10 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | E11 | The nearest shop | Invalid function 'st_distance' | [yes](gaps/E11.toml) | - |
 | E17 | Amounts of two models below each other, each in a column of its own | Schema contains qualified field name earned.euros and unqualified field name euros which would be ambiguous | [yes](gaps/E17.toml) | nandanthakur/pqflow#335 |
 | F03 | Fail only when more than 1% is bad | error_if | [yes](gaps/F03.toml) | - |
+| G02 | One model to two destinations | publish: must look like | [yes](gaps/G02.toml) | - |
+| G04 | One file per country, or an Excel file | "partition_by" does not apply to a file destination | [yes](gaps/G04.toml) | - |
+| G05 | Lists and structs to a database | column 'names' has the type List(Utf8), which has no SQLite counterpart | [yes](gaps/G05.toml) | - |
+| G15 | Only the changed rows of a computed report | is incremental but sets no updated_at column | [yes](gaps/G15.toml) | - |
 
 ## Works
 
@@ -84,6 +90,7 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | E18 | Working hours between two times | the right rows | - | - |
 | E19 | Items by their share of the revenue (ABC) | the right rows | - | - |
 | F02 | Systems have to agree, within a tolerance | an error, as it should be | - | - |
+| G01 | Only changed and deleted rows to a database and an API | the right rows | - | - |
 
 ## Not measured yet
 
@@ -109,11 +116,6 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | F04 | Far fewer rows than on other days | gap |
 | F05 | Bad data never replaces the output | gap |
 | F06 | The run and the load time in each row | gap |
-| G01 | Only changed and deleted rows to a database and an API | native |
-| G02 | One model to two destinations | workaround |
-| G03 | Several tables that change together | gap |
-| G04 | One file per country, or an Excel file | gap |
-| G05 | Lists and structs to a database | gap |
 | G06 | Go on after a crash | native |
 | G07 | Two schedules at the same time | gap |
 | G08 | Billing is down, and other reports still arrive | open |

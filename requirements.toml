@@ -343,15 +343,15 @@ expect = "workaround"
 
 [G03]
 title = "Several tables that change together"
-expect = "gap"
+expect = "wrong"
 
 [G04]
 title = "One file per country, or an Excel file"
-expect = "gap"
+expect = "workaround"
 
 [G05]
 title = "Lists and structs to a database"
-expect = "gap"
+expect = "workaround"
 
 [G06]
 title = "Go on after a crash"
@@ -385,3 +385,10 @@ expect = "gap"
 title = "Joins larger than memory"
 expect = "gap"
 
+[G14]
+title = "Publish to a web API that wants OAuth"
+expect = "gap"
+
+[G15]
+title = "Only the changed rows of a computed report"
+expect = "workaround"
