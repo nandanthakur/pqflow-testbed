@@ -25,10 +25,12 @@ expect = "gap"
 [A07]
 title = "Declare the column types of a CSV file"
 expect = "wrong"
+issue = "nandanthakur/pqflow#326"
 
 [A08]
 title = "A text that first appears after row 1,000 of a number column"
 expect = "workaround"
+issue = "nandanthakur/pqflow#326"
 
 [A09]
 title = "Numbers and dates as `1.234,56` and `31.12.2026`"
@@ -153,6 +155,7 @@ expect = "open"
 [C05]
 title = "A change that arrives after a newer one"
 expect = "wrong"
+issue = "nandanthakur/pqflow#329"
 
 [C06]
 title = "Trees of uneven depth"
@@ -173,6 +176,7 @@ expect = "native"
 [D02]
 title = "A daily picture of stock, when the source has only today's"
 expect = "wrong"
+issue = "nandanthakur/pqflow#325"
 
 [D03]
 title = "One row per order that fills up (ordered, sent, delivered)"
@@ -201,6 +205,7 @@ expect = "gap"
 [D09]
 title = "Reports that depend on today's date"
 expect = "wrong"
+issue = "nandanthakur/pqflow#328"
 
 [D10]
 title = "Run again for some past days only"
@@ -289,6 +294,7 @@ expect = "gap"
 [F07]
 title = "A misspelled part of `pqflow.toml` is an error"
 expect = "wrong"
+issue = "nandanthakur/pqflow#327"
 
 [G01]
 title = "Only changed and deleted rows to a database and an API"

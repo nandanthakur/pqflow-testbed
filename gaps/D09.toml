@@ -1,4 +1,5 @@
 # An invoice becomes overdue while nothing in the sources changes. The second run comes after that time.
+# The detour is --full, for whoever knows that the model needs it.
 
 [obvious]
 config = '''
@@ -24,3 +25,26 @@ id,due
 
 [[obvious.day]]
 wait = 3
+
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+invoices = "data/invoices.csv"
+'''
+model = "SELECT id, CAST(due AS TIMESTAMP) < now() AS overdue FROM invoices"
+right = [
+  ["1", "true"],
+]
+
+[[detour.day]]
+[detour.day.files]
+"data/invoices.csv" = '''
+id,due
+1,{in 2 seconds}
+'''
+
+[[detour.day]]
+wait = 3
+commands = [["run", "--full"]]
