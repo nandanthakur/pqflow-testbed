@@ -2,13 +2,14 @@
 
 Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3e7bcbd6f9fcf03e0d0c`. Don't edit it.
 
-36 of 86 requirements are measured: 5 wrong, 11 gap, 10 workaround, 10 native.
+37 of 87 requirements are measured: 6 wrong, 10 gap, 11 workaround, 10 native.
 
 ## Wrong, without an error
 
 | ID | Requirement | What happens | Detour | Issue |
 |---|---|---|---|---|
 | A07 | Declare the column types of a CSV file | [['123', '1.50'], ['4567', '2.25']] instead of [['00123', '1.50'], ['04567', '2.25']] | [yes](gaps/A07.toml) | nandanthakur/pqflow#326 |
+| A20 | Files in folders below the folder of a source | [['1', '10']] instead of [['1', '10'], ['2', '20']] | - | - |
 | C05 | A change that arrives after a newer one | [['1', 'Berlin', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-03-01 00:00:00'], ['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL']] instead of [['1', 'Berlin', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-02-01 00:00:00'], ['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL'], ['1', 'Munich', '2026-02-01 00:00:00', '2026-02-01 00:00:00', '2026-03-01 00:00:00']] | [yes](gaps/C05.toml) | nandanthakur/pqflow#329 |
 | D02 | A daily picture of stock, when the source has only today's | [['2026-01-02', 'A', '3']] instead of [['2026-01-01', 'A', '5'], ['2026-01-02', 'A', '3']] | [yes](gaps/D02.toml) | nandanthakur/pqflow#325 |
 | D09 | Reports that depend on today's date | [['1', 'false']] instead of [['1', 'true']] | [yes](gaps/D09.toml) | nandanthakur/pqflow#328 |
@@ -20,7 +21,6 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 |---|---|---|---|---|
 | A06 | Lists of objects from MongoDB as rows | Operator -> is not yet supported | - | - |
 | A10 | Files that aren't UTF-8 | invalid utf-8 | - | - |
-| A11 | Lines before the header, totals at the end, rows of uneven length | unequal lengths | - | - |
 | A13 | XML | format "xml" is not supported | - | - |
 | A14 | A JSON file that is one array, or a field with changing types | Expected JSON record to be an object | - | - |
 | A17 | The file name as a column, to know the shop and the day | No field named filename | - | - |
@@ -36,6 +36,7 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 |---|---|---|---|---|
 | A08 | A text that first appears after row 1,000 of a number column | Error while parsing value 'N/A' | [yes](gaps/A08.toml) | nandanthakur/pqflow#326 |
 | A09 | Numbers and dates as `1.234,56` and `31.12.2026` | Cannot cast string '31.12.2026' to value of Date32 type | [yes](gaps/A09.toml) | - |
+| A11 | Lines before the header, totals at the end, rows of uneven length | unequal lengths | [yes](gaps/A11.toml) | - |
 | A12 | Fixed-width files with several record types | format "fixed" is not supported | [yes](gaps/A12.toml) | - |
 | B03 | Compare names without accents (`Müller`, `Muller`) | Invalid function 'unaccent' | [yes](gaps/B03.toml) | - |
 | B04 | Similar names | Invalid function 'jaro_winkler_similarity' | [yes](gaps/B04.toml) | - |

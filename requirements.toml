@@ -42,7 +42,7 @@ expect = "gap"
 
 [A11]
 title = "Lines before the header, totals at the end, rows of uneven length"
-expect = "gap"
+expect = "workaround"
 
 [A12]
 title = "Fixed-width files with several record types"
@@ -75,6 +75,10 @@ expect = "gap"
 [A19]
 title = "A change log with several, unordered changes per key"
 expect = "open"
+
+[A20]
+title = "Files in folders below the folder of a source"
+expect = "wrong"
 
 [B01]
 title = "Keep the newest of several copies"

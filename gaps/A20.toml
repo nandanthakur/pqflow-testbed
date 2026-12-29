@@ -1,0 +1,29 @@
+# A folder per shop, and one file at the top. pqflow leaves out the folders without a word; if the columns of the files
+# at the top differ from each other, it reads them. With files only in folders below, it finds none and says so.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+tills = { path = "data/tills", format = "csv" }
+'''
+model = "SELECT id, amount FROM tills"
+right = [
+  ["1", "10"],
+  ["2", "20"],
+]
+wrong = [
+  ["1", "10"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/tills/web.csv" = '''
+id,amount
+1,10
+'''
+"data/tills/hamburg/monday.csv" = '''
+id,amount
+2,20
+'''
