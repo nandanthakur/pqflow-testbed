@@ -4,7 +4,7 @@ A made-up company, Halden Outdoor, whose whole ETL runs on [pqflow](https://gith
 pqflow can't do yet. [gaps.md](gaps.md) has the results, and [docs/design.md](docs/design.md) the plan. So far there are
 the small cases for single requirements, and a part of the company: its store, its CRM,
 its warehouse, finance and catalogue, billing and support, everything that arrives as a file and the click stream in S3, with
-57 models, eight of them reports.
+64 models, ten of them reports.
 
 You need Docker and nothing else:
 
@@ -49,6 +49,9 @@ minutes and needs the internet: there are no images of it any more. It also star
 | `world/money.py` | the right facts about orders, payments and the ledger, and the two reports on them |
 | `world/earned.py` | the right earned and deferred revenue of the memberships, day by day |
 | `world/goods.py` | the right costs, stock, margin and supplier invoices, piece by piece and day by day |
+| `world/ads.py` | the costs that the ad platform exports, and corrects for three days |
+| `world/visits.py` | the right visits, the credit of campaigns and the return on their costs |
+| `world/members.py` | the right membership bridge, month by month |
 | `world/dimensions.py` | the right history of customers and products, the tree of accounts, the calendar and the daily rates |
 | `project/` | the pqflow project. `prepare.py` runs before pqflow and converts what it can't read yet; each part names its requirement. `create_views.py` makes the views in MongoDB, `fetch_messages.py` gets the messages of support |
 | `check/play.py` | plays the days and compares |
