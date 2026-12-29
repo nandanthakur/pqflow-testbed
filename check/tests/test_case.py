@@ -28,6 +28,11 @@ class Content(unittest.TestCase):
             new, old = (Path(folder, name).stat().st_mtime for name in ("new", "old"))
         self.assertAlmostEqual((new - old) / 3600, 48, places=1)
 
+    def test_makes_a_database(self):
+        with tempfile.TemporaryDirectory() as folder:
+            case.write_files(Path(folder), {"data/a.db": {"sql": "CREATE TABLE t (id); INSERT INTO t VALUES (1)"}})
+            self.assertEqual(case.read_published(Path(folder), "SELECT id FROM t", "data/a.db"), [["1"]])
+
 
 class Published(unittest.TestCase):
     def test_reads_a_database_or_files(self):
@@ -74,6 +79,11 @@ class Results(unittest.TestCase):
     def test_only_the_last_command_may_fail_as_it_should(self):
         self.assertEqual(case.failed({"must_fail": True}, "Error", last=True).result, "native")
         self.assertEqual(case.failed({"must_fail": True}, "Error", last=False).result, "broken")
+
+    def test_the_error_must_be_the_one_that_the_case_names(self):
+        way = {"must_fail": "3 of 3 tests failed"}
+        self.assertEqual(case.failed(way, "Error: 3 of 3 tests failed", last=True).result, "native")
+        self.assertEqual(case.failed(way, "Error: 2 of 3 tests failed", last=True).result, "broken")
 
 
 class Detours(unittest.TestCase):

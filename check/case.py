@@ -6,11 +6,14 @@ import subprocess
 import tempfile
 import time
 import tomllib
+from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import duckdb
+
+from check.web import serving
 
 TIMEOUT_SECONDS = 60
 
@@ -41,6 +44,10 @@ def write_files(project: Path, files: dict) -> None:
     for name, spec in files.items():
         path = project / name
         path.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(spec, dict) and "sql" in spec:
+            with closing(sqlite3.connect(path)) as database:
+                database.executescript(spec["sql"])
+            continue
         path.write_bytes(content(spec, now))
         if isinstance(spec, dict) and "hours_old" in spec:
             changed = (now - timedelta(hours=spec["hours_old"])).timestamp()
@@ -48,6 +55,7 @@ def write_files(project: Path, files: dict) -> None:
 
 
 def run_pqflow(project: Path, args: list[str]) -> tuple[bool, str]:
+    args = [arg.replace("{project}", str(project)) for arg in args]
     done = subprocess.run(
         ["pqflow", "-p", str(project), *args], capture_output=True, text=True, timeout=TIMEOUT_SECONDS
     )
@@ -76,7 +84,15 @@ def read_published(project: Path, query: str, database: str | None) -> list[list
 
 
 def attempt(way: dict, project: Path) -> Outcome:
-    """Run one way of doing it, day by day, and compare its last output."""
+    """Run one way of doing it. If it has a web server, `{web}` in its settings is the address."""
+    if "web" not in way:
+        return play(way, project)
+    with serving(way["web"]) as address:
+        return play(way | {"config": way["config"].replace("{web}", address)}, project)
+
+
+def play(way: dict, project: Path) -> Outcome:
+    """Run it day by day, and compare its last output."""
     write_files(project, {"pqflow.toml": way["config"], "models/report.sql": way["model"]})
     commands = [(day, args) for day in way.get("day", [{}]) for args in day.get("commands", [["run"]])]
     prepared = None
@@ -96,7 +112,8 @@ def attempt(way: dict, project: Path) -> Outcome:
 
 
 def failed(way: dict, output: str, last: bool) -> Outcome:
-    if way.get("must_fail") and last:
+    wanted = way.get("must_fail")
+    if last and (wanted is True or wanted and wanted in output):
         return Outcome("native", "an error, as it should be")
     if "error" in way and way["error"] in output:
         return Outcome("gap", way["error"])
