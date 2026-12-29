@@ -11,6 +11,7 @@ catalogue = { type = "mongodb", connection = "${CATALOGUE_URL}" }
 store_customers = { connection = "store", table = "customers" }
 store_orders = { connection = "store", table = "orders" }
 store_order_lines = { connection = "store", table = "order_lines" }
+store_payments = { connection = "store", table = "payments" }
 
 warehouse_stock = { connection = "warehouse", table = "stock" }
 warehouse_movements = { connection = "warehouse", table = "movements" }
@@ -162,6 +163,11 @@ customer_id = [{ relationships = { table = "stg_store_customers", column = "cust
 [tests.stg_store_order_lines]
 order_id = ["not_null", { relationships = { table = "stg_store_orders", column = "order_id" } }]
 
+[tests.stg_store_payments]
+payment_id = ["not_null", "unique"]
+order_id = ["not_null", { relationships = { table = "stg_store_orders", column = "order_id" } }]
+kind = ["not_null", { accepted_values = ["sales", "cancelled", "returned"] }]
+
 [tests.stg_crm_contacts]
 contact_id = ["not_null", "unique"]
 
@@ -189,6 +195,22 @@ account = ["not_null", "unique"]
 
 [tests.dim_date]
 day = ["not_null", "unique"]
+
+[tests.fct_orders]
+order_id = ["not_null", "unique"]
+stage = ["not_null", { accepted_values = ["open", "paid", "sent", "delivered", "returned", "cancelled"] }]
+
+[tests.fct_payments]
+payment_id = ["not_null"]
+euros = ["not_null"]
+booked_euros = ["not_null"]
+
+[tests.fct_ledger]
+posting_id = ["not_null", "unique"]
+euros = ["not_null"]
+
+[tests.rep_ledger_check]
+kind = ["not_null"]
 
 [tests.stg_till_sales]
 shop_id = ["not_null", { relationships = { table = "stg_shops", column = "shop_id" } }]

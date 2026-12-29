@@ -17,7 +17,7 @@ When they differ, this page decides who is wrong. If it doesn't say, the page is
 A contact of the CRM belongs to a customer of the store when both are [the same person](#who-is-the-same-person). If there are
 several, the one that changed last counts, and of those that changed at the same time the one with the higher number.
 
-Returns, shipping, tax and other currencies follow with step 5.
+This is what customers **ordered**. What they paid is in [the reports on money](#money).
 
 ## Who is the same person
 
@@ -75,6 +75,39 @@ Friday without the holidays that the whole country has: `project/seeds/holidays.
 `customer_history` and `product_sightings` are what these histories are made from. **They are the only copy** of what the
 sources have forgotten.
 
+## Money
+
+**The facts:**
+
+| Model | A row is | Rules |
+|---|---|---|
+| `fct_order_lines` | a line of an order, also of a cancelled one | `day` is the date of the order in Berlin. `country` and `postcode` are those of the customer **when they ordered**, and NULL for a guest |
+| `fct_orders` | an order | It fills up. Each time is NULL until it happened, in UTC. `amount` is what the lines cost, `paid` and `refunded` what was paid and paid back, 0 if nothing was |
+| `fct_payments` | money from a customer, or back to one (below zero) | From the store (`sales`, `cancelled`, `returned`) and from billing (`memberships`, `membership refunds`). `euros` is at the rate of `day`, rounded to the cent, half a cent away from zero. `booked_on` and `booked_euros` are the day on which finance books it, and the euros at the rate of that day. Until that day comes it is the last known rate |
+| `fct_ledger` | a posting | `euros` is at the rate of `booked_on`. `counts_on` is `booked_on`, unless that month was over when it was posted, in Berlin: then it is the day of posting. So **no posting changes a closed month**. A rate that the bank corrects later still would: that is step 7 |
+
+The `stage` of an order is the first of these that is true: `cancelled`, `returned`, `delivered`, `sent`, `paid`, `open`.
+
+An order is paid when it is placed, or never. It is paid back once, in full: when it is cancelled or when the parcel comes back, whichever is first.
+
+**`rep_net_revenue_per_day`**: one row per day with a payment, and a column for each kind of money, in euros. What is paid back counts on the day it is
+paid back, not on that of the order, so a day that is over keeps its number. `net` is their sum.
+
+**`rep_ledger_check`**: the store and billing against the ledger, one row per day and kind of money, up to the last day that finance has
+booked. `in_ledger` is what the documents of that day have on the account 1200. `difference` is `in_ledger` less `in_system`, and has one `reason`, the
+first that fits:
+
+| Reason | When |
+|---|---|
+| `agrees` | no difference, and nothing was booked on another day |
+| `after 20:00` | Finance takes what billing has at 20:00 in Berlin. What comes later is booked on the next day, at its rate. That explains all of it, but for the rounding |
+| `rounding` | Finance adds the francs of a day and then changes them, and we change each payment. It is at most half a cent for each payment in francs, and half a cent for the sum |
+| `booked twice` | the ledger has exactly double |
+| `digits swapped` | 9 divides the difference in cents, as it always does when two digits have changed places |
+| `unexplained` | anything else. A test fails, and somebody has to look |
+
+`booked twice` and `digits swapped` are guesses from the numbers. The generator knows which mistakes were really made, and `./testbed run` compares.
+
 ## What arrives as a file, or in S3
 
 These staging models have a row for each record of their source, and no other. All times are in UTC, without a zone. The files
@@ -96,7 +129,7 @@ numbers at the end of its files.
 
 ## What is in the warehouse, in finance and in the catalogue
 
-These staging models have a row for each row of their table, as it is now, unless a rule says something else. All times are in UTC,
+These staging models, and `stg_store_payments` of the store, have a row for each row of their table, as it is now, unless a rule says something else. All times are in UTC,
 without a zone.
 
 | Model | A row is | Rules |

@@ -15,7 +15,7 @@ from pathlib import Path
 import duckdb
 import psycopg
 
-from world import company, identity, store, support
+from world import company, identity, money, store, support
 from world.answers import Rows, as_rows, revenue_per_day
 from world.bank import Bank
 from world.billing import Billing, BillingApi
@@ -192,7 +192,10 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
             execute(environment, day, "pqflow", "test")
             right = files.right | databases.right() | billing.billing.right() | support.right(desk.tickets)
             rates = [Rate(*row) for row in files.right["stg_exchange_rates"]]
-            right |= identity.right(records) | dimensions.right(now, persons, databases.products, rates)
+            right |= payments.right() | identity.right(records) | dimensions.right(now, persons, databases.products, rates)
+            events = files.right["stg_shipment_events"]
+            today, ledger = company.dates(day)[-1], databases.finance
+            right |= money.right(today, now, dimensions, payments, events, billing.billing, ledger)
             for model, rows in right.items():
                 found = from_parquet(model)
                 good &= is_right(model, rows, with_days(found, starts) if model == "dim_product" else found)
