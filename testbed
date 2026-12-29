@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# The one command of the testbed. It needs only Docker.
+#
+#   ./testbed gaps [ID...]                    measure the cases in gaps/ with the pinned pqflow, and write gaps.md
+#   ./testbed gaps --pqflow IMAGE [ID...]     the same with another pqflow: show what differs, change nothing
+#   ./testbed test                            the tests of the testbed's own code
+set -euo pipefail
+cd "$(dirname "$0")"
+
+command="${1:-}"
+[[ $# -eq 0 ]] || shift
+pinned="$(cat pqflow-version)"
+image="$pinned" ids=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --pqflow)
+      image="${2:?--pqflow needs an image}"
+      shift 2
+      ;;
+    *)
+      ids+=("$1")
+      shift
+      ;;
+  esac
+done
+
+in_container() {
+  local tag
+  tag="pqflow-testbed:$(printf '%s' "$image" | cksum | cut -d' ' -f1)"
+  docker build --quiet --build-arg PQFLOW_IMAGE="$image" --tag "$tag" check > /dev/null
+  docker run --rm --network none --user "$(id -u):$(id -g)" --volume "$PWD:/testbed" "$tag" "$@"
+}
+
+case "$command" in
+  gaps)
+    if [[ "$image" == "$pinned" ]]; then
+      in_container check.gaps --image "$image" --pinned ${ids[@]+"${ids[@]}"}
+    else
+      in_container check.gaps --image "$image" ${ids[@]+"${ids[@]}"}
+    fi
+    ;;
+  test) in_container unittest discover --start-directory check/tests --top-level-directory . ;;
+  *)
+    sed -n '2,6s/^# \{0,1\}//p' "$0" >&2
+    exit 2
+    ;;
+esac
