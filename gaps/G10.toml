@@ -1,0 +1,18 @@
+# What a table is and who answers for it, so that `pqflow catalog` can say so.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+
+[models.report]
+description = "One row per order"
+owner = "finance"
+'''
+model = "SELECT 1 AS id"
+right = [["1"]]
+error = "unknown field `description`"
+
+[[obvious.day]]
+commands = [["run"], ["catalog"]]

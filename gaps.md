@@ -2,7 +2,7 @@
 
 Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3e7bcbd6f9fcf03e0d0c`. Don't edit it.
 
-68 of 96 requirements are measured: 9 wrong, 11 gap, 19 workaround, 29 native.
+80 of 96 requirements are measured: 9 wrong, 18 gap, 19 workaround, 34 native.
 
 ## Wrong, without an error
 
@@ -23,15 +23,22 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | ID | Requirement | What happens | Detour | Issue |
 |---|---|---|---|---|
 | A04 | One request per parent row, such as the messages of each ticket | "each" does not apply to a http_api source | - | - |
+| A05 | GraphQL with pages | the server sent the same page again | - | - |
 | A06 | Lists of objects from MongoDB as rows | Operator -> is not yet supported | - | - |
 | A10 | Files that aren't UTF-8 | invalid utf-8 | - | - |
 | A13 | XML | format "xml" is not supported | - | - |
 | A14 | A JSON file that is one array, or a field with changing types | Expected JSON record to be an object | - | - |
 | A17 | The file name as a column, to know the shop and the day | No field named filename | - | - |
+| A18 | Files from SFTP | unsupported location 'sftp:// | - | - |
 | B11 | Pseudonyms with a secret key | Invalid function 'hmac' | - | - |
+| B12 | Mark and mask personal data | unknown field `personal` | - | - |
 | B13 | One rule used by many models | only supports a single SQL statement | - | - |
 | B15 | Whole-number keys that stay the same | cycle detected | - | - |
 | D06 | Late rows **and** merging by key | sets both lookback and unique_key | - | - |
+| E14 | A forecast or a score from a model in Python | table 'datafusion.public.scores' not found | - | - |
+| G10 | Descriptions and owners of tables | unknown field `description` | - | - |
+| G11 | Something before or after a run, such as a grant | unknown field `after` | - | - |
+| G12 | Undo a run in object storage | snapshots are local only | - | - |
 | G14 | Publish to a web API that wants OAuth | "oauth" does not apply to a http destination | - | - |
 
 ## Only with a detour
@@ -62,6 +69,8 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 
 | ID | Requirement | What happens | Detour | Issue |
 |---|---|---|---|---|
+| A01 | Join tables of several databases in one model | the right rows | - | - |
+| A16 | Columns that come and go between files | the right rows | - | - |
 | B01 | Keep the newest of several copies | the right rows | - | - |
 | B02 | Normalise phone numbers and email addresses | the right rows | - | - |
 | B05 | Groups of matches (A = B, B = C) | the right rows | - | - |
@@ -76,6 +85,8 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | C08 | Calendar with 4-4-5 months and holidays | the right rows | - | - |
 | D01 | Facts with the dimension as it was then | the right rows | - | - |
 | D03 | One row per order that fills up (ordered, sent, delivered) | the right rows | - | - |
+| D04 | Late rows within some days | the right rows | - | - |
+| D05 | Late rows within weeks | the right rows | - | - |
 | D07 | A closed month that never changes, corrections in the next | the right rows | - | - |
 | E01 | Sessions from clicks | the right rows | - | - |
 | E02 | Credit shared over several campaigns | the right rows | - | - |
@@ -89,6 +100,7 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | E15 | An amount split over rows, with no cent lost | the right rows | - | - |
 | E18 | Working hours between two times | the right rows | - | - |
 | E19 | Items by their share of the revenue (ABC) | the right rows | - | - |
+| F01 | Checks of columns, relations and types | an error, as it should be | - | - |
 | F02 | Systems have to agree, within a tolerance | an error, as it should be | - | - |
 | G01 | Only changed and deleted rows to a database and an API | the right rows | - | - |
 
@@ -96,31 +108,19 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 
 | ID | Requirement | Expected |
 |---|---|---|
-| A01 | Join tables of several databases in one model | native |
 | A02 | Web APIs with pages and OAuth | native |
 | A03 | Only new rows of a web API | native |
-| A05 | GraphQL with pages | gap |
 | A15 | Excel | native |
-| A16 | Columns that come and go between files | native |
-| A18 | Files from SFTP | gap |
-| A19 | A change log with several, unordered changes per key | open |
+| A19 | A change log with several, unordered changes per key | wrong |
 | A21 | Download only the new files of a folder in object storage | gap |
-| B10 | Bad rows aside, good rows on | gap |
-| B12 | Mark and mask personal data | gap |
-| D04 | Late rows within some days | native |
-| D05 | Late rows within weeks | native |
-| D08 | Erase a person everywhere, also in history, snapshots and published copies | gap |
-| D10 | Run again for some past days only | open |
-| E14 | A forecast or a score from a model in Python | gap |
-| F01 | Checks of columns, relations and types | native |
-| F04 | Far fewer rows than on other days | gap |
-| F05 | Bad data never replaces the output | gap |
-| F06 | The run and the load time in each row | gap |
+| B10 | Bad rows aside, good rows on | workaround |
+| D08 | Erase a person everywhere, also in history, snapshots and published copies | wrong |
+| D10 | Run again for some past days only | workaround |
+| F04 | Far fewer rows than on other days | workaround |
+| F05 | Bad data never replaces the output | wrong |
+| F06 | The run and the load time in each row | workaround |
 | G06 | Go on after a crash | native |
 | G07 | Two schedules at the same time | gap |
-| G08 | Billing is down, and other reports still arrive | open |
-| G09 | Alerts and a history of runs | gap |
-| G10 | Descriptions and owners of tables | gap |
-| G11 | Something before or after a run, such as a grant | gap |
-| G12 | Undo a run in object storage | gap |
-| G13 | Joins larger than memory | gap |
+| G08 | Billing is down, and other reports still arrive | workaround |
+| G09 | Alerts and a history of runs | workaround |
+| G13 | Joins larger than memory | workaround |

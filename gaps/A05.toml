@@ -1,0 +1,28 @@
+# GraphQL takes the page inside "variables". pqflow can only put it at the top of the body.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources.products]
+type = "http_api"
+url = "{web}/graphql"
+method = "post"
+rows = "/data/products/nodes"
+paging = { type = "cursor", from = "/data/products/pageInfo/endCursor", parameter = "/variables/after" }
+columns = { id = "text", name = "text" }
+
+[sources.products.body]
+query = "query ($after: String) { products(first: 100, after: $after) { nodes { id name } pageInfo { endCursor } } }"
+variables = { after = "" }
+'''
+model = "SELECT id, name FROM products"
+right = [["1", "tent"], ["2", "stove"]]
+error = "the server sent the same page again"
+
+[[obvious.web]]
+when = '"variables":{"after":"2"}'
+json = '{"data": {"products": {"nodes": [{"id": "2", "name": "stove"}], "pageInfo": {"endCursor": null}}}}'
+
+[[obvious.web]]
+json = '{"data": {"products": {"nodes": [{"id": "1", "name": "tent"}], "pageInfo": {"endCursor": "2"}}}}'

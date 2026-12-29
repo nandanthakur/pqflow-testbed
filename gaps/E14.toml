@@ -1,0 +1,23 @@
+# A model in Python next to those in SQL, as in dbt. pqflow doesn't see the file, so the table is missing.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+customers = "data/customers.csv"
+'''
+model = "SELECT id, score FROM scores"
+right = [["1", "0.5"]]
+error = "table 'datafusion.public.scores' not found"
+
+[[obvious.day]]
+[obvious.day.files]
+"models/scores.py" = '''
+def model(tables):
+    return [(id, 1 / (1 + visits)) for id, visits in tables["customers"]]
+'''
+"data/customers.csv" = '''
+id,visits
+1,1
+'''

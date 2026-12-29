@@ -1,0 +1,12 @@
+# The carrier has only SFTP, so something else has to fetch the files before each run.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+bills = { path = "sftp://carrier.example/bills/", format = "csv" }
+'''
+model = "SELECT id, amount FROM bills"
+right = [["1", "10"]]
+error = "unsupported location 'sftp://"

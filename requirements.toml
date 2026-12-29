@@ -5,10 +5,12 @@ expect = "native"
 [A02]
 title = "Web APIs with pages and OAuth"
 expect = "native"
+by = ["stg_crm_contacts"]
 
 [A03]
 title = "Only new rows of a web API"
 expect = "native"
+by = ["stg_crm_contacts"]
 
 [A04]
 title = "One request per parent row, such as the messages of each ticket"
@@ -59,6 +61,7 @@ expect = "gap"
 [A15]
 title = "Excel"
 expect = "native"
+by = ["stg_budget"]
 
 [A16]
 title = "Columns that come and go between files"
@@ -74,7 +77,8 @@ expect = "gap"
 
 [A19]
 title = "A change log with several, unordered changes per key"
-expect = "open"
+expect = "wrong"
+issue = "nandanthakur/pqflow#329"
 
 [A20]
 title = "Files in folders below the folder of a source"
@@ -84,6 +88,7 @@ issue = "nandanthakur/pqflow#330"
 [A21]
 title = "Download only the new files of a folder in object storage"
 expect = "gap"
+by = ["stg_clicks"]
 issue = "nandanthakur/pqflow#331"
 
 [A22]
@@ -129,7 +134,8 @@ expect = "native"
 
 [B10]
 title = "Bad rows aside, good rows on"
-expect = "gap"
+expect = "workaround"
+issue = "nandanthakur/pqflow#320"
 
 [B11]
 title = "Pseudonyms with a secret key"
@@ -215,7 +221,7 @@ expect = "native"
 
 [D08]
 title = "Erase a person everywhere, also in history, snapshots and published copies"
-expect = "gap"
+expect = "wrong"
 
 [D09]
 title = "Reports that depend on today's date"
@@ -224,7 +230,7 @@ issue = "nandanthakur/pqflow#328"
 
 [D10]
 title = "Run again for some past days only"
-expect = "open"
+expect = "workaround"
 
 [E01]
 title = "Sessions from clicks"
@@ -318,15 +324,15 @@ expect = "workaround"
 
 [F04]
 title = "Far fewer rows than on other days"
-expect = "gap"
+expect = "workaround"
 
 [F05]
 title = "Bad data never replaces the output"
-expect = "gap"
+expect = "wrong"
 
 [F06]
 title = "The run and the load time in each row"
-expect = "gap"
+expect = "workaround"
 
 [F07]
 title = "A misspelled part of `pqflow.toml` is an error"
@@ -363,11 +369,11 @@ expect = "gap"
 
 [G08]
 title = "Billing is down, and other reports still arrive"
-expect = "open"
+expect = "workaround"
 
 [G09]
 title = "Alerts and a history of runs"
-expect = "gap"
+expect = "workaround"
 
 [G10]
 title = "Descriptions and owners of tables"
@@ -383,7 +389,7 @@ expect = "gap"
 
 [G13]
 title = "Joins larger than memory"
-expect = "gap"
+expect = "workaround"
 
 [G14]
 title = "Publish to a web API that wants OAuth"

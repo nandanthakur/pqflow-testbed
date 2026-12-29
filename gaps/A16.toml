@@ -1,0 +1,33 @@
+# `channel` is new in the second file, and `name` is gone from the third.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = { path = "data/orders", format = "csv" }
+'''
+model = "SELECT id, name, channel FROM orders"
+right = [
+  ["1", "Anna", "NULL"],
+  ["2", "Ben", "web"],
+  ["3", "NULL", "shop"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/orders/1.csv" = '''
+id,name
+1,Anna
+'''
+"data/orders/2.csv" = '''
+id,name,channel
+2,Ben,web
+'''
+
+[[obvious.day]]
+[obvious.day.files]
+"data/orders/3.csv" = '''
+channel,id
+shop,3
+'''

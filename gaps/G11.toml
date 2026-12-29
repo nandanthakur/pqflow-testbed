@@ -1,0 +1,17 @@
+# A view for the people who read the database. Whoever starts pqflow has to make it after the first run.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+
+[models.report]
+publish = { type = "sqlite", connection = "exports/bi.db", table = "report" }
+after = "CREATE VIEW ids AS SELECT id FROM report"
+'''
+model = "SELECT 1 AS id"
+database = "exports/bi.db"
+query = "SELECT id FROM ids"
+right = [["1"]]
+error = "unknown field `after`"

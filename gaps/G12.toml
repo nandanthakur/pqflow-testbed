@@ -1,0 +1,12 @@
+# With files on this machine, `pqflow rollback` brings back what a run replaced. In S3 only the versions of the bucket can.
+
+[obvious]
+config = '''
+output_dir = "s3://halden/out"
+keep_snapshots = 1
+
+[sources]
+'''
+model = "SELECT 1 AS id"
+right = [["1"]]
+error = "snapshots are local only"

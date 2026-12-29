@@ -1,0 +1,20 @@
+# The web store and the warehouse have a database each, and one model reads both.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = { type = "sqlite", connection = "data/store.db", table = "orders" }
+stock = { type = "sqlite", connection = "data/warehouse.db", table = "stock" }
+'''
+model = "SELECT o.id, o.sku, s.pieces FROM orders o LEFT JOIN stock s ON s.sku = o.sku"
+right = [
+  ["1", "tent", "7"],
+  ["2", "stove", "NULL"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/store.db" = { sql = "CREATE TABLE orders (id INTEGER, sku TEXT); INSERT INTO orders VALUES (1, 'tent'), (2, 'stove')" }
+"data/warehouse.db" = { sql = "CREATE TABLE stock (sku TEXT, pieces INTEGER); INSERT INTO stock VALUES ('tent', 7)" }

@@ -1,0 +1,37 @@
+# On the second day an order has no customer, another one a customer who doesn't exist, and an amount is a text.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+customers = "data/customers.csv"
+
+[tests.report]
+columns = { id = "BIGINT", customer = "BIGINT", amount = "BIGINT" }
+customer = ["not_null", { relationships = { table = "customers", column = "id" } }]
+'''
+model = "SELECT id, customer, amount FROM orders"
+must_fail = "3 of 3 tests failed"
+
+[[obvious.day]]
+commands = [["run"], ["test"]]
+[obvious.day.files]
+"data/customers.csv" = '''
+id
+7
+'''
+"data/orders.csv" = '''
+id,customer,amount
+1,7,10
+'''
+
+[[obvious.day]]
+commands = [["run"], ["test"]]
+[obvious.day.files]
+"data/orders.csv" = '''
+id,customer,amount
+1,,10
+2,8,ten
+'''

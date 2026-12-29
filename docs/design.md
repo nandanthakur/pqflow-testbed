@@ -124,11 +124,11 @@ nobody knows until it is built.
 
 | ID | Requirement | Expected | How we know |
 |---|---|---|---|
-| A01 | Join tables of several databases in one model | native | docs |
-| A02 | Web APIs with pages and OAuth | native | docs |
-| A03 | Only new rows of a web API | native; not where the time is inside a filter text | docs |
+| A01 | Join tables of several databases in one model | native | tried |
+| A02 | Web APIs with pages and OAuth | native | tried |
+| A03 | Only new rows of a web API | native; not where the time is inside a filter text | tried |
 | A04 | One request per parent row, such as the messages of each ticket | gap: a program has to fetch them | tried |
-| A05 | GraphQL with pages | gap | docs |
+| A05 | GraphQL with pages | gap: the page can only go to the top of the body, not into `variables` | tried |
 | A06 | Lists of objects from MongoDB as rows | gap: they arrive as JSON text, which SQL here can't take apart. `unnest` makes a row of each, still as JSON text. A view in MongoDB helps | docs, tried |
 | A07 | Declare the column types of a CSV file | **wrong**: `00123` becomes `123`, and money becomes `DOUBLE` | tried |
 | A08 | A text that first appears after row 1,000 of a number column | workaround: the model fails, unless the header is read as a row, which makes all columns text | tried |
@@ -138,11 +138,11 @@ nobody knows until it is built.
 | A12 | Fixed-width files with several record types | workaround: one text column, then `substr` | tried |
 | A13 | XML | gap; proposed not to do in issue 277 | docs, tried |
 | A14 | A JSON file that is one array, or a field with changing types | gap | tried |
-| A15 | Excel | native | docs |
-| A16 | Columns that come and go between files | native | docs |
+| A15 | Excel | native | tried |
+| A16 | Columns that come and go between files | native, once any file has the column | tried |
 | A17 | The file name as a column, to know the shop and the day | gap | tried |
-| A18 | Files from SFTP | gap | not in the docs |
-| A19 | A change log with several, unordered changes per key | open: changes older than the newest one may be lost | docs |
+| A18 | Files from SFTP | gap | tried |
+| A19 | A change log with several, unordered changes per key | **wrong**: a change older than the newest one already read is lost, as in C05. Read the whole log every time | tried |
 | A20 | Files in folders below the folder of a source | **wrong**: they are left out without a word, but read when the columns of the files above differ | tried |
 | A21 | Download only the new files of a folder in object storage | gap: each run downloads all of them, also one that then skips its models | tried |
 | A22 | Files that a source doesn't read, such as `.DS_Store`, change nothing | **wrong**: a new one makes `freshness` pass on old data. It also builds the models again, with the right rows | tried |
@@ -160,9 +160,9 @@ nobody knows until it is built.
 | B07 | Small lookup tables kept with the project | workaround: a CSV source | tried |
 | B08 | Local times to UTC, also in the hour that happens twice | native: `AT TIME ZONE`; of the hour that comes twice it takes the later one, as Postgres does | tried |
 | B09 | The last known rate for a weekend | native: `ASOF JOIN` | tried |
-| B10 | Bad rows aside, good rows on | gap: [issue 320](https://github.com/nandanthakur/pqflow/issues/320) | docs |
+| B10 | Bad rows aside, good rows on | workaround: `TRY_CAST`, and a second model for the bad rows. [Issue 320](https://github.com/nandanthakur/pqflow/issues/320) | tried |
 | B11 | Pseudonyms with a secret key | gap: `sha256` but no HMAC, and `--vars` are stored in the state file | tried, docs |
-| B12 | Mark and mask personal data | gap: "Later" in issue 277 | docs |
+| B12 | Mark and mask personal data | gap: "Later" in issue 277 | tried |
 | B13 | One rule used by many models | gap: no macros or functions | tried |
 | B14 | Keys made from a hash | native | tried |
 | B15 | Whole-number keys that stay the same | gap: a model can't read its own last output | tried |
@@ -187,13 +187,13 @@ nobody knows until it is built.
 | D01 | Facts with the dimension as it was then | native | tried |
 | D02 | A daily picture of stock, when the source has only today's | **wrong**: a changed variable rebuilds the model whole, and the earlier days are lost | tried |
 | D03 | One row per order that fills up (ordered, sent, delivered) | native | tried |
-| D04 | Late rows within some days | native: `lookback` | docs |
-| D05 | Late rows within weeks | native: `refresh` | docs |
+| D04 | Late rows within some days | native: `lookback` | tried |
+| D05 | Late rows within weeks | native: `refresh` | tried |
 | D06 | Late rows **and** merging by key | gap: `unique_key` excludes `lookback` and `refresh` | tried |
 | D07 | A closed month that never changes, corrections in the next | native: what is posted late counts on the day of posting | tried |
-| D08 | Erase a person everywhere, also in history, snapshots and published copies | gap: history is kept on purpose | docs |
+| D08 | Erase a person everywhere, also in history, snapshots and published copies | **wrong**: the version of a person who is deleted ends, but stays with the name. History is kept on purpose | tried |
 | D09 | Reports that depend on today's date | **wrong**: a model with `now()` is skipped as up to date | tried |
-| D10 | Run again for some past days only | open: a variable rebuilds the model whole | docs |
+| D10 | Run again for some past days only | workaround: a file that says which days each run is for | tried |
 
 ### E. Business rules
 
@@ -212,7 +212,7 @@ nobody knows until it is built.
 | E11 | The nearest shop | workaround: the formula by hand | tried |
 | E12 | Runs of days without stock | native | tried |
 | E13 | Matching with tolerances | native | tried |
-| E14 | A forecast or a score from a model in Python | gap; proposed not to do in issue 277 | docs |
+| E14 | A forecast or a score from a model in Python | gap; proposed not to do in issue 277 | tried |
 | E15 | An amount split over rows, with no cent lost | native: round the sum so far, not each share | tried |
 | E16 | Tax on an amount, exact to the cent | **wrong**: `1.19` is a `DOUBLE`, so 2.50 with 19% tax is 2.97 instead of 2.98 | tried |
 | E17 | Amounts of two models below each other, each in a column of its own | workaround: a `UNION ALL` fails when a 0 takes the name of a column beside it; name the columns of the second part too | tried |
@@ -223,12 +223,12 @@ nobody knows until it is built.
 
 | ID | Requirement | Expected | How we know |
 |---|---|---|---|
-| F01 | Checks of columns, relations and types | native | docs |
+| F01 | Checks of columns, relations and types | native | tried |
 | F02 | Systems have to agree, within a tolerance | native: tests in SQL | tried |
 | F03 | Fail only when more than 1% is bad | workaround: a test in SQL | tried |
-| F04 | Far fewer rows than on other days | gap: no history of runs | docs |
-| F05 | Bad data never replaces the output | gap: the Parquet file is replaced before it is tested | docs |
-| F06 | The run and the load time in each row | gap for the run; the time by `now()` | not in the docs |
+| F04 | Far fewer rows than on other days | workaround: a test in SQL, when the rows have their day | tried |
+| F05 | Bad data never replaces the output | **wrong**: the Parquet file is replaced before it is tested. Publish it, and read only the copy | tried |
+| F06 | The run and the load time in each row | workaround: a file with the number of the run, and `now()` | tried |
 | F07 | A misspelled part of `pqflow.toml` is an error | **wrong**: `[seeds]` and `[hooks]` are ignored without a message | tried |
 
 ### G. Load and operate
@@ -242,12 +242,12 @@ nobody knows until it is built.
 | G05 | Lists and structs to a database | workaround: `array_to_string` | tried |
 | G06 | Go on after a crash | native | docs |
 | G07 | Two schedules at the same time | gap: one run per output folder | docs |
-| G08 | Billing is down, and other reports still arrive | open: nothing new starts after a failure | docs |
-| G09 | Alerts and a history of runs | gap: "Later" in issue 277 | docs |
-| G10 | Descriptions and owners of tables | gap: "Later" in issue 277 | docs |
-| G11 | Something before or after a run, such as a grant | gap | not in the docs |
-| G12 | Undo a run in object storage | gap: snapshots are local | docs |
-| G13 | Joins larger than memory | gap: the build side has to fit | docs |
+| G08 | Billing is down, and other reports still arrive | workaround: a run for each report, as nothing new starts after a failure | tried |
+| G09 | Alerts and a history of runs | workaround for the history: keep the files of `--events`, and read them. The messages are up to the scheduler | tried |
+| G10 | Descriptions and owners of tables | gap: "Later" in issue 277 | tried |
+| G11 | Something before or after a run, such as a grant | gap | tried |
+| G12 | Undo a run in object storage | gap: snapshots are local | tried |
+| G13 | Joins larger than memory | workaround: join in parts, each in a model of its own | tried |
 | G14 | Publish to a web API that wants OAuth | gap: a source can log in with it, a destination can't | tried |
 | G15 | Only the changed rows of a computed report | workaround: keep all rows of each run, and publish a list of the changes with `only_new` | tried |
 
@@ -324,7 +324,7 @@ Each is one pull request, and useful even if the next never comes. Gaps come ear
 | 4 | **`conformed/`**, in two parts: identity; then history, trees, the calendar and rates | matches are compared with the true persons: how many were missed, how many wrong |
 | 5 | **Money**, in three parts: sales, and three systems that have to agree; goods, their cost and their suppliers; earned revenue | the three systems agree to the cent |
 | 6 | **Growth**, in three parts: visits, campaigns and the membership bridge; customers, service and budget; all destinations | all reports are right on day 0 |
-| 7 | **Days 1 to 10**, failures included, and the comparison with a build from scratch | every requirement has a measured result |
+| 7 | **Days 1 to 10**, in three parts: a result for every requirement that has none; the events of days 2 to 9; the failures of day 10, and the comparison with a build from scratch | every requirement has a measured result |
 | 8 | **`large`**, and the weekly run in CI | time and memory of each model are in `gaps.md` |
 
 After step 1, and again after step 7, we go through `gaps.md` together: which gaps become issues, in which order, and

@@ -1,0 +1,14 @@
+# Marked once, the address should be masked in this model and in every one that reads it. By hand, each model has to do it.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+
+[models.report]
+personal = ["email"]
+'''
+model = "SELECT 1 AS id, 'anna@example.com' AS email"
+right = [["1", "***"]]
+error = "unknown field `personal`"
