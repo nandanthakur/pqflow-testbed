@@ -195,7 +195,7 @@ issue = "nandanthakur/pqflow#325"
 
 [D03]
 title = "One row per order that fills up (ordered, sent, delivered)"
-expect = "open"
+expect = "native"
 
 [D04]
 title = "Late rows within some days"
@@ -211,7 +211,7 @@ expect = "gap"
 
 [D07]
 title = "A closed month that never changes, corrections in the next"
-expect = "open"
+expect = "native"
 
 [D08]
 title = "Erase a person everywhere, also in history, snapshots and published copies"

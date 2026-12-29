@@ -1,0 +1,47 @@
+# The store, the carrier's pick-up and its delivery each know one time of an order. The row fills up as they come.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+events = { path = "data/events", format = "csv" }
+'''
+model = '''
+SELECT
+  id,
+  max(at) FILTER (WHERE what = 'ordered') AS ordered,
+  max(at) FILTER (WHERE what = 'sent') AS sent,
+  max(at) FILTER (WHERE what = 'delivered') AS delivered
+FROM events
+GROUP BY id
+'''
+right = [
+  ["1", "2026-03-01", "2026-03-02", "2026-03-03"],
+  ["2", "2026-03-02", "2026-03-03", "NULL"],
+  ["3", "2026-03-03", "NULL", "NULL"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/events/1.csv" = '''
+id,what,at
+1,ordered,2026-03-01
+'''
+
+[[obvious.day]]
+[obvious.day.files]
+"data/events/2.csv" = '''
+id,what,at
+1,sent,2026-03-02
+2,ordered,2026-03-02
+'''
+
+[[obvious.day]]
+[obvious.day.files]
+"data/events/3.csv" = '''
+id,what,at
+1,delivered,2026-03-03
+2,sent,2026-03-03
+3,ordered,2026-03-03
+'''

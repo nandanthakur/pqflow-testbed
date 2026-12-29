@@ -2,7 +2,7 @@
 
 Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3e7bcbd6f9fcf03e0d0c`. Don't edit it.
 
-44 of 89 requirements are measured: 7 wrong, 10 gap, 13 workaround, 14 native.
+48 of 89 requirements are measured: 7 wrong, 10 gap, 14 workaround, 17 native.
 
 ## Wrong, without an error
 
@@ -48,6 +48,7 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | E08 | A purchase path in order (view, cart, pay) | Unsupported ast node MatchRecognize | [yes](gaps/E08.toml) | - |
 | E09 | The latest three orders of each customer | OuterReferenceColumn | [yes](gaps/E09.toml) | - |
 | E11 | The nearest shop | Invalid function 'st_distance' | [yes](gaps/E11.toml) | - |
+| F03 | Fail only when more than 1% is bad | error_if | [yes](gaps/F03.toml) | - |
 
 ## Works
 
@@ -66,7 +67,10 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | C07 | Several categories per product, with weights | the right rows | - | - |
 | C08 | Calendar with 4-4-5 months and holidays | the right rows | - | - |
 | D01 | Facts with the dimension as it was then | the right rows | - | - |
+| D03 | One row per order that fills up (ordered, sent, delivered) | the right rows | - | - |
+| D07 | A closed month that never changes, corrections in the next | the right rows | - | - |
 | E10 | Medians and percentiles, cohorts, segments | the right rows | - | - |
+| F02 | Systems have to agree, within a tolerance | an error, as it should be | - | - |
 
 ## Not measured yet
 
@@ -83,10 +87,8 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | A21 | Download only the new files of a folder in object storage | gap |
 | B10 | Bad rows aside, good rows on | gap |
 | B12 | Mark and mask personal data | gap |
-| D03 | One row per order that fills up (ordered, sent, delivered) | open |
 | D04 | Late rows within some days | native |
 | D05 | Late rows within weeks | native |
-| D07 | A closed month that never changes, corrections in the next | open |
 | D08 | Erase a person everywhere, also in history, snapshots and published copies | gap |
 | D10 | Run again for some past days only | open |
 | E01 | Sessions from clicks | native |
@@ -99,8 +101,6 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | E13 | Matching with tolerances | native |
 | E14 | A forecast or a score from a model in Python | gap |
 | F01 | Checks of columns, relations and types | native |
-| F02 | Systems have to agree, within a tolerance | native |
-| F03 | Fail only when more than 1% is bad | workaround |
 | F04 | Far fewer rows than on other days | gap |
 | F05 | Bad data never replaces the output | gap |
 | F06 | The run and the load time in each row | gap |

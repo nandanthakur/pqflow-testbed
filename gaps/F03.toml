@@ -1,0 +1,38 @@
+# 1 bad row of 200 is fine, 3 are too many. dbt has error_if for a number of rows, and here a check fails for the first one.
+# The detour counts in a test in SQL.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+customers = "data/customers.csv"
+
+[tests.report]
+email = [{ check = "not_null", error_if = "> 1%" }]
+'''
+model = "SELECT id, email FROM customers"
+error = "error_if"
+
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+customers = "data/customers.csv"
+'''
+model = "SELECT id, email FROM customers"
+must_fail = true
+
+[[detour.day]]
+commands = [["run"], ["test"]]
+[detour.day.files]
+"data_tests/few_are_bad.sql" = '''
+SELECT * FROM (SELECT count(*) AS rows, count(*) FILTER (WHERE email IS NULL) AS bad FROM report) c WHERE bad > 0.01 * rows
+'''
+"data/customers.csv" = { text = "id,email\n", line = "{n},a@example.com", times = 199, tail = "200,\n" }
+
+[[detour.day]]
+commands = [["run"], ["test"]]
+[detour.day.files]
+"data/customers.csv" = { text = "id,email\n", line = "{n},a@example.com", times = 197, tail = "198,\n199,\n200,\n" }

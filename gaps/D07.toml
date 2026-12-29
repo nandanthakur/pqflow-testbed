@@ -1,0 +1,37 @@
+# March is over, and its number was signed. What is posted into March on 2 April counts in April.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+postings = "data/postings.csv"
+'''
+model = '''
+SELECT
+  CAST(date_trunc('month', CASE WHEN date_trunc('month', posted) > date_trunc('month', booked) THEN posted ELSE booked END) AS DATE)
+    AS month,
+  CAST(sum(amount) AS INT) AS amount
+FROM postings
+GROUP BY 1
+'''
+right = [
+  ["2026-03-01", "100"],
+  ["2026-04-01", "40"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/postings.csv" = '''
+id,posted,booked,amount
+1,2026-03-10,2026-03-10,100
+'''
+
+[[obvious.day]]
+[obvious.day.files]
+"data/postings.csv" = '''
+id,posted,booked,amount
+1,2026-03-10,2026-03-10,100
+2,2026-04-02,2026-03-31,-10
+3,2026-04-02,2026-04-02,50
+'''

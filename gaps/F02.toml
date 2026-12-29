@@ -1,0 +1,33 @@
+# The store and the ledger may differ by a cent for each day. On the first day they do, and on the second it is a euro.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+store = "data/store.csv"
+ledger = "data/ledger.csv"
+'''
+model = "SELECT s.day, s.cents AS store, l.cents AS ledger FROM store s FULL JOIN ledger l ON l.day = s.day"
+must_fail = true
+
+[[obvious.day]]
+commands = [["run"], ["test"]]
+[obvious.day.files]
+"data_tests/they_agree.sql" = "SELECT * FROM report WHERE store IS NULL OR ledger IS NULL OR abs(store - ledger) > 1"
+"data/store.csv" = '''
+day,cents
+2026-03-01,1000
+'''
+"data/ledger.csv" = '''
+day,cents
+2026-03-01,1001
+'''
+
+[[obvious.day]]
+commands = [["run"], ["test"]]
+[obvious.day.files]
+"data/ledger.csv" = '''
+day,cents
+2026-03-01,1100
+'''

@@ -186,11 +186,11 @@ nobody knows until it is built.
 |---|---|---|---|
 | D01 | Facts with the dimension as it was then | native | tried |
 | D02 | A daily picture of stock, when the source has only today's | **wrong**: a changed variable rebuilds the model whole, and the earlier days are lost | tried |
-| D03 | One row per order that fills up (ordered, sent, delivered) | open | - |
+| D03 | One row per order that fills up (ordered, sent, delivered) | native | tried |
 | D04 | Late rows within some days | native: `lookback` | docs |
 | D05 | Late rows within weeks | native: `refresh` | docs |
 | D06 | Late rows **and** merging by key | gap: `unique_key` excludes `lookback` and `refresh` | tried |
-| D07 | A closed month that never changes, corrections in the next | open | - |
+| D07 | A closed month that never changes, corrections in the next | native: what is posted late counts on the day of posting | tried |
 | D08 | Erase a person everywhere, also in history, snapshots and published copies | gap: history is kept on purpose | docs |
 | D09 | Reports that depend on today's date | **wrong**: a model with `now()` is skipped as up to date | tried |
 | D10 | Run again for some past days only | open: a variable rebuilds the model whole | docs |
@@ -219,8 +219,8 @@ nobody knows until it is built.
 | ID | Requirement | Expected | How we know |
 |---|---|---|---|
 | F01 | Checks of columns, relations and types | native | docs |
-| F02 | Systems have to agree, within a tolerance | native: tests in SQL | docs |
-| F03 | Fail only when more than 1% is bad | workaround: a test in SQL | docs |
+| F02 | Systems have to agree, within a tolerance | native: tests in SQL | tried |
+| F03 | Fail only when more than 1% is bad | workaround: a test in SQL | tried |
 | F04 | Far fewer rows than on other days | gap: no history of runs | docs |
 | F05 | Bad data never replaces the output | gap: the Parquet file is replaced before it is tested | docs |
 | F06 | The run and the load time in each row | gap for the run; the time by `now()` | not in the docs |
@@ -315,7 +315,7 @@ Each is one pull request, and useful even if the next never comes. Gaps come ear
 | 2 | **One thin line through everything**: store and CRM, 6 models, one report, published to Postgres; right answers; days 0 and 1; `./testbed run` | the report equals the right answer on both days |
 | 3 | **All systems** with their planted problems, and `staging/`, in four parts: files, the click stream in S3, the three databases, the two other APIs | every source is read, or its gap is measured |
 | 4 | **`conformed/`**, in two parts: identity; then history, trees, the calendar and rates | matches are compared with the true persons: how many were missed, how many wrong |
-| 5 | **Money**: orders, stock, ledger, first in first out, earned revenue | the three systems agree to the cent |
+| 5 | **Money**, in three parts: sales, and three systems that have to agree; goods, their cost and their suppliers; earned revenue | the three systems agree to the cent |
 | 6 | **Growth**: sessions, campaigns, membership, segments, and all destinations | all reports are right on day 0 |
 | 7 | **Days 1 to 10**, failures included, and the comparison with a build from scratch | every requirement has a measured result |
 | 8 | **`large`**, and the weekly run in CI | time and memory of each model are in `gaps.md` |
