@@ -1,6 +1,6 @@
 # Testbed: a whole company's ETL, to find pqflow's gaps
 
-Status: approved on 29 December 2026. The plan of step 1 is in [plans/](plans/2026-12-29-step-1-gaps.md).
+Status: approved on 29 December 2026. The plans of the steps are in [plans/](plans/).
 
 ## Problem
 
@@ -81,7 +81,8 @@ After each day:
 
 1. `pqflow run --test`, then `pqflow test`.
 2. Every report is compared with the right answers.
-3. Untouched models must have been skipped.
+3. Untouched models must have been skipped. This is for models that read only files: pqflow can't see whether a database or
+   an API has changed, so it builds what reads them on every run.
 
 After day 10 a second, empty output is built from scratch. **It must equal the one that grew day by day**, except for
 history that the sources no longer have. This one check finds most mistakes of incremental models.
@@ -287,7 +288,8 @@ pqflow-testbed/
   compose.yml           the servers, with a memory limit for each
   pqflow-version        the pinned image
   requirements.toml
-  world/                generator, right answers, loader for the servers, the three web APIs; its Dockerfile
+  world/                generator, right answers, loader for the servers, the three web APIs. They run next to
+                        pqflow, which takes http:// only on its own machine
   project/              pqflow.toml, models/, data_tests/
   gaps/<ID>.toml        one small project per gap
   check/                plays the days, compares

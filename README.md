@@ -2,7 +2,7 @@
 
 A made-up company, Halden Outdoor, whose whole ETL runs on [pqflow](https://github.com/nandanthakur/pqflow), to find what
 pqflow can't do yet. [gaps.md](gaps.md) has the results, and [docs/design.md](docs/design.md) the plan. So far there are
-the small cases for single requirements; the company itself follows.
+the small cases for single requirements, and one line through the company: its store and its CRM, 6 models, one report.
 
 You need Docker and nothing else:
 
@@ -10,7 +10,11 @@ You need Docker and nothing else:
 ./testbed gaps
 ```
 
-It measures every case with the pqflow named in `pqflow-version` and writes `gaps.md`. It fails when a result differs from
+```bash
+./testbed run
+```
+
+`gaps` measures every case with the pqflow named in `pqflow-version` and writes `gaps.md`. It fails when a result differs from
 `requirements.toml`.
 
 To see what your own build of pqflow changes, build its image in a checkout of pqflow with
@@ -19,6 +23,21 @@ To see what your own build of pqflow changes, build its image in a checkout of p
 ```bash
 ./testbed gaps --pqflow pqflow-dev-program:latest
 ```
+
+## The company
+
+`./testbed run` starts the servers, plays the days, checks the reports after each, and removes the servers. Run one at a
+time: a second one takes the servers away from the first.
+
+| | |
+|---|---|
+| `world/company.py` | what each system holds at the end of each day, made from a seed |
+| `world/store.py`, `world/crm.py` | bring it into the systems: a Postgres database, and a web API with OAuth |
+| `world/answers.py` | the right answers, by the rules in [docs/reports.md](docs/reports.md) |
+| `project/` | the pqflow project |
+| `check/play.py` | plays the days and compares |
+
+`.work/` has what pqflow wrote and printed, until the next run.
 
 ## A case
 
