@@ -20,7 +20,7 @@ changed at the same time the one with the higher number.
 
 Returns, shipping, tax and other currencies follow with step 5.
 
-## What arrives as a file
+## What arrives as a file, or in S3
 
 These staging models have a row for each record of their source, and no other. All times are in UTC, without a zone. The files
 say the time in Berlin.
@@ -33,6 +33,7 @@ say the time in Berlin.
 | `stg_shipment_events` | something that happened to a parcel | the records with `E`. `PUP` is picked up, `DLV` delivered, `RET` brought back |
 | `stg_freight_charges` | an amount on a bill | a parcel can have several |
 | `stg_budget` | an account in a month | an empty cell is no row, not a zero |
+| `stg_clicks` | a page that a visitor opened | Once, also when the tracker sent it twice: the copy that was received first counts. Late ones are there too. The path has no address and no tags. The campaign is on the first page of a visit only, and NULL without one. `device` is NULL before March 2026. `day` is the date of `occurred_at` in UTC |
 | `stg_exchange_rates` | a currency on a day | units for one euro. No row for a weekend |
 
 Two more things have to agree: the lines of each till file with the total at its end, and the records of the carrier with the
