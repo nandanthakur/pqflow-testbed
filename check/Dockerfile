@@ -3,7 +3,8 @@ ARG PQFLOW_IMAGE
 FROM ${PQFLOW_IMAGE} AS pqflow
 
 FROM python:3.13-slim-trixie
-RUN pip install --no-cache-dir duckdb==1.4.3 openpyxl==3.1.5 "psycopg[binary]==3.2.13"
+RUN pip install --no-cache-dir duckdb==1.4.3 openpyxl==3.1.5 "psycopg[binary]==3.2.13" \
+    pymongo==4.20.3 pymssql==2.6.0 PyMySQL==1.2.4
 COPY --from=pqflow /usr/local/bin/pqflow /usr/local/bin/pqflow
 WORKDIR /testbed
 ENV PYTHONDONTWRITEBYTECODE=1
