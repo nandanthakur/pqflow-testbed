@@ -79,6 +79,7 @@ expect = "open"
 [A20]
 title = "Files in folders below the folder of a source"
 expect = "wrong"
+issue = "nandanthakur/pqflow#330"
 
 [B01]
 title = "Keep the newest of several copies"
