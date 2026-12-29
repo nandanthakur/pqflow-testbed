@@ -1,0 +1,41 @@
+# Ben asks to be erased, and the store blanks his row and marks it. His old version, with his name, only gets an end.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+customers = "data/customers.csv"
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=changed
+-- pqflow: unique_key=id
+-- pqflow: keep_history=true
+-- pqflow: delete_when="is_erased"
+SELECT id, name, is_erased, changed FROM customers
+'''
+right = [
+  ["1", "Anna", "false", "1", "1", "NULL"],
+]
+wrong = [
+  ["1", "Anna", "false", "1", "1", "NULL"],
+  ["2", "Ben", "false", "1", "1", "2"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/customers.csv" = '''
+id,name,is_erased,changed
+1,Anna,false,1
+2,Ben,false,1
+'''
+
+[[obvious.day]]
+commands = [["run"], ["run", "--full-refresh"]]
+[obvious.day.files]
+"data/customers.csv" = '''
+id,name,is_erased,changed
+1,Anna,false,1
+2,,true,2
+'''

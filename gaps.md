@@ -2,19 +2,22 @@
 
 Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3e7bcbd6f9fcf03e0d0c`. Don't edit it.
 
-80 of 96 requirements are measured: 9 wrong, 18 gap, 19 workaround, 34 native.
+90 of 96 requirements are measured: 12 wrong, 18 gap, 26 workaround, 34 native.
 
 ## Wrong, without an error
 
 | ID | Requirement | What happens | Detour | Issue |
 |---|---|---|---|---|
 | A07 | Declare the column types of a CSV file | [['123', '1.50'], ['4567', '2.25']] instead of [['00123', '1.50'], ['04567', '2.25']] | [yes](gaps/A07.toml) | nandanthakur/pqflow#326 |
+| A19 | A change log with several, unordered changes per key | [['anna', 'Oslo', 'update', '4'], ['ben', 'Rome', 'insert', '2']] instead of [['anna', 'Oslo', 'update', '4'], ['ben', 'Bern', 'update', '3']] | [yes](gaps/A19.toml) | nandanthakur/pqflow#329 |
 | A20 | Files in folders below the folder of a source | [['1', '10']] instead of [['1', '10'], ['2', '20']] | - | nandanthakur/pqflow#330 |
 | A22 | Files that a source doesn't read, such as `.DS_Store`, change nothing | no error | - | nandanthakur/pqflow#332 |
 | C05 | A change that arrives after a newer one | [['1', 'Berlin', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-03-01 00:00:00'], ['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL']] instead of [['1', 'Berlin', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-02-01 00:00:00'], ['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL'], ['1', 'Munich', '2026-02-01 00:00:00', '2026-02-01 00:00:00', '2026-03-01 00:00:00']] | [yes](gaps/C05.toml) | nandanthakur/pqflow#329 |
 | D02 | A daily picture of stock, when the source has only today's | [['2026-01-02', 'A', '3']] instead of [['2026-01-01', 'A', '5'], ['2026-01-02', 'A', '3']] | [yes](gaps/D02.toml) | nandanthakur/pqflow#325 |
+| D08 | Erase a person everywhere, also in history, snapshots and published copies | [['1', 'Anna', 'false', '1', '1', 'NULL'], ['2', 'Ben', 'false', '1', '1', '2']] instead of [['1', 'Anna', 'false', '1', '1', 'NULL']] | - | - |
 | D09 | Reports that depend on today's date | [['1', 'false']] instead of [['1', 'true']] | [yes](gaps/D09.toml) | nandanthakur/pqflow#328 |
 | E16 | Tax on an amount, exact to the cent | [['2.97']] instead of [['2.98']] | [yes](gaps/E16.toml) | nandanthakur/pqflow#334 |
+| F05 | Bad data never replaces the output | [['tent', '100'], ['tent', '900']] instead of [['tent', '100']] | [yes](gaps/F05.toml) | - |
 | F07 | A misspelled part of `pqflow.toml` is an error | no error | - | nandanthakur/pqflow#327 |
 | G03 | Several tables that change together | [['line', '1'], ['order', '1'], ['order', '2']] instead of [['line', '1'], ['order', '1']] | [yes](gaps/G03.toml) | - |
 
@@ -52,17 +55,24 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | B03 | Compare names without accents (`Müller`, `Muller`) | Invalid function 'unaccent' | [yes](gaps/B03.toml) | - |
 | B04 | Similar names | Invalid function 'jaro_winkler_similarity' | [yes](gaps/B04.toml) | - |
 | B07 | Small lookup tables kept with the project | table 'datafusion.public.statuses' not found | [yes](gaps/B07.toml) | - |
+| B10 | Bad rows aside, good rows on | Cannot cast string '1O' to value of Int32 type | [yes](gaps/B10.toml) | nandanthakur/pqflow#320 |
 | C02 | History when it has none, by comparing values | is incremental but sets no updated_at column | [yes](gaps/C02.toml) | - |
 | C03 | Some columns with history, others without | keep_history must be true or false | [yes](gaps/C03.toml) | - |
+| D10 | Run again for some past days only | unexpected argument '--from' | [yes](gaps/D10.toml) | - |
 | E07 | Months in columns to rows, and back | Unsupported ast node Pivot | [yes](gaps/E07.toml) | - |
 | E08 | A purchase path in order (view, cart, pay) | Unsupported ast node MatchRecognize | [yes](gaps/E08.toml) | - |
 | E09 | The latest three orders of each customer | OuterReferenceColumn | [yes](gaps/E09.toml) | - |
 | E11 | The nearest shop | Invalid function 'st_distance' | [yes](gaps/E11.toml) | - |
 | E17 | Amounts of two models below each other, each in a column of its own | Schema contains qualified field name earned.euros and unqualified field name euros which would be ambiguous | [yes](gaps/E17.toml) | nandanthakur/pqflow#335 |
 | F03 | Fail only when more than 1% is bad | error_if | [yes](gaps/F03.toml) | - |
+| F04 | Far fewer rows than on other days | unknown variant `rows_per_value` | [yes](gaps/F04.toml) | - |
+| F06 | The run and the load time in each row | uses variable $run_id, which has no default | [yes](gaps/F06.toml) | - |
 | G02 | One model to two destinations | publish: must look like | [yes](gaps/G02.toml) | - |
 | G04 | One file per country, or an Excel file | "partition_by" does not apply to a file destination | [yes](gaps/G04.toml) | - |
 | G05 | Lists and structs to a database | column 'names' has the type List(Utf8), which has no SQLite counterpart | [yes](gaps/G05.toml) | - |
+| G08 | Billing is down, and other reports still arrive | could not connect to the server | [yes](gaps/G08.toml) | - |
+| G09 | Alerts and a history of runs | unexpected argument '--notify' | [yes](gaps/G09.toml) | - |
+| G13 | Joins larger than memory | exceeded the memory_limit | [yes](gaps/G13.toml) | - |
 | G15 | Only the changed rows of a computed report | is incremental but sets no updated_at column | [yes](gaps/G15.toml) | - |
 
 ## Works
@@ -111,16 +121,6 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | A02 | Web APIs with pages and OAuth | native |
 | A03 | Only new rows of a web API | native |
 | A15 | Excel | native |
-| A19 | A change log with several, unordered changes per key | wrong |
 | A21 | Download only the new files of a folder in object storage | gap |
-| B10 | Bad rows aside, good rows on | workaround |
-| D08 | Erase a person everywhere, also in history, snapshots and published copies | wrong |
-| D10 | Run again for some past days only | workaround |
-| F04 | Far fewer rows than on other days | workaround |
-| F05 | Bad data never replaces the output | wrong |
-| F06 | The run and the load time in each row | workaround |
 | G06 | Go on after a crash | native |
 | G07 | Two schedules at the same time | gap |
-| G08 | Billing is down, and other reports still arrive | workaround |
-| G09 | Alerts and a history of runs | workaround |
-| G13 | Joins larger than memory | workaround |

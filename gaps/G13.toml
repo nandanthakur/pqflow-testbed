@@ -1,0 +1,52 @@
+# A join keeps one side in memory. With a million keys of 32 characters that is more than 64 MB.
+
+[obvious]
+config = '''
+output_dir = "out"
+memory_limit = "64MB"
+
+[sources]
+'''
+model = "SELECT count(*) AS pairs, sum(a.value) AS total FROM keys a JOIN keys b ON b.key = a.key"
+right = [["1000000", "500000500000"]]
+error = "exceeded the memory_limit"
+
+[[obvious.day]]
+commands = [["run", "-j", "1"]]
+[obvious.day.files]
+"models/keys.sql" = "SELECT value, md5(CAST(value AS VARCHAR)) AS key FROM generate_series(1, 1000000)"
+
+# Join the keys in parts, by their first character, and each part in a model of its own.
+[detour]
+config = '''
+output_dir = "out"
+memory_limit = "64MB"
+
+[sources]
+'''
+model = '''
+SELECT CAST(sum(pairs) AS BIGINT) AS pairs, sum(total) AS total
+FROM (SELECT * FROM part_1 UNION ALL SELECT * FROM part_2 UNION ALL SELECT * FROM part_3 UNION ALL SELECT * FROM part_4)
+'''
+right = [["1000000", "500000500000"]]
+
+[[detour.day]]
+commands = [["run", "-j", "1"]]
+[detour.day.files]
+"models/keys.sql" = "SELECT value, md5(CAST(value AS VARCHAR)) AS key FROM generate_series(1, 1000000)"
+"models/part_1.sql" = '''
+SELECT count(*) AS pairs, sum(a.value) AS total
+FROM (SELECT * FROM keys WHERE key < '4') a JOIN (SELECT * FROM keys WHERE key < '4') b ON b.key = a.key
+'''
+"models/part_2.sql" = '''
+SELECT count(*) AS pairs, sum(a.value) AS total
+FROM (SELECT * FROM keys WHERE key >= '4' AND key < '8') a JOIN (SELECT * FROM keys WHERE key >= '4' AND key < '8') b ON b.key = a.key
+'''
+"models/part_3.sql" = '''
+SELECT count(*) AS pairs, sum(a.value) AS total
+FROM (SELECT * FROM keys WHERE key >= '8' AND key < 'c') a JOIN (SELECT * FROM keys WHERE key >= '8' AND key < 'c') b ON b.key = a.key
+'''
+"models/part_4.sql" = '''
+SELECT count(*) AS pairs, sum(a.value) AS total
+FROM (SELECT * FROM keys WHERE key >= 'c') a JOIN (SELECT * FROM keys WHERE key >= 'c') b ON b.key = a.key
+'''

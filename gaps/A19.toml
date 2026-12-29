@@ -1,0 +1,79 @@
+# A database's log as files, in which `n` counts up. The changes of a file are in no order, and the second file has one from
+# before the first one's last: number 3, Ben's new city. Only what is newer than number 4 is read, so Ben stays in Rome.
+# The cause is that of C05. The order inside a file does no harm: Anna is right.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+changes = { path = "data/changes", format = "csv" }
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=n
+-- pqflow: unique_key=id
+-- pqflow: delete_when="op = 'delete'"
+SELECT id, city, op, n FROM changes
+'''
+right = [
+  ["anna", "Oslo", "update", "4"],
+  ["ben", "Bern", "update", "3"],
+]
+wrong = [
+  ["anna", "Oslo", "update", "4"],
+  ["ben", "Rome", "insert", "2"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/changes/1.csv" = '''
+n,op,id,city
+4,update,anna,Oslo
+1,insert,anna,Paris
+2,insert,ben,Rome
+'''
+
+[[obvious.day]]
+[obvious.day.files]
+"data/changes/2.csv" = '''
+n,op,id,city
+6,delete,cem,Kyiv
+3,update,ben,Bern
+5,insert,cem,Kyiv
+'''
+
+# Read the whole log every time.
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+changes = { path = "data/changes", format = "csv" }
+'''
+model = '''
+SELECT id, city, op, n FROM changes
+QUALIFY row_number() OVER (PARTITION BY id ORDER BY n DESC) = 1 AND op <> 'delete'
+'''
+right = [
+  ["anna", "Oslo", "update", "4"],
+  ["ben", "Bern", "update", "3"],
+]
+
+[[detour.day]]
+[detour.day.files]
+"data/changes/1.csv" = '''
+n,op,id,city
+4,update,anna,Oslo
+1,insert,anna,Paris
+2,insert,ben,Rome
+'''
+
+[[detour.day]]
+[detour.day.files]
+"data/changes/2.csv" = '''
+n,op,id,city
+6,delete,cem,Kyiv
+3,update,ben,Bern
+5,insert,cem,Kyiv
+'''

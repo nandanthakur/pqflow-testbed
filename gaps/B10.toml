@@ -1,0 +1,46 @@
+# Somebody typed the letter O into the amount of row 2. The other rows should arrive, and row 2 be put aside with its text.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+till = "data/till.csv"
+'''
+model = "SELECT id, CAST(amount AS INT) AS amount FROM till"
+right = [["1", "10"], ["3", "30"]]
+error = "Cannot cast string '1O' to value of Int32 type"
+
+[[obvious.day]]
+[obvious.day.files]
+"data/till.csv" = '''
+id,amount
+1,10
+2,1O
+3,30
+'''
+
+# Every cast that can fail is written twice, once in each model.
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+till = "data/till.csv"
+'''
+model = '''
+SELECT 'good' AS kind, id, CAST(TRY_CAST(amount AS INT) AS VARCHAR) AS amount FROM till WHERE TRY_CAST(amount AS INT) IS NOT NULL
+UNION ALL
+SELECT 'bad' AS kind, id, amount FROM rejected
+'''
+right = [["good", "1", "10"], ["bad", "2", "1O"], ["good", "3", "30"]]
+
+[[detour.day]]
+[detour.day.files]
+"models/rejected.sql" = "SELECT id, amount FROM till WHERE amount IS NOT NULL AND TRY_CAST(amount AS INT) IS NULL"
+"data/till.csv" = '''
+id,amount
+1,10
+2,1O
+3,30
+'''

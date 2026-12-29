@@ -1,0 +1,73 @@
+# The amounts of 1 and 2 March were corrected. The 1st is signed, so only the 2nd may be run again.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+sales = "data/sales.csv"
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=day
+-- pqflow: partition_by=day
+-- pqflow: lookback="1 day"
+SELECT amount, CAST(day AS DATE) AS day FROM sales
+'''
+right = [["10", "2026-03-01"], ["21", "2026-03-02"], ["30", "2026-03-03"]]
+error = "unexpected argument '--from'"
+
+[[obvious.day]]
+commands = [["run", "--from", "2026-03-02", "--to", "2026-03-02"]]
+[obvious.day.files]
+"data/sales.csv" = '''
+day,amount
+2026-03-01,11
+2026-03-02,21
+2026-03-03,30
+'''
+
+# A file says which days each run is for, and pqflow reads only the days of the last one. A row that is gone from the source stays.
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+sales = "data/sales.csv"
+runs = "data/runs.csv"
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=run
+-- pqflow: unique_key=day
+SELECT s.amount, s.day, r.run FROM sales s JOIN runs r ON s.day BETWEEN r.first AND r.last
+WHERE r.run = (SELECT max(run) FROM runs)
+'''
+right = [["10", "2026-03-01", "1"], ["21", "2026-03-02", "2"], ["30", "2026-03-03", "1"]]
+
+[[detour.day]]
+[detour.day.files]
+"data/runs.csv" = '''
+run,first,last
+1,2026-03-01,2026-03-03
+'''
+"data/sales.csv" = '''
+day,amount
+2026-03-01,10
+2026-03-02,20
+2026-03-03,30
+'''
+
+[[detour.day]]
+[detour.day.files]
+"data/runs.csv" = '''
+run,first,last
+1,2026-03-01,2026-03-03
+2,2026-03-02,2026-03-02
+'''
+"data/sales.csv" = '''
+day,amount
+2026-03-01,11
+2026-03-02,21
+2026-03-03,30
+'''

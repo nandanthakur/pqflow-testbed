@@ -1,0 +1,56 @@
+# Which run brought a row, and when.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+sales = "data/sales.csv"
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=day
+SELECT id, day, $run_id AS run, now() > TIMESTAMP '2026-01-01' AS has_time FROM sales
+'''
+right = [["1", "2026-03-01", "a", "true"], ["2", "2026-03-02", "b", "true"]]
+error = "uses variable $run_id, which has no default"
+
+[[obvious.day]]
+[obvious.day.files]
+"data/sales.csv" = '''
+id,day
+1,2026-03-01
+'''
+
+# The scheduler writes a file before each run. With `--vars`, each run would build the whole model again.
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+sales = "data/sales.csv"
+this_run = "data/run.csv"
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=day
+SELECT s.id, s.day, r.run, now() > TIMESTAMP '2026-01-01' AS has_time FROM sales s CROSS JOIN this_run r
+'''
+right = [["1", "2026-03-01", "a", "true"], ["2", "2026-03-02", "b", "true"]]
+
+[[detour.day]]
+[detour.day.files]
+"data/run.csv" = "run\na\n"
+"data/sales.csv" = '''
+id,day
+1,2026-03-01
+'''
+
+[[detour.day]]
+[detour.day.files]
+"data/run.csv" = "run\nb\n"
+"data/sales.csv" = '''
+id,day
+1,2026-03-01
+2,2026-03-02
+'''

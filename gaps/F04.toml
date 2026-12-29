@@ -1,0 +1,60 @@
+# Two of the three tills sent nothing on 3 March.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+sales = "data/sales.csv"
+
+[tests.report]
+day = [{ rows_per_value = { at_least = 0.5 } }]
+'''
+model = "SELECT day, id FROM sales"
+must_fail = true
+error = "unknown variant `rows_per_value`"
+
+[[obvious.day]]
+commands = [["run"], ["test"]]
+[obvious.day.files]
+"data/sales.csv" = '''
+day,id
+2026-03-01,1
+2026-03-01,2
+2026-03-01,3
+2026-03-02,4
+2026-03-02,5
+2026-03-02,6
+2026-03-03,7
+'''
+
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+sales = "data/sales.csv"
+'''
+model = "SELECT day, id FROM sales"
+must_fail = "1 of 1 tests failed"
+
+[[detour.day]]
+commands = [["run"], ["test"]]
+[detour.day.files]
+"data_tests/the_last_day_is_as_full_as_the_others.sql" = '''
+WITH days AS (SELECT day, count(*) AS found FROM report GROUP BY day),
+last AS (SELECT max(day) AS day FROM days)
+SELECT d.day, d.found, (SELECT avg(found) FROM days WHERE day < (SELECT day FROM last)) AS usual
+FROM days d JOIN last l ON l.day = d.day
+WHERE d.found < 0.5 * (SELECT avg(found) FROM days WHERE day < (SELECT day FROM last))
+'''
+"data/sales.csv" = '''
+day,id
+2026-03-01,1
+2026-03-01,2
+2026-03-01,3
+2026-03-02,4
+2026-03-02,5
+2026-03-02,6
+2026-03-03,7
+'''

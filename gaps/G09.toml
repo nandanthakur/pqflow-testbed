@@ -1,0 +1,43 @@
+# A message when a run fails, and a table of all runs. pqflow has neither. What it has is the exit code, for a scheduler that
+# sends messages, and a file about each run.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+'''
+model = "SELECT 1 AS id"
+right = [["false", "1"], ["true", "1"]]
+error = "unexpected argument '--notify'"
+
+[[obvious.day]]
+commands = [["run", "--notify", "https://chat.example/hook"]]
+
+# Keep the files, and read them as a source.
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+runs = { path = "runs", format = "json" }
+'''
+model = "SELECT success, count(*) AS runs FROM runs WHERE event = 'finished' GROUP BY success"
+right = [["false", "1"], ["true", "1"]]
+
+[[detour.day]]
+commands = [["run", "-s", "orders_in_cents", "--events", "{project}/runs/1.json"]]
+[detour.day.files]
+"runs/readme.txt" = "A folder for the files about the runs.\n"
+"models/orders_in_cents.sql" = "SELECT CAST(amount AS INT) * 100 AS cents FROM orders"
+"data/orders.csv" = "amount\n1\n"
+
+[[detour.day]]
+commands = [["run", "-s", "orders_in_cents", "--events", "{project}/runs/2.json"]]
+may_fail = true
+[detour.day.files]
+"data/orders.csv" = "amount\nx\n"
+
+[[detour.day]]
+commands = [["run", "-s", "report"]]
