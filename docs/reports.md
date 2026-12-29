@@ -181,6 +181,62 @@ A change of plan counts when it was **made**, also when it is dated back, so a m
 
 **`rep_membership_bridge`**: one row per month with their sums, and how many members were there, came, left and are there.
 
+## Customers
+
+**`rep_customers`**: one row per person of `dim_person`, with what all systems know about them.
+
+| Column | Rule |
+|---|---|
+| `orders`, `revenue`, `first_order`, `last_order` | An order counts when it was paid and not paid back. The date is that in Berlin. An order of a guest is with nobody |
+| `visits`, `last_visit` | the visits of their accounts. The clicks can know a customer before the store has them: until then their visits are with nobody |
+| `pays_per_month` | what their memberships are worth now: `closing` of this month in the bridge |
+| `tickets`, `open_tickets` | all, and those in which the customer waits |
+| `recency`, `frequency`, `value` | 1 to 5, from `last_order`, `orders` and `revenue`. Who has an order is put in order and cut into five parts of the same size, 5 for the best. If that doesn't come out even, the lower parts have one more. With the same value the lower `person_id` comes first. NULL without an order |
+
+The `segment` is the first of these that is true:
+
+| Segment | When |
+|---|---|
+| `no order` | no order counts |
+| `best` | `recency` and `frequency` are 4 or 5 |
+| `new` | one order, less than 90 days ago |
+| `at risk` | `recency` is 1 or 2, `frequency` 4 or 5: they bought often and have stopped |
+| `asleep` | `recency` is 1 or 2 |
+| `loyal` | `frequency` is 3 or more |
+| `occasional` | everybody else |
+
+This is another one than the `segment` of the CRM, which people set by hand.
+
+## Service level
+
+Support works Monday to Friday from 9:00 to 17:00 in Berlin, and not on holidays **in the country of the customer**. It has to answer within
+8 working hours.
+
+**`fct_answers`**: one row per message of a customer.
+
+| Column | Rule |
+|---|---|
+| `country` | Support doesn't know it. It is that of the person in the store, as it is now, and of the oldest account if they have several. NULL when they aren't in the store |
+| `answered_at` | the next message of support in the ticket. NULL if there is none |
+| `minutes` | whole working minutes until then. Without an answer until the end of the last day with a payment. Holidays are those of Germany, but in Austria and Switzerland their own. There is no list for the Netherlands |
+| `result` | `late` when `minutes` is above 480, also without an answer. Else `waiting` without an answer, and `in time` with one |
+
+**`rep_service_level`**: one row per month and country in which a customer asked. `percent_in_time` is without those who are `waiting`. `median_minutes`
+and `slowest_tenth_minutes` (the 90th percentile) are of the questions with an answer. All three have one decimal place, and are NULL when there is nothing to count.
+
+## Budget
+
+**`rep_budget`**: one row per account and month of the budget of 2026.
+
+| Column | Rule |
+|---|---|
+| `actual` | Accounts 4000, 4200, 6000 and 6100 from the ledger, by `counts_on`. The shops (4100) from the tills, by the date in Berlin, and advertising (6200) from the ad platform: neither is in the ledger. Revenue is above zero. 0 when nothing happened, NULL when the month hasn't begun |
+| `difference`, `percent` | `actual` less the budget, and `actual` in percent of it |
+| `budget_so_far`, `actual_so_far` | from January to this month |
+| `is_over` | whether the month has ended. Until then `actual` is only a part of it |
+
+The tills don't say a currency. The amounts of Zürich count as euros, as they do in `stg_till_sales`.
+
 ## Goods
 
 **What a piece costs.** What the order to the supplier says, in euros at the rate of the day on which the box came, rounded to four decimals. A higher
@@ -202,6 +258,16 @@ The order of the movements is that of their numbers, not of their times: a box t
 When an order has the same item in two lines, the first movement belongs to the first line.
 
 **`rep_stock_outs`**: one row for days in a row on whose end nothing of an item was there. `is_still_out` when the last of them is the last day.
+
+**`rep_slow_stock`**: one row per item, on the last day with a movement of any item.
+
+| Column | Rule |
+|---|---|
+| `last_sold` | when it was last sent to a customer, NULL if never |
+| `sold`, `revenue` | what was sent in the last 90 days, the last one included. What came back isn't taken off |
+| `class` | The items by `revenue`, the best first, and with the same revenue by `ean`. `A` until 80% of all revenue is reached, `B` until 95%, then `C`. The item that reaches the limit still belongs to the better class |
+| `lasts_days` | `quantity` × 90 / `sold`, rounded down. NULL when nothing was sold |
+| `result` | the first that fits: `nothing there`, `does not sell`, `slow` when it lasts more than 120 days, `order soon` when less than 14, `fine` |
 
 **`rep_gross_margin`**: one row per month and category, as the product has it **today**. `margin` is `revenue` less `cost` and `freight`.
 

@@ -5,7 +5,7 @@ from pathlib import Path
 
 from openpyxl import load_workbook
 
-from world.office import budget, rates, rates_as_csv, write_budget
+from world.office import PLANNED, budget, rates, rates_as_csv, write_budget
 
 
 class Office(unittest.TestCase):
@@ -20,6 +20,10 @@ class Office(unittest.TestCase):
         self.assertEqual(table["4200 Memberships"][:3], (None, None, None))
         cells = [cell for name, row in table.items() if name != "Konto" for cell in row]
         self.assertEqual(sum(cell is not None for cell in cells), len(rows))
+
+    def test_the_budget_is_near_what_will_happen(self):
+        for row in budget(1):
+            self.assertAlmostEqual(float(row.euros) / PLANNED[row.account], 1, delta=0.2)
 
     def test_there_are_no_rates_at_weekends(self):
         found = rates(1, [date(2026, 7, 3), date(2026, 7, 4), date(2026, 7, 5)])
