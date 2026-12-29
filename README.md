@@ -2,7 +2,8 @@
 
 A made-up company, Halden Outdoor, whose whole ETL runs on [pqflow](https://github.com/nandanthakur/pqflow), to find what
 pqflow can't do yet. [gaps.md](gaps.md) has the results, and [docs/design.md](docs/design.md) the plan. So far there are
-the small cases for single requirements, and one line through the company: its store and its CRM, 6 models, one report.
+the small cases for single requirements, and a part of the company: its store, its CRM
+and everything that arrives as a file, with 13 models and one report.
 
 You need Docker and nothing else:
 
@@ -33,8 +34,10 @@ time: a second one takes the servers away from the first.
 |---|---|
 | `world/company.py` | what each system holds at the end of each day, made from a seed |
 | `world/store.py`, `world/crm.py` | bring it into the systems: a Postgres database, and a web API with OAuth |
-| `world/answers.py` | the right answers, by the rules in [docs/reports.md](docs/reports.md) |
-| `project/` | the pqflow project |
+| `world/tills.py`, `world/carrier.py`, `world/office.py`, `world/bank.py` | write the files of the shops, of the carrier and of the office, and serve the exchange rates |
+| `world/files.py` | lets them arrive day by day, and knows the right rows of their staging models |
+| `world/answers.py` | the right answers for the report, by the rules in [docs/reports.md](docs/reports.md) |
+| `project/` | the pqflow project. `prepare.py` runs before pqflow and converts what it can't read yet; each part names its requirement |
 | `check/play.py` | plays the days and compares |
 
 `.work/` has what pqflow wrote and printed, until the next run.

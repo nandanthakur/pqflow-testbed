@@ -134,7 +134,7 @@ nobody knows until it is built.
 | A08 | A text that first appears after row 1,000 of a number column | workaround: the model fails, unless the header is read as a row, which makes all columns text | tried |
 | A09 | Numbers and dates as `1.234,56` and `31.12.2026` | workaround: read as text, convert in SQL | tried |
 | A10 | Files that aren't UTF-8 | gap | tried |
-| A11 | Lines before the header, totals at the end, rows of uneven length | gap | tried |
+| A11 | Lines before the header, totals at the end, rows of uneven length | workaround: each line as one text column, split in SQL | tried |
 | A12 | Fixed-width files with several record types | workaround: one text column, then `substr` | tried |
 | A13 | XML | gap; proposed not to do in issue 277 | docs, tried |
 | A14 | A JSON file that is one array, or a field with changing types | gap | tried |
@@ -143,6 +143,7 @@ nobody knows until it is built.
 | A17 | The file name as a column, to know the shop and the day | gap | tried |
 | A18 | Files from SFTP | gap | not in the docs |
 | A19 | A change log with several, unordered changes per key | open: changes older than the newest one may be lost | docs |
+| A20 | Files in folders below the folder of a source | **wrong**: they are left out without a word, but read when the columns of the files above differ | tried |
 
 ### B. Clean and match
 
@@ -290,7 +291,7 @@ pqflow-testbed/
   requirements.toml
   world/                generator, right answers, loader for the servers, the three web APIs. They run next to
                         pqflow, which takes http:// only on its own machine
-  project/              pqflow.toml, models/, data_tests/
+  project/              pqflow.toml, models/, data_tests/, and prepare.py for what pqflow can't read yet
   gaps/<ID>.toml        one small project per gap
   check/                plays the days, compares
   gaps.md               the result, committed, so that its history shows the progress
@@ -310,7 +311,7 @@ Each is one pull request, and useful even if the next never comes. Gaps come ear
 |---|---|---|
 | 1 | **The repository** with `./testbed gaps`, the pinned image, and **the small projects** for all gaps that need only files, `requirements.toml`, the comparison, a first `gaps.md` | every "tried" row above is measured with an image of `main` |
 | 2 | **One thin line through everything**: store and CRM, 6 models, one report, published to Postgres; right answers; days 0 and 1; `./testbed run` | the report equals the right answer on both days |
-| 3 | **All systems** with their planted problems, and `staging/` | every source is read, or its gap is measured |
+| 3 | **All systems** with their planted problems, and `staging/`, in four parts: files, the click stream in S3, the three databases, the two other APIs | every source is read, or its gap is measured |
 | 4 | **`conformed/`**: identity, history, trees, rates | matches are compared with the true persons: how many were missed, how many wrong |
 | 5 | **Money**: orders, stock, ledger, first in first out, earned revenue | the three systems agree to the cent |
 | 6 | **Growth**: sessions, campaigns, membership, segments, and all destinations | all reports are right on day 0 |
