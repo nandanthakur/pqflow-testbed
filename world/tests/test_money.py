@@ -42,7 +42,8 @@ class OrderLines(unittest.TestCase):
         dimensions, here = Dimensions(), Customer(7, "a@example.com", "DE", zoned(NOON), postcode="10115")
         for customer in (here, Customer(7, "a@example.com", "AT", zoned(EVENING), postcode="1010")):
             dimensions.see(0, State({7: customer}, {}, {}, {}), {})
-        self.assertEqual(order_lines(bought(), dimensions), [(1, 1, DAY, 7, "DE", "10115", "HO-0001", 1, Decimal(20))])
+        right = [(1, 1, DAY, 7, "DE", "10115", "HO-0001", 1, Decimal(20), Decimal(0))]
+        self.assertEqual(order_lines(bought(), dimensions), right)
 
 
 class TheLifeOfAnOrder(unittest.TestCase):

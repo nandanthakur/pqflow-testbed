@@ -12,10 +12,13 @@ When they differ, this page decides who is wrong. If it doesn't say, the page is
 | `day` | the date on which the order was placed, on a clock in Berlin |
 | `segment` | `guest` for an order without a customer. Otherwise the segment of the customer in the CRM, as it is **now**, also for old orders. `unknown` when the CRM doesn't have the person, or when the customer was deleted in the store |
 | `orders` | how many orders. Cancelled ones don't count, also when they are cancelled later |
-| `revenue` | the euros of their lines: quantity × price, less the discount. **Each line** is rounded to the cent, half a cent up, and then they are added |
+| `revenue` | the euros of their lines: quantity × price, less the discount. **Each line** is rounded to the cent, half a cent up, and then they are added. Less the voucher of the order |
 
 A contact of the CRM belongs to a customer of the store when both are [the same person](#who-is-the-same-person). If there are
 several, the one that changed last counts, and of those that changed at the same time the one with the higher number.
+
+**A voucher** takes euros off a whole order. It is split over the lines by what they cost after their own discount, in the order of the lines and
+to the cent, like [freight](#goods). Wherever a line has an `amount`, its share is already taken off, and `voucher` says how much that was.
 
 This is what customers **ordered**. What they paid is in [the reports on money](#money).
 

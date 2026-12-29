@@ -2,10 +2,11 @@ import unittest
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
+from world.answers import split
 from world.catalogue import Product, Variant, ean
 from world.company import Line, Order, State
 from world.finance import Finance
-from world.goods import Shelf, costed, gross_margin, shipped_lines, split, stock_outs, supplier_invoices
+from world.goods import Shelf, costed, gross_margin, shipped_lines, stock_outs, supplier_invoices
 from world.payments import Payment, Payments
 from world.warehouse import Movement, Purchase, Receipt, Warehouse
 

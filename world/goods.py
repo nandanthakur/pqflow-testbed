@@ -4,12 +4,11 @@ By the rules in docs/reports.md, but piece by piece and day by day, where the mo
 """
 
 from collections import defaultdict, deque
-from collections.abc import Iterable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 
-from world.answers import CENT, euros
+from world.answers import CENT, euros, split
 from world.catalogue import Product, ean
 from world.company import BERLIN, State
 from world.finance import Finance, rate
@@ -161,17 +160,6 @@ def stock_outs(stock: list[tuple]) -> list[tuple]:
     return rows + [(item, first, last, (last - first).days + 1, True) for item, first in open_runs.items()]
 
 
-def split(total: Decimal, shares: Iterable[Decimal]) -> list[Decimal]:
-    """In proportion to the shares, to the cent, with nothing left over."""
-    shares = list(shares)
-    whole, until, parts = sum(shares), Decimal(0), []
-    for share in shares:
-        before = cents(total * until / whole)
-        until += share
-        parts.append(cents(total * until / whole) - before)
-    return parts
-
-
 def shipped_lines(state: State, movements: list[Costed], freight: list[tuple]) -> list[tuple]:
     of_order = defaultdict(list)
     for line in state.lines.values():
@@ -183,12 +171,12 @@ def shipped_lines(state: State, movements: list[Costed], freight: list[tuple]) -
     charged = defaultdict(Decimal)
     for _, tracking, _, amount in freight:
         charged[int(tracking[1:])] += amount
-    rows = []
+    rows, paid = [], euros(state)
     for number, lines in of_order.items():
         lines.sort(key=lambda line: line.line)
         if not moved[number, ean(lines[0].sku), "ship"]:
             continue
-        amounts = [euros(line) for line in lines]
+        amounts = [paid[number, line.line][0] for line in lines]
         parts = split(charged[number], amounts) if number in charged else [None] * len(lines)
         for line, amount, part in zip(lines, amounts, parts):
             out = moved[number, ean(line.sku), "ship"].popleft()

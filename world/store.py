@@ -16,7 +16,7 @@ CREATE TABLE customers (
 );
 CREATE TABLE orders (
   id bigint PRIMARY KEY, customer_id bigint, status text NOT NULL,
-  ordered_at timestamp NOT NULL, updated_at timestamp NOT NULL
+  ordered_at timestamp NOT NULL, updated_at timestamp NOT NULL, voucher numeric(10, 2) NOT NULL
 );
 CREATE TABLE order_lines (
   order_id bigint, line integer, sku text NOT NULL, quantity integer NOT NULL,

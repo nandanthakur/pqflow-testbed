@@ -4,6 +4,7 @@ The rules are in docs/reports.md. Change them there first, then here and in proj
 """
 
 from collections import defaultdict
+from collections.abc import Iterable
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -23,10 +24,43 @@ def segments(state: State, persons: dict[int, int]) -> dict[int, str]:
     return {customer: newest.get(persons[STORE + customer], "unknown") for customer in state.customers}
 
 
-def euros(line: Line) -> Decimal:
-    """What the line costs, less its discount, rounded to the cent."""
+def before_voucher(line: Line) -> Decimal:
+    """What the line costs, less its own discount, rounded to the cent."""
     exact = line.quantity * line.unit_price * (100 - line.discount_percent) / 100
     return exact.quantize(CENT, ROUND_HALF_UP)
+
+
+def split(total: Decimal, shares: Iterable[Decimal]) -> list[Decimal]:
+    """In proportion to the shares, to the cent, with nothing left over."""
+    shares = list(shares)
+    whole, until, parts = sum(shares), Decimal(0), []
+    for share in shares:
+        before = (total * until / whole).quantize(CENT, ROUND_HALF_UP)
+        until += share
+        parts.append((total * until / whole).quantize(CENT, ROUND_HALF_UP) - before)
+    return parts
+
+
+def euros(state: State) -> dict[tuple[int, int], tuple[Decimal, Decimal]]:
+    """What the customer pays for each line, and its share of the voucher, which is already taken off."""
+    of_order = defaultdict(list)
+    for line in state.lines.values():
+        of_order[line.order_id].append(line)
+    found = {}
+    for number, lines in of_order.items():
+        lines.sort(key=lambda line: line.line)
+        costs = [before_voucher(line) for line in lines]
+        for line, cost, share in zip(lines, costs, split(state.orders[number].voucher, costs)):
+            found[number, line.line] = cost - share, share
+    return found
+
+
+def of_orders(state: State) -> dict[int, Decimal]:
+    """What the customer pays for each order."""
+    amounts = defaultdict(Decimal)
+    for (number, _), (amount, _) in euros(state).items():
+        amounts[number] += amount
+    return amounts
 
 
 def revenue_per_day(state: State, persons: dict[int, int]) -> Revenue:
@@ -36,9 +70,7 @@ def revenue_per_day(state: State, persons: dict[int, int]) -> Revenue:
         for customer, segment in segments(state, persons).items()
         if state.customers[customer].deleted_at is None
     }
-    amounts = defaultdict(Decimal)
-    for line in state.lines.values():
-        amounts[line.order_id] += euros(line)
+    amounts = of_orders(state)
     counts, revenue = defaultdict(int), defaultdict(Decimal)
     for order in state.orders.values():
         if order.status == "cancelled":

@@ -1,4 +1,5 @@
 import unittest
+from collections import Counter
 from datetime import datetime, timedelta, timezone
 
 from world.company import BERLIN, FIRST_DAY, days
@@ -43,6 +44,14 @@ class Company(unittest.TestCase):
         self.assertTrue([o for o in now.orders.values() if o.customer_id is None])
         old = [o for o in now.orders.values() if o != self.first.orders.get(o.id) and o.ordered_at < FIRST_DAY]
         self.assertEqual(len(old), 25, "orders of earlier days that were cancelled")
+
+    def test_some_orders_have_a_voucher_and_none_is_free(self):
+        costs = Counter()
+        for line in self.second.lines.values():
+            costs[line.order_id] += line.quantity * line.unit_price
+        vouchers = {n: order.voucher for n, order in self.second.orders.items() if order.voucher}
+        self.assertGreater(len(vouchers), len(self.second.orders) / 20)
+        self.assertTrue(all(costs[n] >= 4 * voucher for n, voucher in vouchers.items()))
 
     def test_some_orders_have_another_date_in_utc(self):
         orders = self.second.orders.values()

@@ -7,7 +7,7 @@ WITH orders AS (
     CAST(ordered_at AT TIME ZONE 'Europe/Berlin' AS DATE) AS day
   FROM stg_store_orders
 )
-SELECT l.order_id, l.line, o.day, o.customer_id, c.country, c.postcode, l.sku, l.quantity, l.amount
+SELECT l.order_id, l.line, o.day, o.customer_id, c.country, c.postcode, l.sku, l.quantity, l.amount, l.voucher
 FROM stg_store_order_lines l
 JOIN orders o ON o.order_id = l.order_id
 LEFT JOIN dim_customer c

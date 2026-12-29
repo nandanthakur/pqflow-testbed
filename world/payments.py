@@ -1,11 +1,10 @@
 """The money of the store: what customers paid, and what they got back."""
 
-from collections import defaultdict
 from dataclasses import astuple, dataclass, field
 from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from world.answers import euros
+from world.answers import of_orders
 from world.carrier import journey
 from world.company import BERLIN, State
 
@@ -27,9 +26,7 @@ class Payments:
 
     def work(self, days: list[date], before: State | None, now: State) -> list[Payment]:
         """What was paid on these days. An order is paid back once, for what happened first."""
-        amounts = defaultdict(Decimal)
-        for line in now.lines.values():
-            amounts[line.order_id] += euros(line)
+        amounts = of_orders(now)
         old, wanted = before.orders if before else {}, set(days)
         sales, refunds = [], []
         for order in now.orders.values():

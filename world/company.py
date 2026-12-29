@@ -18,6 +18,7 @@ FIRST_DAY = datetime(2026, 7, 1, tzinfo=BERLIN)
 
 CUSTOMERS, ORDERS = 5_000, 20_000
 COUNTRIES = ["DE", "DE", "DE", "AT", "CH", "NL"]
+VOUCHERS = [Decimal(5), Decimal(10), Decimal(20)]
 SEGMENTS = ["private", "private", "private", "business", "club"]
 
 
@@ -40,6 +41,7 @@ class Order:
     status: str
     ordered_at: datetime
     updated_at: datetime
+    voucher: Decimal = Decimal(0)  # euros less for the whole order
 
 
 @dataclass(frozen=True)
@@ -126,7 +128,7 @@ def new_contact(
 
 
 def new_order(
-    rng: random.Random, number: int, customers: list[int], start: datetime, end: datetime
+    rng: random.Random, seed: int, number: int, customers: list[int], start: datetime, end: datetime
 ) -> tuple[Order, list[Line]]:
     customer = None if rng.random() < 0.15 else rng.choice(customers)
     ordered_at = moment(rng, start, end)
@@ -142,7 +144,14 @@ def new_order(
         )
         for line in range(1, rng.randint(1, 4) + 1)
     ]
-    return Order(number, customer, status, ordered_at, ordered_at), lines
+    return Order(number, customer, status, ordered_at, ordered_at, voucher(seed, number, lines)), lines
+
+
+def voucher(seed: int, number: int, lines: list[Line]) -> Decimal:
+    """One order in eight has one. It needs an order of four times its value, so nothing is ever free."""
+    dice = random.Random(f"{seed} voucher {number}")
+    value = dice.choice(VOUCHERS) if dice.random() < 0.125 else Decimal(0)
+    return value if sum(line.quantity * line.unit_price for line in lines) >= 4 * value else Decimal(0)
 
 
 def first_state(rng: random.Random, seed: int) -> State:
@@ -156,7 +165,7 @@ def first_state(rng: random.Random, seed: int) -> State:
     contacts = {n: new_contact(rng, seed, n, customers[c], OPENED, FIRST_DAY) for n, c in about.items()}
     orders, lines = {}, {}
     for n in range(1, ORDERS + 1):
-        add_order(orders, lines, new_order(rng, n, list(customers), OPENED, FIRST_DAY))
+        add_order(orders, lines, new_order(rng, seed, n, list(customers), OPENED, FIRST_DAY))
     return State(customers, orders, lines, contacts, about)
 
 
@@ -194,7 +203,7 @@ def next_state(rng: random.Random, seed: int, before: State, number: int) -> Sta
     for n in rng.sample([n for n, order in orders.items() if order.status != "cancelled"], 25):
         orders[n] = replace(orders[n], status="cancelled", updated_at=moment(rng, start, end))
     for n in range(len(orders) + 1, len(orders) + 41):
-        add_order(orders, lines, new_order(rng, n, list(customers), start, end))
+        add_order(orders, lines, new_order(rng, seed, n, list(customers), start, end))
     return State(customers, orders, lines, contacts, about)
 
 

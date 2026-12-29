@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 
-from world.answers import CENT, euros
+from world.answers import CENT, euros, of_orders
 from world.billing import Billing
 from world.company import BERLIN, State
 from world.dimensions import ALWAYS, Dimensions, accounts
@@ -57,14 +57,17 @@ def order_lines(state: State, dimensions: Dimensions) -> list[tuple]:
     homes = defaultdict(list)
     for customer, (country, postcode, _), since, *_ in dimensions.customers.rows():
         homes[customer].append((since, country, postcode))
-    rows = []
+    rows, amounts = [], euros(state)
     for line in state.lines.values():
         order = state.orders[line.order_id]
         then = in_utc(order.ordered_at)
         lived = [home for home in homes[order.customer_id] if home[0] <= then] or [(ALWAYS, None, None)]
         _, country, postcode = max(lived, key=lambda home: home[0])
         day = order.ordered_at.astimezone(BERLIN).date()
-        rows.append((order.id, line.line, day, order.customer_id, country, postcode, line.sku, line.quantity, euros(line)))
+        rows.append(
+            (order.id, line.line, day, order.customer_id, country, postcode, line.sku, line.quantity)
+            + amounts[order.id, line.line]
+        )
     return rows
 
 
@@ -72,9 +75,7 @@ def orders(state: State, payments: Payments, events: list[tuple]) -> list[tuple]
     """`events` are those of the carrier. The number of a parcel has that of its order."""
     happened = {(int(tracking[1:]), code): time for tracking, time, code in events}
     paid = {(payment.order_id, payment.kind): payment for payment in payments.all}
-    amounts = defaultdict(Decimal)
-    for line in state.lines.values():
-        amounts[line.order_id] += euros(line)
+    amounts = of_orders(state)
     rows = []
     for order in state.orders.values():
         sent, delivered, returned = (happened.get((order.id, code)) for code in ("PUP", "DLV", "RET"))
