@@ -1,0 +1,48 @@
+# An order names customer 2 before the customer is there. Until then the customer has a placeholder, which then goes away.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+customers = "data/customers.csv"
+orders = "data/orders.csv"
+'''
+model = '''
+SELECT id, city, false AS is_placeholder FROM customers
+UNION ALL
+SELECT DISTINCT o.customer, 'unknown', true FROM orders o LEFT ANTI JOIN customers c ON c.id = o.customer
+'''
+right = [
+  ["1", "Berlin", "false"],
+  ["2", "Hamburg", "false"],
+  ["3", "unknown", "true"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/customers.csv" = '''
+id,city
+1,Berlin
+'''
+"data/orders.csv" = '''
+id,customer
+1,1
+2,2
+3,2
+'''
+
+[[obvious.day]]
+[obvious.day.files]
+"data/customers.csv" = '''
+id,city
+1,Berlin
+2,Hamburg
+'''
+"data/orders.csv" = '''
+id,customer
+1,1
+2,2
+3,2
+4,3
+'''

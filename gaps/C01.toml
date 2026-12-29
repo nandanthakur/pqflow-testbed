@@ -1,0 +1,34 @@
+# The source has only the newest city, and says when it changed. The city before has to stay.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+customers = "data/customers.csv"
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=changed
+-- pqflow: unique_key=id
+-- pqflow: keep_history=true
+SELECT id, city, changed FROM customers
+'''
+right = [
+  ["1", "Berlin", "2026-01-01 00:00:00", "2026-01-01 00:00:00", "2026-03-01 00:00:00"],
+  ["1", "Hamburg", "2026-03-01 00:00:00", "2026-03-01 00:00:00", "NULL"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/customers.csv" = '''
+id,city,changed
+1,Berlin,2026-01-01T00:00:00
+'''
+
+[[obvious.day]]
+[obvious.day.files]
+"data/customers.csv" = '''
+id,city,changed
+1,Hamburg,2026-03-01T00:00:00
+'''

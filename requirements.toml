@@ -157,7 +157,7 @@ expect = "native"
 
 [C02]
 title = "History when it has none, by comparing values"
-expect = "gap"
+expect = "workaround"
 
 [C03]
 title = "Some columns with history, others without"
@@ -165,7 +165,7 @@ expect = "workaround"
 
 [C04]
 title = "A placeholder for a customer that comes later"
-expect = "open"
+expect = "native"
 
 [C05]
 title = "A change that arrives after a newer one"

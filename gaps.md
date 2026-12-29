@@ -2,7 +2,7 @@
 
 Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3e7bcbd6f9fcf03e0d0c`. Don't edit it.
 
-39 of 89 requirements are measured: 7 wrong, 11 gap, 11 workaround, 10 native.
+44 of 89 requirements are measured: 7 wrong, 10 gap, 13 workaround, 14 native.
 
 ## Wrong, without an error
 
@@ -29,7 +29,6 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | B11 | Pseudonyms with a secret key | Invalid function 'hmac' | - | - |
 | B13 | One rule used by many models | only supports a single SQL statement | - | - |
 | B15 | Whole-number keys that stay the same | cycle detected | - | - |
-| C02 | History when it has none, by comparing values | is incremental but sets no updated_at column | - | - |
 | D06 | Late rows **and** merging by key | sets both lookback and unique_key | - | - |
 
 ## Only with a detour
@@ -43,6 +42,8 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | B03 | Compare names without accents (`Müller`, `Muller`) | Invalid function 'unaccent' | [yes](gaps/B03.toml) | - |
 | B04 | Similar names | Invalid function 'jaro_winkler_similarity' | [yes](gaps/B04.toml) | - |
 | B07 | Small lookup tables kept with the project | table 'datafusion.public.statuses' not found | [yes](gaps/B07.toml) | - |
+| C02 | History when it has none, by comparing values | is incremental but sets no updated_at column | [yes](gaps/C02.toml) | - |
+| C03 | Some columns with history, others without | keep_history must be true or false | [yes](gaps/C03.toml) | - |
 | E07 | Months in columns to rows, and back | Unsupported ast node Pivot | [yes](gaps/E07.toml) | - |
 | E08 | A purchase path in order (view, cart, pay) | Unsupported ast node MatchRecognize | [yes](gaps/E08.toml) | - |
 | E09 | The latest three orders of each customer | OuterReferenceColumn | [yes](gaps/E09.toml) | - |
@@ -59,8 +60,12 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | B08 | Local times to UTC, also in the hour that happens twice | the right rows | - | - |
 | B09 | The last known rate for a weekend | the right rows | - | - |
 | B14 | Keys made from a hash | the right rows | - | - |
+| C01 | History when the source has a change time | the right rows | - | - |
+| C04 | A placeholder for a customer that comes later | the right rows | - | - |
 | C06 | Trees of uneven depth | the right rows | - | - |
+| C07 | Several categories per product, with weights | the right rows | - | - |
 | C08 | Calendar with 4-4-5 months and holidays | the right rows | - | - |
+| D01 | Facts with the dimension as it was then | the right rows | - | - |
 | E10 | Medians and percentiles, cohorts, segments | the right rows | - | - |
 
 ## Not measured yet
@@ -78,11 +83,6 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | A21 | Download only the new files of a folder in object storage | gap |
 | B10 | Bad rows aside, good rows on | gap |
 | B12 | Mark and mask personal data | gap |
-| C01 | History when the source has a change time | native |
-| C03 | Some columns with history, others without | workaround |
-| C04 | A placeholder for a customer that comes later | open |
-| C07 | Several categories per product, with weights | native |
-| D01 | Facts with the dimension as it was then | native |
 | D03 | One row per order that fills up (ordered, sent, delivered) | open |
 | D04 | Late rows within some days | native |
 | D05 | Late rows within weeks | native |

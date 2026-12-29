@@ -171,20 +171,20 @@ nobody knows until it is built.
 
 | ID | Requirement | Expected | How we know |
 |---|---|---|---|
-| C01 | History when the source has a change time | native: `keep_history` | docs |
-| C02 | History when it has none, by comparing values | gap | tried |
-| C03 | Some columns with history, others without | workaround: two models | docs |
-| C04 | A placeholder for a customer that comes later | open | - |
+| C01 | History when the source has a change time | native: `keep_history` | tried |
+| C02 | History when it has none, by comparing values | workaround: keep all of the source at each run, and compare in a second model. The time is that of the run | tried |
+| C03 | Some columns with history, others without | workaround: two models | tried |
+| C04 | A placeholder for a customer that comes later | native, in a model that is built whole | tried |
 | C05 | A change that arrives after a newer one | **wrong**: rows older than the newest are not read | tried |
 | C06 | Trees of uneven depth | native: `WITH RECURSIVE` | tried |
-| C07 | Several categories per product, with weights | native | open |
+| C07 | Several categories per product, with weights | native | tried |
 | C08 | Calendar with 4-4-5 months and holidays | native | tried |
 
 ### D. Facts over time
 
 | ID | Requirement | Expected | How we know |
 |---|---|---|---|
-| D01 | Facts with the dimension as it was then | native | docs |
+| D01 | Facts with the dimension as it was then | native | tried |
 | D02 | A daily picture of stock, when the source has only today's | **wrong**: a changed variable rebuilds the model whole, and the earlier days are lost | tried |
 | D03 | One row per order that fills up (ordered, sent, delivered) | open | - |
 | D04 | Late rows within some days | native: `lookback` | docs |

@@ -1,0 +1,33 @@
+# A tent belongs to camping with 70% and to gifts with 30%. What was sold is split, and none of it is lost or counted twice.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+sales = "data/sales.csv"
+categories = "data/categories.csv"
+'''
+model = '''
+SELECT c.category, CAST(sum(CAST(s.cents AS DECIMAL(12, 0)) * CAST(c.percent AS DECIMAL(3, 0)) / 100) AS DECIMAL(12, 2)) AS cents
+FROM sales s JOIN categories c ON c.product = s.product
+GROUP BY c.category
+'''
+right = [
+  ["camping", "1200.00"],
+  ["gifts", "300.00"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/sales.csv" = '''
+product,cents
+tent,1000
+stove,500
+'''
+"data/categories.csv" = '''
+product,category,percent
+tent,camping,70
+tent,gifts,30
+stove,camping,100
+'''
