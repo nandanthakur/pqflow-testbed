@@ -64,6 +64,8 @@ client_secret = "${CRM_CLIENT_SECRET}"
 id = "bigint"
 email = { type = "text", from = "/properties/email" }
 segment = { type = "text", from = "/properties/segment" }
+name = { type = "text", from = "/properties/full_name" }
+phone = { type = "text", from = "/properties/phone" }
 updated_at = "timestamp"
 
 [sources.billing_memberships]
@@ -76,6 +78,8 @@ paging = { type = "last_row", from = "/id", parameter = "starting_after", more =
 [sources.billing_memberships.columns]
 id = "text"
 email = { type = "text", from = "/customer/email" }
+name = { type = "text", from = "/customer/name" }
+postcode = { type = "text", from = "/customer/address/postal_code" }
 plan = "text"
 status = "text"
 currency = "text"
@@ -135,6 +139,7 @@ incremental = { column = "updated_at", parameter = "updated_since" }
 [sources.support_tickets.columns]
 id = "bigint"
 email = { type = "text", from = "/requester/email" }
+name = { type = "text", from = "/requester/name" }
 subject = "text"
 status = "text"
 created_at = "timestamp"

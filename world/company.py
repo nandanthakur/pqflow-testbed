@@ -4,10 +4,12 @@ All times are in UTC here. What a system does with them, such as the store's loc
 """
 
 import random
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from zoneinfo import ZoneInfo
+
+from world import people
 
 BERLIN = ZoneInfo("Europe/Berlin")
 OPENED = datetime(2025, 1, 1, tzinfo=BERLIN)
@@ -26,6 +28,9 @@ class Customer:
     country: str
     updated_at: datetime
     deleted_at: datetime | None = None
+    name: str = ""
+    phone: str | None = None  # not everyone wants to say
+    postcode: str = ""
 
 
 @dataclass(frozen=True)
@@ -53,6 +58,8 @@ class Contact:
     email: str
     segment: str
     updated_at: datetime
+    name: str = ""
+    phone: str | None = None
 
 
 @dataclass(frozen=True)
@@ -63,14 +70,16 @@ class State:
     orders: dict[int, Order]
     lines: dict[tuple[int, int], Line]
     contacts: dict[int, Contact]
+    # The customer that a contact is about, which no system says.
+    about: dict[int, int] = field(default_factory=dict)
 
 
 def days(seed: int, last: int) -> list[State]:
     """The states at the end of day 0, 1, ... `last`. The same seed gives the same company."""
     rng = random.Random(seed)
-    states = [first_state(rng)]
+    states = [first_state(rng, seed)]
     for number in range(1, last + 1):
-        states.append(next_state(rng, states[-1], number))
+        states.append(next_state(rng, seed, states[-1], number))
     return states
 
 
@@ -92,14 +101,28 @@ def moment(rng: random.Random, start: datetime, end: datetime) -> datetime:
     return time + timedelta(hours=2) if is_double else time
 
 
-def new_customer(rng: random.Random, number: int, start: datetime, end: datetime) -> Customer:
-    return Customer(number, f"person{number}@example.com", rng.choice(COUNTRIES), moment(rng, start, end))
+def new_customer(rng: random.Random, seed: int, number: int, start: datetime, end: datetime) -> Customer:
+    """They type their own name, so it is right."""
+    who = people.person(seed, people.person_of(seed, number))
+    by_hand = random.Random(f"{seed} customer {number}")
+    country = rng.choice(COUNTRIES)
+    phone = people.typed_phone(by_hand, who, country) if by_hand.random() < 0.7 else None
+    email, name = f"person{number}@example.com", f"{who.first} {who.last}"
+    return Customer(number, email, country, moment(rng, start, end), None, name, phone, who.postcode)
 
 
-def new_contact(rng: random.Random, number: int, customer: Customer, start: datetime, end: datetime) -> Contact:
-    """The CRM's people type the address by hand, so it has capitals and spaces."""
-    email = rng.choice([customer.email, customer.email.upper(), f" {customer.email.capitalize()} "])
-    return Contact(number, email, rng.choice(SEGMENTS), moment(rng, start, end))
+def new_contact(
+    rng: random.Random, seed: int, number: int, customer: Customer, start: datetime, end: datetime
+) -> Contact:
+    """The CRM's people type it by hand, so the address has capitals and spaces, or is another one of the same person."""
+    who = people.person(seed, people.person_of(seed, customer.id))
+    by_hand = random.Random(f"{seed} contact {number}")
+    known = by_hand.choices([customer.email, who.other_email, people.NO_EMAIL], [83, 16, 1])[0]
+    said = people.typed_phone(by_hand, who, customer.country)
+    phone = by_hand.choices([said, None, people.NO_PHONE], [80, 18, 2])[0]
+    email = rng.choice([known, known.upper(), f" {known.capitalize()} "])
+    segment, updated_at = rng.choice(SEGMENTS), moment(rng, start, end)
+    return Contact(number, email, segment, updated_at, people.typed_name(by_hand, who), phone)
 
 
 def new_order(
@@ -122,46 +145,47 @@ def new_order(
     return Order(number, customer, status, ordered_at, ordered_at), lines
 
 
-def first_state(rng: random.Random) -> State:
-    customers = {n: new_customer(rng, n, OPENED, FIRST_DAY) for n in range(1, CUSTOMERS + 1)}
+def first_state(rng: random.Random, seed: int) -> State:
+    customers = {n: new_customer(rng, seed, n, OPENED, FIRST_DAY) for n in range(1, CUSTOMERS + 1)}
     for n in rng.sample(sorted(customers), CUSTOMERS // 50):
         deleted_at = moment(rng, customers[n].updated_at, FIRST_DAY)
         customers[n] = replace(customers[n], updated_at=deleted_at, deleted_at=deleted_at)
     # Not everyone is in the CRM, and some are there two or three times.
     known = rng.sample(sorted(customers), CUSTOMERS * 7 // 10)
-    people = known + rng.sample(known, len(known) // 10) + rng.sample(known, len(known) // 20)
-    contacts = {n: new_contact(rng, n, customers[c], OPENED, FIRST_DAY) for n, c in enumerate(people, start=1)}
+    about = dict(enumerate(known + rng.sample(known, len(known) // 10) + rng.sample(known, len(known) // 20), start=1))
+    contacts = {n: new_contact(rng, seed, n, customers[c], OPENED, FIRST_DAY) for n, c in about.items()}
     orders, lines = {}, {}
     for n in range(1, ORDERS + 1):
         add_order(orders, lines, new_order(rng, n, list(customers), OPENED, FIRST_DAY))
-    return State(customers, orders, lines, contacts)
+    return State(customers, orders, lines, contacts, about)
 
 
-def next_state(rng: random.Random, before: State, number: int) -> State:
+def next_state(rng: random.Random, seed: int, before: State, number: int) -> State:
     """A normal day: new people and orders, and changes to some that were there."""
     start, end = FIRST_DAY + timedelta(days=number - 1), FIRST_DAY + timedelta(days=number)
     customers, contacts = dict(before.customers), dict(before.contacts)
-    orders, lines = dict(before.orders), dict(before.lines)
+    orders, lines, about = dict(before.orders), dict(before.lines), dict(before.about)
 
     here = [n for n, customer in customers.items() if customer.deleted_at is None]
     for n in rng.sample(here, 5):
         deleted_at = moment(rng, start, end)
         customers[n] = replace(customers[n], updated_at=deleted_at, deleted_at=deleted_at)
     for n in range(len(customers) + 1, len(customers) + 11):
-        customers[n] = new_customer(rng, n, start, end)
+        customers[n] = new_customer(rng, seed, n, start, end)
 
     for n in rng.sample(sorted(contacts), 20):
         segment = rng.choice([other for other in SEGMENTS if other != contacts[n].segment])
         contacts[n] = replace(contacts[n], segment=segment, updated_at=moment(rng, start, end))
     for n in range(len(contacts) + 1, len(contacts) + 11):
-        contacts[n] = new_contact(rng, n, customers[rng.choice(here)], start, end)
+        about[n] = rng.choice(here)
+        contacts[n] = new_contact(rng, seed, n, customers[about[n]], start, end)
 
     # Orders of any age: a report that only looks at new days misses them.
     for n in rng.sample([n for n, order in orders.items() if order.status != "cancelled"], 25):
         orders[n] = replace(orders[n], status="cancelled", updated_at=moment(rng, start, end))
     for n in range(len(orders) + 1, len(orders) + 41):
         add_order(orders, lines, new_order(rng, n, list(customers), start, end))
-    return State(customers, orders, lines, contacts)
+    return State(customers, orders, lines, contacts, about)
 
 
 def add_order(orders: dict, lines: dict, new: tuple[Order, list[Line]]) -> None:

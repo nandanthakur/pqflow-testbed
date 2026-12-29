@@ -4,6 +4,7 @@
 SELECT
   id AS ticket_id,
   email,
+  name,
   subject,
   status,
   CAST(created_at AS TIMESTAMP) AS created_at,

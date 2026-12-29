@@ -5,6 +5,7 @@ import random
 from dataclasses import astuple, dataclass
 from datetime import date, datetime, timedelta, timezone
 
+from world import people
 from world.company import BERLIN, CUSTOMERS, FIRST_DAY, OPENED, moment
 from world.web import Answer, Api
 
@@ -30,11 +31,13 @@ class Message:
 class Ticket:
     id: int
     email: str
+    name: str
     subject: str
     status: str  # open: the customer waits; pending: support does; solved
     created_at: datetime
     updated_at: datetime
     messages: tuple[Message, ...]
+    customer: int  # who wrote it, which support doesn't know
 
 
 def tickets(seed: int, day: int) -> dict[int, Ticket]:
@@ -59,14 +62,19 @@ def conversation(seed: int, number: int, day: date, end: datetime) -> Ticket:
             messages.append(Message(number * 10 + place, number, author, text, naive(sent_at)))
         sent_at += timedelta(minutes=rng.randrange(5, 2_880), seconds=rng.randrange(60))
     status = "solved" if len(messages) == len(authors) else {"customer": "open", "agent": "pending"}[messages[-1].author]
+    customer = rng.randint(1, CUSTOMERS)
+    who = people.person(seed, people.person_of(seed, customer))
+    by_hand = random.Random(f"{seed} requester {number}")
     return Ticket(
         number,
-        f"person{rng.randint(1, CUSTOMERS)}@example.com",
+        who.other_email if by_hand.random() < 0.15 else f"person{customer}@example.com",
+        people.typed_name(by_hand, who),
         rng.choice(SUBJECTS),
         status,
         messages[0].sent_at,
         messages[-1].sent_at,
         tuple(messages),
+        customer,
     )
 
 
@@ -77,7 +85,7 @@ def naive(utc: datetime) -> datetime:
 def right(now: dict[int, Ticket]) -> dict[str, list[tuple]]:
     """The rows of the staging models."""
     return {
-        "stg_tickets": [astuple(ticket)[:-1] for ticket in now.values()],
+        "stg_tickets": [astuple(ticket)[:-2] for ticket in now.values()],
         "stg_ticket_messages": [astuple(message) for ticket in now.values() for message in ticket.messages],
     }
 
@@ -117,7 +125,7 @@ class SupportApi(Api):
 def ticket_json(ticket: Ticket) -> dict:
     return {
         "id": ticket.id,
-        "requester": {"email": ticket.email},
+        "requester": {"email": ticket.email, "name": ticket.name},
         "subject": ticket.subject,
         "status": ticket.status,
         "created_at": as_text(ticket.created_at),

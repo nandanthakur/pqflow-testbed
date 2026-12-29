@@ -5,6 +5,7 @@ from dataclasses import astuple, dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
+from world import people
 from world.carrier import in_utc
 from world.company import BERLIN, State
 from world.web import Answer, Api, seconds
@@ -20,6 +21,8 @@ PLANS = {"basic_monthly": (490, 30), "plus_monthly": (990, 30), "basic_yearly": 
 class Membership:
     id: str
     email: str
+    name: str
+    postcode: str
     plan: str
     status: str  # active or cancelled
     currency: str
@@ -64,11 +67,12 @@ class Billing:
     changes: dict[str, PlanChange] = field(default_factory=dict)
     invoices: dict[str, Invoice] = field(default_factory=dict)
     refunds: dict[str, Refund] = field(default_factory=dict)
+    about: dict[str, int] = field(default_factory=dict)  # the customer of a membership, which billing doesn't know
     last_invoice: dict[str, Invoice] = field(default_factory=dict)  # by membership, for a whole period
 
     def work(self, days: list[date], now: State) -> None:
         """Invoice what is due, and let people come, change their plan and leave."""
-        emails = {membership.email for membership in self.memberships.values()}
+        members = set(self.about.values())
         for day in (day for day in days if day >= STARTED):
             rng = random.Random(f"{self.seed} billing {day}")
             for key, invoice in list(self.last_invoice.items()):
@@ -79,19 +83,26 @@ class Billing:
                 self.change(rng, self.memberships[key], day)
             for key in rng.sample(active, min(LEAVING, len(active))):
                 self.leave(rng, self.memberships[key], day)
-            people = [
+            others = [
                 customer
                 for customer in now.customers.values()
                 if customer.deleted_at is None
                 and customer.updated_at.astimezone(BERLIN).date() < day
-                and customer.email not in emails
+                and customer.id not in members
             ]
-            for customer in rng.sample(people, min(NEW, len(people))):
-                emails.add(customer.email)
+            for customer in rng.sample(others, min(NEW, len(others))):
+                members.add(customer.id)
                 currency = "CHF" if customer.country == "CH" else "EUR"
                 key, start = f"mem_{len(self.memberships) + 1:05}", at(day, rng.randrange(8, 20), rng)
                 plan = rng.choice(list(PLANS))
-                self.memberships[key] = Membership(key, customer.email, plan, "active", currency, start, None)
+                self.about[key] = customer.id
+                who = people.person(self.seed, people.person_of(self.seed, customer.id))
+                by_hand = random.Random(f"{self.seed} {key}")
+                email = who.other_email if by_hand.random() < 0.1 else customer.email
+                name = people.typed_name(by_hand, who)
+                self.memberships[key] = Membership(
+                    key, email, name, who.postcode, plan, "active", currency, start, None
+                )
                 self.invoice(self.memberships[key], day, start)
 
     def invoice(self, membership: Membership, day: date, created_at: datetime) -> None:
@@ -196,7 +207,7 @@ class BillingApi(Api):
 def membership_json(m: Membership) -> dict:
     return {
         "id": m.id,
-        "customer": {"email": m.email},
+        "customer": {"email": m.email, "name": m.name, "address": {"postal_code": m.postcode}},
         "plan": m.plan,
         "status": m.status,
         "currency": m.currency.lower(),

@@ -80,6 +80,11 @@ class Crm:
 def as_json(contact: Contact) -> dict:
     return {
         "id": contact.id,
-        "properties": {"email": contact.email, "segment": contact.segment},
+        "properties": {
+            "email": contact.email,
+            "segment": contact.segment,
+            "full_name": contact.name,
+            "phone": contact.phone,
+        },
         "updated_at": contact.updated_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
     }

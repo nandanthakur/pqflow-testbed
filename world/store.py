@@ -10,7 +10,8 @@ from world.company import BERLIN, State
 TABLES = """
 CREATE TABLE customers (
   id bigint PRIMARY KEY, email text NOT NULL, country text NOT NULL,
-  updated_at timestamp NOT NULL, deleted_at timestamp
+  updated_at timestamp NOT NULL, deleted_at timestamp,
+  name text NOT NULL, phone text, postcode text NOT NULL
 );
 CREATE TABLE orders (
   id bigint PRIMARY KEY, customer_id bigint, status text NOT NULL,

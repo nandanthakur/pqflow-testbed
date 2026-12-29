@@ -1,6 +1,8 @@
 SELECT
   id AS membership_id,
   email,
+  name,
+  postcode,
   plan,
   status,
   upper(currency) AS currency,
