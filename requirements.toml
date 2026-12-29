@@ -84,6 +84,7 @@ issue = "nandanthakur/pqflow#330"
 [A21]
 title = "Download only the new files of a folder in object storage"
 expect = "gap"
+issue = "nandanthakur/pqflow#331"
 
 [B01]
 title = "Keep the newest of several copies"
