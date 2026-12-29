@@ -7,7 +7,9 @@ import shutil
 import subprocess
 import sys
 import time
+from bisect import bisect_right
 from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 import duckdb
@@ -18,8 +20,10 @@ from world.answers import Rows, as_rows, revenue_per_day
 from world.bank import Bank
 from world.billing import Billing, BillingApi
 from world.crm import Crm
+from world.dimensions import ALWAYS, Dimensions
 from world.databases import Databases, connected, urls
 from world.files import Files
+from world.office import Rate
 from world.s3 import REGION, Bucket
 from world.support import SupportApi
 
@@ -43,6 +47,7 @@ READS_FILES = {
     "stg_budget",
     "stg_clicks",
     "stg_ticket_messages",
+    "dim_date",
 }
 
 
@@ -82,6 +87,15 @@ def from_postgres() -> Rows:
     """What pqflow published."""
     with psycopg.connect(f"{SERVER}/reports") as connection:
         return connection.execute("SELECT day, segment, orders, revenue FROM revenue_per_day").fetchall()
+
+
+def with_days(rows: Rows, starts: list[datetime]) -> Rows:
+    """The history of the products has the times of runs. Instead of each, the number of the day whose run it was."""
+
+    def day(value: object) -> object:
+        return bisect_right(starts, value) - 1 if isinstance(value, datetime) and value != ALWAYS else value
+
+    return [tuple(map(day, row)) for row in rows]
 
 
 def differences(right: Rows, found: Rows) -> list[str]:
@@ -142,6 +156,7 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
         server.execute("CREATE DATABASE store")
         server.execute("CREATE DATABASE reports")
     bucket.create()
+    dimensions, starts = Dimensions(), []
     files = Files(WORK / "incoming", bucket.put, SEED)
     good = True
     # Nothing is prepared: the loader's temporary table has other columns each time.
@@ -158,7 +173,10 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
             new = files.arrive(company.dates(day), before or now)
             bank.file = files.rates
             print(f"Day {day}: " + ", ".join(f"{count} {table}" for table, count in changed.items()))
-            report = as_rows(revenue_per_day(now))
+            persons = identity.persons(records := identity.records(now, billing.billing, desk.tickets))
+            report = as_rows(revenue_per_day(now, persons))
+            dimensions.see(day, now, databases.products)
+            starts.append(datetime.now(timezone.utc).replace(tzinfo=None))
             if before is None:
                 execute(environment, day, *CREATE_VIEWS)
             execute(environment, day, *PREPARE)
@@ -171,9 +189,11 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
             good &= has_skipped(set() if day == 0 else READS_FILES - new - {"stg_ticket_messages"})
             execute(environment, day, "pqflow", "test")
             right = files.right | databases.right() | billing.billing.right() | support.right(desk.tickets)
-            records = identity.records(now, billing.billing, desk.tickets)
-            for model, rows in (right | identity.right(records)).items():
-                good &= is_right(model, rows, from_parquet(model))
+            rates = [Rate(*row) for row in files.right["stg_exchange_rates"]]
+            right |= identity.right(records) | dimensions.right(now, persons, databases.products, rates)
+            for model, rows in right.items():
+                found = from_parquet(model)
+                good &= is_right(model, rows, with_days(found, starts) if model == "dim_product" else found)
             good &= finds_the_persons(identity.truth(SEED, now, billing.billing, desk.tickets))
             good &= is_right("rep_revenue_per_day", report, from_parquet("rep_revenue_per_day"))
             good &= is_right("published", report, from_postgres())

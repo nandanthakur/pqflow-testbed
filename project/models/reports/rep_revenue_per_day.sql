@@ -8,6 +8,6 @@ SELECT
   CAST(sum(a.amount) AS DECIMAL(14, 2)) AS revenue
 FROM stg_store_orders o
 JOIN amounts a ON a.order_id = o.order_id
-LEFT JOIN dim_customer c ON c.customer_id = o.customer_id
+LEFT JOIN dim_customer c ON c.customer_id = o.customer_id AND c.is_current AND NOT c.is_deleted
 WHERE o.status <> 'cancelled'
 GROUP BY 1, 2

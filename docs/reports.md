@@ -10,13 +10,12 @@ When they differ, this page decides who is wrong. If it doesn't say, the page is
 | Column | Rule |
 |---|---|
 | `day` | the date on which the order was placed, on a clock in Berlin |
-| `segment` | `guest` for an order without a customer. Otherwise the segment of the customer in the CRM, as it is **now**, also for old orders. `unknown` when the CRM doesn't have them, or when the customer was deleted in the store |
+| `segment` | `guest` for an order without a customer. Otherwise the segment of the customer in the CRM, as it is **now**, also for old orders. `unknown` when the CRM doesn't have the person, or when the customer was deleted in the store |
 | `orders` | how many orders. Cancelled ones don't count, also when they are cancelled later |
 | `revenue` | the euros of their lines: quantity × price, less the discount. **Each line** is rounded to the cent, half a cent up, and then they are added |
 
-**The same person.** A contact of the CRM belongs to a customer of the store when the email addresses are equal, without
-capitals and without spaces around them. If there are several, the one that changed last counts, and of those that
-changed at the same time the one with the higher number.
+A contact of the CRM belongs to a customer of the store when both are [the same person](#who-is-the-same-person). If there are
+several, the one that changed last counts, and of those that changed at the same time the one with the higher number.
 
 Returns, shipping, tax and other currencies follow with step 5.
 
@@ -54,6 +53,27 @@ Customers who were deleted in the store are still there: their orders are too.
 
 **The rules can't be perfect**, and the generator knows who everybody really is. `./testbed run` counts pairs of records: how many of the
 same person were missed, and how many that were found are wrong. It fails for more than 10% missed or 3% wrong.
+
+## How it was then: the dimensions
+
+**A history** has a row for each version. It is valid from `valid_from`, up to but not including `valid_to`, which is NULL for
+the current one. The first version counts from 1900 on, as nobody knows what was before it: so every order finds one. Only a
+change of the columns that are followed makes a new version. All others are as they are now, also in old versions.
+
+| Model | A row is | Rules |
+|---|---|---|
+| `dim_customer` | a customer of the store while they lived somewhere | It follows `country`, `postcode` and `is_deleted`. A version begins when the store changed it, in UTC. `segment` is by the same rule as in the report above |
+| `dim_product` | an item while it had a category and a price | It follows `category`, `price` and `is_discontinued`. A version begins at the time of the run that saw it first: the catalogue doesn't know a better one |
+| `dim_account` | an account | `level` is 1 at the top. `root` is the account at the top of its branch, and `path` has all names from there. A leaf has no account below it |
+| `dim_date` | a day of the years 2025 and 2026 of the company | see below |
+| `fx_daily` | a currency on a day | Units for one euro. A day without a rate has the last one before it, and `rate_day` says of which day that is. It goes on for three days after the newest rate. The euro is always 1 |
+
+**The calendar.** A year begins on the Monday of the first week that has a Thursday in the new year. Its quarters have 13 weeks, and
+their months 4, 4 and 5. In a year with 53 weeks, such as 2026, the last month has one more. A workday is Monday to
+Friday without the holidays that the whole country has: `project/seeds/holidays.csv`, for Germany, Austria and Switzerland.
+
+`customer_history` and `product_sightings` are what these histories are made from. **They are the only copy** of what the
+sources have forgotten.
 
 ## What arrives as a file, or in S3
 

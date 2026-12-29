@@ -31,6 +31,9 @@ budget = { path = "../.work/incoming/budget.xlsx", sheet = "Budget 2026" }
 exchange_rates = { path = "${RATES_URL}", format = "csv" }
 shops = { type = "sqlite", connection = "../.work/incoming/shops.db", table = "shops" }
 
+# Kept with the project: a file that somebody adds a year to.
+holidays = "seeds/holidays.csv"
+
 # A folder per day, dt=2026-07-01, with what the tracker received on it.
 clicks = { path = "s3://halden/clicks/", format = "json", compression = "gzip" }
 
@@ -174,7 +177,18 @@ person_id = ["not_null", "unique"]
 name = ["not_null"]
 
 [tests.dim_customer]
-customer_id = ["not_null", "unique"]
+customer_id = ["not_null", { relationships = { table = "stg_store_customers", column = "customer_id" } }]
+valid_from = ["not_null"]
+
+[tests.dim_product]
+sku = ["not_null", { relationships = { table = "stg_product_variants", column = "sku" } }]
+valid_from = ["not_null"]
+
+[tests.dim_account]
+account = ["not_null", "unique"]
+
+[tests.dim_date]
+day = ["not_null", "unique"]
 
 [tests.stg_till_sales]
 shop_id = ["not_null", { relationships = { table = "stg_shops", column = "shop_id" } }]
