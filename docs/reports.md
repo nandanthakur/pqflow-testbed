@@ -20,6 +20,41 @@ changed at the same time the one with the higher number.
 
 Returns, shipping, tax and other currencies follow with step 5.
 
+## Who is the same person
+
+The store, billing, the CRM and support each know people on their own, and nothing says that two of their records are the same
+person. `person_records` has every record once, `customer_identity` says which person it is, and `dim_person` has each person once.
+
+**In one form.** Only for comparing:
+
+| Field | Rule |
+|---|---|
+| name | `Müller, Anna` is turned into `Anna Müller`. Then without capitals, accents and double spaces. `ß` is `ss`, and `ae`, `oe` and `ue` are `a`, `o` and `u`, so that `Müller`, `Mueller` and `Muller` are the same |
+| email | without capitals and without spaces around it |
+| phone | the last nine digits, which are the same with and without the code of the country |
+| email and phone | nothing, when **more than 10 records** have the same: somebody typed `unknown@example.com` because the form wanted something |
+
+**Two records match** when one of these is true:
+
+1. They have the same email address.
+2. They have the same phone number, and their names are at most 2 letters apart (added, removed or changed). People who live together
+   share a phone.
+3. They have the same name and the same postcode.
+
+**Matches are passed on**: when A is B and B is C, then A is C.
+
+| Column | Rule |
+|---|---|
+| `record_id` | the number in its system, plus 1,000,000,000 for the store, 2 for billing, 3 for the CRM and 4 for support |
+| `person_id` | the lowest `record_id` of the person. It changes when a new record shows that two persons are one |
+| `name`, `email`, `phone`, `postcode` of `dim_person` | from the record with the lowest `record_id` that has one, so the store counts most. The name is as it was typed |
+| `accounts`, `memberships`, `contacts`, `tickets` | how many records each system has |
+
+Customers who were deleted in the store are still there: their orders are too.
+
+**The rules can't be perfect**, and the generator knows who everybody really is. `./testbed run` counts pairs of records: how many of the
+same person were missed, and how many that were found are wrong. It fails for more than 10% missed or 3% wrong.
+
 ## What arrives as a file, or in S3
 
 These staging models have a row for each record of their source, and no other. All times are in UTC, without a zone. The files
