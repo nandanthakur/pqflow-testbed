@@ -1,0 +1,26 @@
+# A file per shop: only its name says which shop it is.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+tills = { path = "data/tills", format = "csv" }
+'''
+model = "SELECT filename, amount FROM tills"
+error = "No field named filename"
+right = [
+  ["berlin.csv", "1"],
+  ["hamburg.csv", "2"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/tills/berlin.csv" = '''
+amount
+1
+'''
+"data/tills/hamburg.csv" = '''
+amount
+2
+'''

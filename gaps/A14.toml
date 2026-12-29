@@ -1,0 +1,21 @@
+# An export that is one array instead of a line per object.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+refunds = "data/refunds.json"
+'''
+model = "SELECT id, reason FROM refunds"
+error = "Expected JSON record to be an object"
+right = [
+  ["1", "broken"],
+  ["2", "late"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/refunds.json" = '''
+[{"id": 1, "reason": "broken"}, {"id": 2, "reason": "late"}]
+'''

@@ -1,0 +1,23 @@
+# A line before the header and a total at the end.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+tills = "data/tills.csv"
+'''
+model = "SELECT id, amount FROM tills WHERE id <> 'TOTAL'"
+error = "unequal lengths"
+right = [
+  ["1", "2"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/tills.csv" = '''
+exported 2026-12-29
+id,amount
+1,2
+TOTAL,2
+'''

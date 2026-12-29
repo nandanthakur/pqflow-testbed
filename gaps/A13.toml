@@ -1,0 +1,20 @@
+# A carrier's tracking file.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+tracking = { path = "data/tracking.xml", format = "xml" }
+'''
+model = "SELECT id, status FROM tracking"
+error = "format \"xml\" is not supported"
+right = [
+  ["1", "sent"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/tracking.xml" = '''
+<parcels><parcel id="1" status="sent"/></parcels>
+'''

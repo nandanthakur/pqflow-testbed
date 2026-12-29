@@ -1,0 +1,21 @@
+# The catalogue's variants arrive as JSON text, as MongoDB's lists of objects do.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+products = "data/products.csv"
+'''
+model = "SELECT id, variants->0->>'sku' AS sku FROM products"
+error = "Operator -> is not yet supported"
+right = [
+  ["1", "S"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/products.csv" = '''
+id,variants
+1,"[{""sku"": ""S"", ""stock"": 2}, {""sku"": ""M"", ""stock"": 5}]"
+'''

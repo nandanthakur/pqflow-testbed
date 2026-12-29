@@ -1,0 +1,50 @@
+# A freight bill with fixed widths: H, D and T are header, lines and trailer. There is no format for it,
+# so the obvious way is the detour: one text column, cut into pieces.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+freight = { path = "data/freight.txt", format = "fixed" }
+'''
+model = "SELECT carrier, cents FROM freight"
+error = "format \"fixed\" is not supported"
+right = [
+  ["ACME", "12345"],
+  ["GLOBEX", "67890"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/freight.txt" = '''
+H20261229
+D0001ACME      0000012345
+D0002GLOBEX    0000067890
+T0002
+'''
+
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+freight = { path = "data/freight.txt", format = "csv", has_header = false, delimiter = "~" }
+'''
+model = '''
+SELECT trim(substr(column_1, 6, 10)) AS carrier, CAST(substr(column_1, 16, 10) AS BIGINT) AS cents
+FROM freight WHERE substr(column_1, 1, 1) = 'D'
+'''
+right = [
+  ["ACME", "12345"],
+  ["GLOBEX", "67890"],
+]
+
+[[detour.day]]
+[detour.day.files]
+"data/freight.txt" = '''
+H20261229
+D0001ACME      0000012345
+D0002GLOBEX    0000067890
+T0002
+'''

@@ -1,0 +1,44 @@
+# Numbers and dates as a German till writes them.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+tills = { path = "data/tills.csv", delimiter = ";" }
+'''
+model = "SELECT CAST(day AS DATE) AS day, CAST(amount AS DECIMAL(10, 2)) AS amount FROM tills"
+error = "Cannot cast string '31.12.2026' to value of Date32 type"
+right = [
+  ["2026-12-31", "1234.56"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/tills.csv" = '''
+day;amount
+31.12.2026;1.234,56
+'''
+
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+tills = { path = "data/tills.csv", delimiter = ";" }
+'''
+model = '''
+SELECT to_date(day, '%d.%m.%Y') AS day,
+  CAST(replace(replace(amount, '.', ''), ',', '.') AS DECIMAL(10, 2)) AS amount
+FROM tills
+'''
+right = [
+  ["2026-12-31", "1234.56"],
+]
+
+[[detour.day]]
+[detour.day.files]
+"data/tills.csv" = '''
+day;amount
+31.12.2026;1.234,56
+'''

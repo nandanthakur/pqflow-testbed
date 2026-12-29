@@ -1,0 +1,18 @@
+# A till writes Latin-1.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+tills = "data/tills.csv"
+'''
+model = "SELECT cashier FROM tills"
+error = "invalid utf-8"
+right = [
+  ["Müller"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/tills.csv" = { text = "cashier,sales\nMüller,1\n", encoding = "latin-1" }
