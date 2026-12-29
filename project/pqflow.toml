@@ -6,6 +6,7 @@ reports = { type = "postgres", connection = "${REPORTS_URL}" }
 warehouse = { type = "mysql", connection = "${WAREHOUSE_URL}" }
 finance = { type = "mssql", connection = "${FINANCE_URL}" }
 catalogue = { type = "mongodb", connection = "${CATALOGUE_URL}" }
+dashboards = { type = "clickhouse", connection = "${DASHBOARDS_URL}" }
 
 [sources]
 store_customers = { connection = "store", table = "customers" }
@@ -154,6 +155,36 @@ updated_at = "timestamp"
 [models.rep_revenue_per_day]
 publish = { connection = "reports", table = "revenue_per_day" }
 
+# All rows are sent, but for the tickets: those have a key and a time, so only the changed ones are.
+[models.rep_net_revenue_per_day]
+publish = { connection = "dashboards", table = "net_revenue_per_day" }
+
+[models.rep_budget]
+publish = { connection = "dashboards", table = "budget" }
+
+[models.rep_customers]
+publish = { connection = "dashboards", table = "customers" }
+
+[models.stg_tickets]
+publish = { connection = "dashboards", table = "tickets" }
+
+# With semicolons, as Excel wants them in these countries.
+[models.export_orders_at]
+publish = { type = "file", path = "s3://halden/exports/orders_AT.csv", delimiter = ";" }
+
+[models.export_orders_ch]
+publish = { type = "file", path = "s3://halden/exports/orders_CH.csv", delimiter = ";" }
+
+[models.export_orders_de]
+publish = { type = "file", path = "s3://halden/exports/orders_DE.csv", delimiter = ";" }
+
+[models.export_orders_nl]
+publish = { type = "file", path = "s3://halden/exports/orders_NL.csv", delimiter = ";" }
+
+# G14: the CRM's own login is OAuth, which publishing doesn't have. It also takes a token that doesn't run out.
+[models.crm_segments]
+publish = { type = "http", url = "${CRM_URL}/segments", method = "post", only_new = true, token = "${CRM_WRITE_TOKEN}" }
+
 [tests.stg_store_customers]
 customer_id = ["not_null", "unique"]
 
@@ -251,6 +282,13 @@ minutes = ["not_null", { range = { min = 0 } }]
 [tests.rep_customers]
 person_id = ["not_null", "unique"]
 segment = ["not_null", { accepted_values = ["no order", "best", "new", "at risk", "asleep", "loyal", "occasional"] }]
+
+[tests.export_orders]
+order_id = ["not_null", "unique"]
+
+[tests.crm_segments]
+contact_id = ["not_null", { relationships = { table = "stg_crm_contacts", column = "contact_id" } }]
+segment = ["not_null"]
 
 [tests.rep_budget]
 budget = ["not_null"]

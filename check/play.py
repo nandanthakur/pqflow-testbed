@@ -15,7 +15,10 @@ from pathlib import Path
 import duckdb
 import psycopg
 
-from world import company, customers, earned, goods, identity, members, money, planning, service, shelves, store, support, visits
+from world import (
+    clickhouse, company, customers, earned, exports, goods, identity, members, money, planning,
+    service, shelves, store, support, visits,
+)
 from world.answers import Rows, as_rows, revenue_per_day
 from world.bank import Bank
 from world.billing import Billing, BillingApi
@@ -34,6 +37,13 @@ SERVER = "postgres://postgres@postgres:5432"
 S3_HOST = "s3:9000"
 SEED, LAST_DAY = 1, 1
 SHOWN = 5
+# The models that are copied to the dashboards, and their tables.
+DASHBOARDS = {
+    "rep_net_revenue_per_day": "net_revenue_per_day",
+    "rep_budget": "budget",
+    "rep_customers": "customers",
+    "stg_tickets": "tickets",
+}
 # Of all pairs of records of the same person, and of all pairs that the model found.
 MOST_MISSED, MOST_WRONG = 0.10, 0.03
 CREATE_VIEWS = ["python", "create_views.py"]
@@ -93,6 +103,34 @@ def from_postgres() -> Rows:
         return connection.execute("SELECT day, segment, orders, revenue FROM revenue_per_day").fetchall()
 
 
+def from_clickhouse(table: str) -> Rows:
+    path = WORK / f"dashboards-{table}.parquet"
+    path.write_bytes(clickhouse.table(table))
+    # It says that its times are in UTC, and the models don't.
+    query = "SELECT * FROM read_parquet(?)"
+    connection = duckdb.connect()
+    connection.execute("SET TimeZone = 'UTC'")
+    zoned = [name for name, kind, *_ in connection.execute(f"DESCRIBE {query}", [str(path)]).fetchall() if "ZONE" in kind]
+    if zoned:
+        query = f"SELECT * REPLACE ({', '.join(f'CAST({name} AS TIMESTAMP) AS {name}' for name in zoned)}) FROM read_parquet(?)"
+    return connection.execute(query, [str(path)]).fetchall()
+
+
+def destinations_are_right(right: dict[str, Rows], bucket: Bucket, crm: Crm, segments: exports.Segments, changed: int) -> bool:
+    """What pqflow published, read where it is, and that the CRM got only what changed."""
+    good = True
+    for model, table in DASHBOARDS.items():
+        good &= is_right(f"dashboards: {table}", right[model], from_clickhouse(table))
+    for country in exports.COUNTRIES:
+        path = exports.path(country)
+        found = exports.from_csv(bucket.get(path))
+        good &= is_right(path, exports.as_text(right[f"export_orders_{country.lower()}"]), found)
+    there = [(contact, segment) for contact, (segment, _) in crm.segments.items()]
+    good &= is_right("CRM: segments", list(segments.now.items()), there)
+    print(f"  {'✓' if crm.received == changed else '✗'} CRM: {crm.received:,} segments received, {changed:,} have changed")
+    return good and crm.received == changed
+
+
 def with_days(rows: Rows, starts: list[datetime]) -> Rows:
     """The history of the products has the times of runs. Instead of each, the number of the day whose run it was."""
 
@@ -145,6 +183,8 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
         "CRM_URL": crm.url,
         "CRM_CLIENT_ID": crm.client_id,
         "CRM_CLIENT_SECRET": crm.client_secret,
+        "CRM_WRITE_TOKEN": crm.write_token,
+        "DASHBOARDS_URL": clickhouse.URL,
         "RATES_URL": bank.url,
         "BILLING_URL": billing.url,
         "BILLING_TOKEN": billing.token,
@@ -160,7 +200,8 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
         server.execute("CREATE DATABASE store")
         server.execute("CREATE DATABASE reports")
     bucket.create()
-    dimensions, starts = Dimensions(), []
+    clickhouse.create()
+    dimensions, segments, starts = Dimensions(), exports.Segments(), []
     states, payments = company.days(SEED, LAST_DAY), Payments(SEED)
     files = Files(WORK / "incoming", bucket.put, SEED, list(states[-1].orders.values()))
     good = True
@@ -173,7 +214,7 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
             billing.billing.work(company.dates(day), now)
             changed = store.load(connection, before, now, paid)
             changed |= databases.work(day, company.dates(day), before, now, paid, billing.billing)
-            crm.contacts, crm.sent = now.contacts, 0
+            crm.contacts, crm.sent, crm.received, crm.is_busy = now.contacts, 0, 0, True
             desk.tickets, desk.requests = support.tickets(SEED, day), 0
             # The carrier has what was paid by the evening before.
             new = files.arrive(company.dates(day), before or now)
@@ -209,18 +250,24 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
             right |= members.right(today, billing.billing)
             right |= service.right(today, now, desk.tickets, persons)
             right |= customers.right(today, persons, right) | planning.right(today, right) | shelves.right(right)
+            right |= exports.right(right)
+            changed = segments.see(day, now, persons, right["rep_customers"])
+            right["crm_segments"] = segments.changes
             for model, rows in right.items():
                 found = from_parquet(model)
-                good &= is_right(model, rows, with_days(found, starts) if model == "dim_product" else found)
+                good &= is_right(model, rows, with_days(found, starts) if model in ("dim_product", "crm_segments") else found)
             good &= finds_the_persons(identity.truth(SEED, now, billing.billing, desk.tickets))
             good &= is_right("rep_revenue_per_day", report, from_parquet("rep_revenue_per_day"))
             good &= is_right("published", report, from_postgres())
+            good &= destinations_are_right(right, bucket, crm, segments, changed)
+            crm.received = 0
             # A scheduler that runs twice must not count anything twice, or build again what hasn't changed.
             execute(environment, day, *PREPARE)
             execute(environment, day, *FETCH)
             execute(environment, day, "pqflow", "run", "--results", "../.work/results.json")
             good &= has_skipped(READS_FILES)
             good &= is_right("published, after a second run", report, from_postgres())
+            good &= destinations_are_right(right, bucket, crm, segments, 0)
             before = now
     return good
 
