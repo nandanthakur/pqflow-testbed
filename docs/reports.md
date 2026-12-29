@@ -108,6 +108,48 @@ first that fits:
 
 `booked twice` and `digits swapped` are guesses from the numbers. The generator knows which mistakes were really made, and `./testbed run` compares.
 
+## Goods
+
+**What a piece costs.** What the order to the supplier says, in euros at the rate of the day on which the box came, rounded to four decimals. A higher
+price on the invoice doesn't change it: that is for the supplier to give back. What a customer sends back has the cost of the newest box
+of the item before it.
+
+| Model | A row is | Rules |
+|---|---|---|
+| `fct_stock_layers` | something that came in: a box, or what a customer sent back | `unit_cost` is by the rule above. `pieces_before` and `cost_before` are of all that came before it of the same item |
+| `fct_stock_movements` | a movement of the warehouse | `cost` is **first in, first out**, `average_cost` by the moving average. Both are below zero for what went out |
+| `fct_average_cost` | a movement, with the stock and its value after it | What comes in adds its pieces × `unit_cost`, rounded to the cent. What goes out takes its share of the value, by pieces, rounded to the cent |
+| `fct_daily_stock` | an item at the end of a day, from its first day to the last day with a movement of any item | `value` is first in, first out |
+| `fct_shipped_lines` | a line of an order that left the warehouse | `freight` is what the carrier wants for the order, split over its lines by `amount`, and NULL before the bill. `returned_on` and `returned_cost` are NULL when it didn't come back |
+
+**No cent gets lost.** First in, first out rounds what all pieces of an item so far cost, and a movement has the difference between two such sums. So an
+empty shelf is worth exactly nothing. Freight is split in the same way, in the order of the lines.
+
+The order of the movements is that of their numbers, not of their times: a box that is fetched in a hurry is noted with the time of the morning.
+When an order has the same item in two lines, the first movement belongs to the first line.
+
+**`rep_stock_outs`**: one row for days in a row on whose end nothing of an item was there. `is_still_out` when the last of them is the last day.
+
+**`rep_gross_margin`**: one row per month and category, as the product has it **today**. `margin` is `revenue` less `cost` and `freight`.
+
+| What | Counts on the day |
+|---|---|
+| the amount, the cost and the freight of a line | it was sent |
+| the amount again, below zero | the order was paid back, also when it was cancelled after it was sent |
+| the cost again, below zero | the goods came back |
+
+An order that was never sent isn't there. `has_freight` says whether the carrier has sent the bill for that month. Until then the margin is too high.
+
+**`rep_supplier_invoices`**: every invoice with what was ordered and what came.
+
+| Column | Rule |
+|---|---|
+| `missing` | the pieces that are on the invoice but didn't come, at the price of the order, in the currency of the supplier |
+| `overcharged` | the total less what the pieces on the invoice cost by the order |
+| `result` | `pieces missing` when `missing` is above 50. `price too high` when `overcharged` is above 5 **and** above 2% of what was agreed. `both`, or `fine` |
+
+An invoice that isn't `fine` and still `open` should not be paid.
+
 ## What arrives as a file, or in S3
 
 These staging models have a row for each record of their source, and no other. All times are in UTC, without a zone. The files
