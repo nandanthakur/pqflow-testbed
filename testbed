@@ -32,8 +32,10 @@ in_container() {
   local tag
   tag="pqflow-testbed:$(printf '%s' "$image" | cksum | cut -d' ' -f1)"
   docker build --quiet --build-arg PQFLOW_IMAGE="$image" --tag "$tag" check > /dev/null
-  docker run --rm --network "$network" --user "$(id -u):$(id -g)" --volume "$PWD:/testbed" "$tag" "$@"
+  docker run --rm --network "$network" --env S3_KEY --env S3_SECRET --user "$(id -u):$(id -g)" --volume "$PWD:/testbed" "$tag" "$@"
 }
+
+random_hex() { od -An -N"$1" -tx1 /dev/urandom | tr -d ' \n'; }
 
 case "$command" in
   gaps)
@@ -44,6 +46,9 @@ case "$command" in
     fi
     ;;
   run)
+    # New ones for each run: the server is gone after it.
+    S3_KEY="$(random_hex 8)" S3_SECRET="$(random_hex 20)"
+    export S3_KEY S3_SECRET
     remove_servers() { docker compose --progress quiet down --volumes --timeout 1; }
     trap remove_servers EXIT
     remove_servers

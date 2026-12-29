@@ -17,6 +17,28 @@ services:
       interval: 1s
       retries: 60
 
+  # Object storage, for the click stream.
+  s3:
+    build: s3
+    image: pqflow-testbed-s3:2024-01-16
+    command: ["server", "/data"]
+    environment:
+      MINIO_ROOT_USER: ${S3_KEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET}
+    tmpfs: /data
+    mem_limit: 512m
+    healthcheck:
+      # The image has no curl. MinIO refuses a request without a host.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/9000 &&
+          printf 'GET /minio/health/live HTTP/1.0\r\nHost: s3\r\n\r\n' >&3 && grep -q '200 OK' <&3
+      interval: 1s
+      retries: 30
+
 networks:
   default:
     internal: true
