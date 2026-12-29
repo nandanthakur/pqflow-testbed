@@ -39,7 +39,7 @@ case "$command" in
       in_container check.gaps --image "$image" ${ids[@]+"${ids[@]}"}
     fi
     ;;
-  test) in_container unittest discover --start-directory check/tests --top-level-directory . ;;
+  test) in_container unittest discover --start-directory . --top-level-directory . ;;
   *)
     sed -n '2,6s/^# \{0,1\}//p' "$0" >&2
     exit 2
