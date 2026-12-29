@@ -2,7 +2,7 @@
 
 Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3e7bcbd6f9fcf03e0d0c`. Don't edit it.
 
-59 of 92 requirements are measured: 8 wrong, 10 gap, 15 workaround, 26 native.
+61 of 94 requirements are measured: 8 wrong, 10 gap, 15 workaround, 28 native.
 
 ## Wrong, without an error
 
@@ -81,6 +81,8 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | E12 | Runs of days without stock | the right rows | - | - |
 | E13 | Matching with tolerances | the right rows | - | - |
 | E15 | An amount split over rows, with no cent lost | the right rows | - | - |
+| E18 | Working hours between two times | the right rows | - | - |
+| E19 | Items by their share of the revenue (ABC) | the right rows | - | - |
 | F02 | Systems have to agree, within a tolerance | an error, as it should be | - | - |
 
 ## Not measured yet

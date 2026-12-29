@@ -1,0 +1,31 @@
+# Of 100 euros the tent brings 70 and the stove 15: with it 80% are reached, so both are A. The lamp ends at 95%: B. The rope is C.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+sales = "data/sales.csv"
+'''
+model = '''
+WITH ranked AS (
+  SELECT
+    item, euros,
+    sum(euros) OVER (ORDER BY euros DESC, item ROWS UNBOUNDED PRECEDING) - euros AS before,
+    sum(euros) OVER () AS total
+  FROM sales
+)
+SELECT item, CASE WHEN before * 100 < total * 80 THEN 'A' WHEN before * 100 < total * 95 THEN 'B' ELSE 'C' END AS class
+FROM ranked
+'''
+right = [["tent", "A"], ["stove", "A"], ["lamp", "B"], ["rope", "C"]]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/sales.csv" = '''
+item,euros
+rope,5
+tent,70
+lamp,10
+stove,15
+'''

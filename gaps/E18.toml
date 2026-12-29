@@ -1,0 +1,48 @@
+# Support works Monday to Friday from 9 to 17. From Friday 16:30 to Monday 9:15 are 45 minutes. From Thursday 10:00 over Christmas
+# to Monday 10:00 are 7 hours and one. On a weekend nothing counts.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+questions = "data/questions.csv"
+holidays = "data/holidays.csv"
+'''
+model = '''
+WITH days AS (
+  SELECT
+    id, asked, answered,
+    unnest(generate_series(date_trunc('day', asked), date_trunc('day', answered), INTERVAL '1 day')) AS day
+  FROM questions
+), open AS (
+  SELECT
+    d.id,
+    greatest(d.asked, d.day + INTERVAL '9 hours') AS from_then,
+    least(d.answered, d.day + INTERVAL '17 hours') AS to_then,
+    date_part('isodow', d.day) <= 5 AND h.day IS NULL AS is_workday
+  FROM days d
+  LEFT JOIN holidays h ON h.day = CAST(d.day AS DATE)
+)
+SELECT
+  id,
+  CAST(sum(CASE WHEN is_workday AND to_then > from_then THEN date_part('epoch', to_then) - date_part('epoch', from_then) ELSE 0 END)
+    AS BIGINT) / 60 AS minutes
+FROM open
+GROUP BY id
+'''
+right = [["weekend", "45"], ["christmas", "480"], ["sunday", "0"]]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/questions.csv" = '''
+id,asked,answered
+weekend,2026-05-29T16:30:00,2026-06-01T09:15:00
+christmas,2026-12-24T10:00:00,2026-12-28T10:00:00
+sunday,2026-05-30T12:00:00,2026-05-31T12:00:00
+'''
+"data/holidays.csv" = '''
+day,name
+2026-12-25,Christmas Day
+2026-12-26,Boxing Day
+'''

@@ -216,6 +216,8 @@ nobody knows until it is built.
 | E15 | An amount split over rows, with no cent lost | native: round the sum so far, not each share | tried |
 | E16 | Tax on an amount, exact to the cent | **wrong**: `1.19` is a `DOUBLE`, so 2.50 with 19% tax is 2.97 instead of 2.98 | tried |
 | E17 | Amounts of two models below each other, each in a column of its own | workaround: a `UNION ALL` fails when a 0 takes the name of a column beside it; name the columns of the second part too | tried |
+| E18 | Working hours between two times | native: a row per day, and add up its overlaps with the opening hours | tried |
+| E19 | Items by their share of the revenue (ABC) | native: the sum so far as a window | tried |
 
 ### F. Quality
 
