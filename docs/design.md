@@ -129,7 +129,7 @@ nobody knows until it is built.
 | A03 | Only new rows of a web API | native; not where the time is inside a filter text | docs |
 | A04 | One request per parent row, such as the messages of each ticket | gap | not in the docs |
 | A05 | GraphQL with pages | gap | docs |
-| A06 | Lists of objects from MongoDB as rows | gap: they arrive as JSON text, which SQL here can't take apart. A view in MongoDB helps | docs, tried |
+| A06 | Lists of objects from MongoDB as rows | gap: they arrive as JSON text, which SQL here can't take apart. `unnest` makes a row of each, still as JSON text. A view in MongoDB helps | docs, tried |
 | A07 | Declare the column types of a CSV file | **wrong**: `00123` becomes `123`, and money becomes `DOUBLE` | tried |
 | A08 | A text that first appears after row 1,000 of a number column | workaround: the model fails, unless the header is read as a row, which makes all columns text | tried |
 | A09 | Numbers and dates as `1.234,56` and `31.12.2026` | workaround: read as text, convert in SQL | tried |

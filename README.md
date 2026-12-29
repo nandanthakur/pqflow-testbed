@@ -3,7 +3,8 @@
 A made-up company, Halden Outdoor, whose whole ETL runs on [pqflow](https://github.com/nandanthakur/pqflow), to find what
 pqflow can't do yet. [gaps.md](gaps.md) has the results, and [docs/design.md](docs/design.md) the plan. So far there are
 the small cases for single requirements, and a part of the company: its store, its CRM,
-everything that arrives as a file and the click stream in S3, with 14 models and one report.
+its warehouse, finance and catalogue, everything that arrives as a file and the click stream in S3, with 24 models and one
+report.
 
 You need Docker and nothing else:
 
@@ -29,7 +30,7 @@ To see what your own build of pqflow changes, build its image in a checkout of p
 
 `./testbed run` starts the servers, plays the days, checks the reports after each, and removes the servers. Run one at a
 time: a second one takes the servers away from the first. The first run builds MinIO from its source, which takes some
-minutes and needs the internet: there are no images of it any more.
+minutes and needs the internet: there are no images of it any more. It also starts SQL Server, for which you accept Microsoft's licence.
 
 | | |
 |---|---|
@@ -37,9 +38,11 @@ minutes and needs the internet: there are no images of it any more.
 | `world/store.py`, `world/crm.py` | bring it into the systems: a Postgres database, and a web API with OAuth |
 | `world/tills.py`, `world/carrier.py`, `world/office.py`, `world/bank.py` | write the files of the shops, of the carrier and of the office, and serve the exchange rates |
 | `world/clicks.py`, `world/s3.py` | write the click stream, with late and repeated events, and put it into S3 |
+| `world/warehouse.py`, `world/finance.py`, `world/catalogue.py` | what happens in the warehouse (MySQL), in finance (SQL Server) and in the catalogue (MongoDB), and its right rows |
+| `world/databases.py` | connects to these three, and changes them day by day |
 | `world/files.py` | lets them arrive day by day, and knows the right rows of their staging models |
 | `world/answers.py` | the right answers for the report, by the rules in [docs/reports.md](docs/reports.md) |
-| `project/` | the pqflow project. `prepare.py` runs before pqflow and converts what it can't read yet; each part names its requirement |
+| `project/` | the pqflow project. `prepare.py` runs before pqflow and converts what it can't read yet; each part names its requirement. `create_views.py` makes the views in MongoDB |
 | `check/play.py` | plays the days and compares |
 
 `.work/` has what pqflow wrote and printed, until the next run.
