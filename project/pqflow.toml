@@ -162,6 +162,17 @@ order_id = ["not_null", { relationships = { table = "stg_store_orders", column =
 [tests.stg_crm_contacts]
 contact_id = ["not_null", "unique"]
 
+[tests.person_records]
+record_id = ["not_null", "unique", { relationships = { table = "customer_identity", column = "record_id" } }]
+
+[tests.customer_identity]
+record_id = ["not_null", "unique"]
+person_id = ["not_null", { relationships = { table = "dim_person", column = "person_id" } }]
+
+[tests.dim_person]
+person_id = ["not_null", "unique"]
+name = ["not_null"]
+
 [tests.dim_customer]
 customer_id = ["not_null", "unique"]
 

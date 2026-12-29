@@ -13,7 +13,7 @@ from pathlib import Path
 import duckdb
 import psycopg
 
-from world import company, store, support
+from world import company, identity, store, support
 from world.answers import Rows, as_rows, revenue_per_day
 from world.bank import Bank
 from world.billing import Billing, BillingApi
@@ -29,6 +29,8 @@ SERVER = "postgres://postgres@postgres:5432"
 S3_HOST = "s3:9000"
 SEED, LAST_DAY = 1, 1
 SHOWN = 5
+# Of all pairs of records of the same person, and of all pairs that the model found.
+MOST_MISSED, MOST_WRONG = 0.10, 0.03
 CREATE_VIEWS = ["python", "create_views.py"]
 FETCH = ["python", "fetch_messages.py", "../.work/prepared/messages"]
 PREPARE = ["python", "prepare.py", "../.work/incoming", "../.work/prepared"]
@@ -99,6 +101,15 @@ def is_right(where: str, right: Rows, found: Rows) -> bool:
     return not wrong
 
 
+def finds_the_persons(true: dict[int, int]) -> bool:
+    """How well the rules do, also when the model follows them. The generator knows who everybody is."""
+    score = identity.score(true, {record: person for record, _, person in from_parquet("customer_identity")})
+    good = score.missed <= MOST_MISSED * score.true and score.wrong <= MOST_WRONG * (score.true - score.missed + score.wrong)
+    pairs = f"{score.true:,} pairs of the same person, {score.missed:,} missed, {score.wrong:,} wrong"
+    print(f"  {'✓' if good else '✗'} customer_identity: {pairs}")
+    return good
+
+
 def has_skipped(expected: set[str]) -> bool:
     """Whether the last run left out exactly the models whose files are the same as before."""
     models = json.loads((WORK / "results.json").read_text(encoding="utf-8"))["models"]
@@ -160,8 +171,10 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
             good &= has_skipped(set() if day == 0 else READS_FILES - new - {"stg_ticket_messages"})
             execute(environment, day, "pqflow", "test")
             right = files.right | databases.right() | billing.billing.right() | support.right(desk.tickets)
-            for model, rows in right.items():
+            records = identity.records(now, billing.billing, desk.tickets)
+            for model, rows in (right | identity.right(records)).items():
                 good &= is_right(model, rows, from_parquet(model))
+            good &= finds_the_persons(identity.truth(SEED, now, billing.billing, desk.tickets))
             good &= is_right("rep_revenue_per_day", report, from_parquet("rep_revenue_per_day"))
             good &= is_right("published", report, from_postgres())
             # A scheduler that runs twice must not count anything twice, or build again what hasn't changed.
