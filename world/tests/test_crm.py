@@ -1,0 +1,61 @@
+import json
+import unittest
+from datetime import datetime, timedelta, timezone
+from urllib.error import HTTPError
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+from world.company import Contact
+from world.crm import PAGE, REQUESTS_PER_TOKEN, Crm
+
+START = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+
+class Api(unittest.TestCase):
+    def setUp(self):
+        self.crm = self.enterContext(Crm())
+        self.crm.contacts = {
+            n: Contact(n, "a@example.com", "club", START + timedelta(minutes=n)) for n in range(1, PAGE + 11)
+        }
+
+    def token(self, secret: str | None = None) -> str:
+        form = {
+            "grant_type": "client_credentials",
+            "client_id": self.crm.client_id,
+            "client_secret": secret or self.crm.client_secret,
+        }
+        with urlopen(f"{self.crm.url}/token", urlencode(form).encode()) as answer:
+            return json.load(answer)["access_token"]
+
+    def get(self, token: str, **query: object) -> dict:
+        request = Request(f"{self.crm.url}/contacts?{urlencode(query)}", headers={"Authorization": f"Bearer {token}"})
+        with urlopen(request) as answer:
+            return json.load(answer)
+
+    def assert_refused(self, call, *arguments):
+        with self.assertRaises(HTTPError) as caught:
+            call(*arguments)
+        caught.exception.close()
+        self.assertEqual(caught.exception.code, 401)
+
+    def test_two_pages_have_every_contact_once(self):
+        token = self.token()
+        first = self.get(token)
+        second = self.get(token, after=first["paging"]["after"])
+        ids = [row["id"] for row in first["data"] + second["data"]]
+        self.assertEqual(ids, list(range(1, PAGE + 11)))
+        self.assertIsNone(second["paging"]["after"])
+        self.assertEqual(self.crm.sent, PAGE + 10)
+
+    def test_sends_only_what_changed_since_a_time(self):
+        since = (START + timedelta(minutes=PAGE + 9)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        rows = self.get(self.token(), updated_since=since)["data"]
+        self.assertEqual([row["id"] for row in rows], [PAGE + 9, PAGE + 10])
+
+    def test_refuses_a_wrong_login_and_a_token_that_ran_out(self):
+        self.assert_refused(self.token, "wrong")
+        self.assert_refused(self.get, "made-up")
+        token = self.token()
+        for _ in range(REQUESTS_PER_TOKEN):
+            self.get(token)
+        self.assert_refused(self.get, token)

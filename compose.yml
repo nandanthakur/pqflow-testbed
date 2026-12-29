@@ -1,0 +1,22 @@
+# The company's servers. `./testbed run` starts them and removes them with their data.
+name: pqflow-testbed
+
+services:
+  # The web store's database, and next to it the one that gets the reports.
+  postgres:
+    image: postgres:17
+    environment:
+      # No password: the network below has no way in or out.
+      POSTGRES_HOST_AUTH_METHOD: trust
+    command: ["-c", "fsync=off", "-c", "full_page_writes=off"]
+    tmpfs: /var/lib/postgresql/data
+    mem_limit: 512m
+    healthcheck:
+      # Over TCP: while the image sets itself up, the server only listens on its socket.
+      test: ["CMD", "pg_isready", "--host", "127.0.0.1", "--username", "postgres"]
+      interval: 1s
+      retries: 60
+
+networks:
+  default:
+    internal: true
