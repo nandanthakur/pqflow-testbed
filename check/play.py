@@ -15,7 +15,7 @@ from pathlib import Path
 import duckdb
 import psycopg
 
-from world import company, earned, goods, identity, money, store, support
+from world import company, earned, goods, identity, members, money, store, support, visits
 from world.answers import Rows, as_rows, revenue_per_day
 from world.bank import Bank
 from world.billing import Billing, BillingApi
@@ -49,7 +49,9 @@ READS_FILES = {
     "stg_ad_costs",
     "stg_clicks",
     "stg_ticket_messages",
+    "stg_plans",
     "dim_date",
+    "fct_sessions",
 }
 
 
@@ -175,6 +177,8 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
             desk.tickets, desk.requests = support.tickets(SEED, day), 0
             # The carrier has what was paid by the evening before.
             new = files.arrive(company.dates(day), before or now)
+            if "stg_clicks" in new:
+                new.add("fct_sessions")
             bank.file = files.rates
             print(f"Day {day}: " + ", ".join(f"{count} {table}" for table, count in changed.items()))
             persons = identity.persons(records := identity.records(now, billing.billing, desk.tickets))
@@ -201,6 +205,8 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
             freight = files.right["stg_freight_charges"]
             right |= goods.right(now, databases.warehouse, ledger, payments, freight, databases.products)
             right |= earned.right(today, billing.billing)
+            right |= visits.right(now, payments, right["stg_clicks"], right["stg_ad_costs"])
+            right |= members.right(today, billing.billing)
             for model, rows in right.items():
                 found = from_parquet(model)
                 good &= is_right(model, rows, with_days(found, starts) if model == "dim_product" else found)

@@ -35,6 +35,7 @@ shops = { type = "sqlite", connection = "../.work/incoming/shops.db", table = "s
 
 # Kept with the project: a file that somebody adds a year to.
 holidays = "seeds/holidays.csv"
+plans = "seeds/plans.csv"
 
 # A folder per day, dt=2026-07-01, with what the tracker received on it.
 clicks = { path = "s3://halden/clicks/", format = "json", compression = "gzip" }
@@ -230,6 +231,18 @@ euros = ["not_null"]
 [tests.stg_ad_costs]
 source = ["not_null"]
 euros = ["not_null"]
+
+[tests.fct_sessions]
+session_id = ["not_null", "unique"]
+started_at = ["not_null"]
+
+[tests.fct_campaign_credit]
+session_id = ["not_null", { relationships = { table = "fct_sessions", column = "session_id" } }]
+order_id = ["not_null", { relationships = { table = "fct_orders", column = "order_id" } }]
+
+[tests.fct_membership_months]
+membership_id = ["not_null", { relationships = { table = "stg_memberships", column = "membership_id" } }]
+closing = ["not_null"]
 
 [tests.rep_supplier_invoices]
 invoice = ["not_null", "unique"]
