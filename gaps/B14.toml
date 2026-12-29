@@ -1,0 +1,14 @@
+# The same key for the same customer on every run.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+'''
+model = "SELECT md5(concat_ws('|', 'store', 7)) AS customer_key"
+right = [
+  ["46ac27205bf144dc9204bae909b380fc"],
+]
+
+[[obvious.day]]

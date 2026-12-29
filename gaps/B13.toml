@@ -1,0 +1,15 @@
+# One rule for net amounts, used by many models.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+'''
+model = "CREATE FUNCTION net(gross DOUBLE) RETURNS DOUBLE RETURN gross / 1.19; SELECT net(119.0) AS amount"
+error = "only supports a single SQL statement"
+right = [
+  ["100.0"],
+]
+
+[[obvious.day]]

@@ -1,0 +1,15 @@
+# A pseudonym that nobody can compute without the key.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+'''
+model = "SELECT encode(hmac('ann@example.com', 'key', 'sha256'), 'hex') AS pseudonym"
+error = "Invalid function 'hmac'"
+right = [
+  ["9e477c88a643485898d5bad53f82b84a26a0d030f5639ec82b492b8dbae118a7"],
+]
+
+[[obvious.day]]

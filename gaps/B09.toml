@@ -1,0 +1,26 @@
+# No rates at weekends: Sunday takes Friday's.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+sales = "data/sales.csv"
+rates = "data/rates.csv"
+'''
+model = "SELECT s.day, r.rate FROM sales s ASOF JOIN rates r MATCH_CONDITION (s.day >= r.day) ON s.currency = r.currency"
+right = [
+  ["2026-01-04", "0.09"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/sales.csv" = '''
+day,currency
+2026-01-04,SEK
+'''
+"data/rates.csv" = '''
+day,currency,rate
+2026-01-02,SEK,0.09
+2026-01-05,SEK,0.08
+'''

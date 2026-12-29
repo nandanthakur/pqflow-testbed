@@ -1,0 +1,42 @@
+# A small table that belongs to the project, such as the meaning of a status.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+
+[seeds]
+statuses = "seeds/statuses.csv"
+'''
+model = "SELECT meaning FROM statuses"
+error = "table 'datafusion.public.statuses' not found"
+right = [
+  ["paid"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"seeds/statuses.csv" = '''
+code,meaning
+P,paid
+'''
+
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+statuses = "seeds/statuses.csv"
+'''
+model = "SELECT meaning FROM statuses"
+right = [
+  ["paid"],
+]
+
+[[detour.day]]
+[detour.day.files]
+"seeds/statuses.csv" = '''
+code,meaning
+P,paid
+'''

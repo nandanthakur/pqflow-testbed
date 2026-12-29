@@ -1,0 +1,27 @@
+# The best value of each field: the CRM is trusted more than the store, but has no phone number.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+contacts = "data/contacts.csv"
+'''
+model = '''
+SELECT DISTINCT person,
+  FIRST_VALUE(email) IGNORE NULLS OVER best AS email,
+  FIRST_VALUE(phone) IGNORE NULLS OVER best AS phone
+FROM contacts
+WINDOW best AS (PARTITION BY person ORDER BY trust ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING)
+'''
+right = [
+  ["1", "crm@example.com", "p030"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/contacts.csv" = '''
+person,trust,email,phone
+1,1,crm@example.com,
+1,2,store@example.com,p030
+'''

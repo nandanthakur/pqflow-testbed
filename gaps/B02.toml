@@ -1,0 +1,21 @@
+# The same phone number and address, written differently.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+contacts = "data/contacts.csv"
+'''
+model = "SELECT DISTINCT lower(trim(email)) AS email, regexp_replace(phone, '[^0-9+]', '', 'g') AS phone FROM contacts"
+right = [
+  ["ann@example.com", "+49301234"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/contacts.csv" = '''
+email,phone
+ Ann@Example.com ,+49 (30) 12-34
+ann@example.com,+49 30 1234
+'''

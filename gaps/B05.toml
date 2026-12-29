@@ -1,0 +1,35 @@
+# A = B and B = C, so A, B and C are one person. What this costs for many rows is measured with the whole company.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+matches = "data/matches.csv"
+'''
+model = '''
+WITH RECURSIVE edges AS (
+  SELECT a, b FROM matches UNION SELECT b, a FROM matches
+), reach AS (
+  SELECT a AS id, a AS other FROM edges
+  UNION
+  SELECT r.id, e.b FROM reach r JOIN edges e ON e.a = r.other
+)
+SELECT id, MIN(other) AS person FROM reach GROUP BY id
+'''
+right = [
+  ["1", "1"],
+  ["2", "1"],
+  ["3", "1"],
+  ["7", "7"],
+  ["8", "7"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/matches.csv" = '''
+a,b
+1,2
+2,3
+7,8
+'''

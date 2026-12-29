@@ -1,0 +1,26 @@
+# Whole-number keys that stay the same when a customer is added: new ones go on after the largest that is there.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+customers = "data/customers.csv"
+'''
+model = '''
+SELECT email, customer_key FROM report
+UNION ALL
+SELECT email, (SELECT MAX(customer_key) FROM report) + ROW_NUMBER() OVER (ORDER BY email) FROM customers
+WHERE email NOT IN (SELECT email FROM report)
+'''
+error = "cycle detected"
+right = [
+  ["b@example.com", "1"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/customers.csv" = '''
+email,shop
+b@example.com,1
+'''

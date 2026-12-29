@@ -1,0 +1,26 @@
+# Only the newest of several copies.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+contacts = "data/contacts.csv"
+'''
+model = '''
+SELECT id, email FROM contacts
+QUALIFY ROW_NUMBER() OVER (PARTITION BY id ORDER BY changed DESC) = 1
+'''
+right = [
+  ["1", "new@example.com"],
+  ["2", "b@example.com"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/contacts.csv" = '''
+id,changed,email
+1,2026-01-01,old@example.com
+1,2026-02-01,new@example.com
+2,2026-01-01,b@example.com
+'''

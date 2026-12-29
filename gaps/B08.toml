@@ -1,0 +1,18 @@
+# Till times are local. On 25 October 2026 02:30 comes twice in Berlin. The later one is right here, as in Postgres.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+'''
+model = '''
+SELECT CAST(t.local AT TIME ZONE 'Europe/Berlin' AT TIME ZONE 'UTC' AS TIMESTAMP) AS utc
+FROM (VALUES (TIMESTAMP '2026-07-01 10:00:00'), (TIMESTAMP '2026-10-25 02:30:00')) AS t(local)
+'''
+right = [
+  ["2026-07-01 08:00:00"],
+  ["2026-10-25 01:30:00"],
+]
+
+[[obvious.day]]
