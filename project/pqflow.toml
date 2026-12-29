@@ -1,0 +1,48 @@
+output_dir = "../.work/out"
+
+[connections]
+store = { type = "postgres", connection = "${STORE_URL}" }
+reports = { type = "postgres", connection = "${REPORTS_URL}" }
+
+[sources]
+store_customers = { connection = "store", table = "customers" }
+store_orders = { connection = "store", table = "orders" }
+store_order_lines = { connection = "store", table = "order_lines" }
+
+[sources.crm_contacts]
+type = "http_api"
+url = "${CRM_URL}/contacts"
+rows = "/data"
+paging = { type = "cursor", from = "/paging/after", parameter = "after" }
+incremental = { column = "updated_at", parameter = "updated_since" }
+
+[sources.crm_contacts.oauth]
+token_url = "${CRM_URL}/token"
+client_id = "${CRM_CLIENT_ID}"
+client_secret = "${CRM_CLIENT_SECRET}"
+
+[sources.crm_contacts.columns]
+id = "bigint"
+email = { type = "text", from = "/properties/email" }
+segment = { type = "text", from = "/properties/segment" }
+updated_at = "timestamp"
+
+[models.rep_revenue_per_day]
+publish = { connection = "reports", table = "revenue_per_day" }
+
+[tests.stg_store_customers]
+customer_id = ["not_null", "unique"]
+
+[tests.stg_store_orders]
+order_id = ["not_null", "unique"]
+status = ["not_null", { accepted_values = ["open", "paid", "cancelled"] }]
+customer_id = [{ relationships = { table = "stg_store_customers", column = "customer_id" } }]
+
+[tests.stg_store_order_lines]
+order_id = ["not_null", { relationships = { table = "stg_store_orders", column = "order_id" } }]
+
+[tests.stg_crm_contacts]
+contact_id = ["not_null", "unique"]
+
+[tests.dim_customer]
+customer_id = ["not_null", "unique"]
