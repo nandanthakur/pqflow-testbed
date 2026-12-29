@@ -209,6 +209,21 @@ booked_euros = ["not_null"]
 posting_id = ["not_null", "unique"]
 euros = ["not_null"]
 
+[tests.fct_stock_layers]
+movement_id = ["not_null", "unique"]
+unit_cost = ["not_null"]
+
+[tests.fct_stock_movements]
+movement_id = ["not_null", "unique"]
+cost = ["not_null"]
+average_cost = ["not_null"]
+
+[tests.fct_daily_stock]
+quantity = [{ range = { min = 0 } }]
+
+[tests.rep_supplier_invoices]
+invoice = ["not_null", "unique"]
+
 [tests.rep_ledger_check]
 kind = ["not_null"]
 
