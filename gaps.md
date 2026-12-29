@@ -1,0 +1,116 @@
+# What pqflow can and can't do for Halden Outdoor
+
+Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3e7bcbd6f9fcf03e0d0c`. Don't edit it.
+
+36 of 86 requirements are measured: 5 wrong, 11 gap, 10 workaround, 10 native.
+
+## Wrong, without an error
+
+| ID | Requirement | What happens | Detour | Issue |
+|---|---|---|---|---|
+| A07 | Declare the column types of a CSV file | [['123', '1.50'], ['4567', '2.25']] instead of [['00123', '1.50'], ['04567', '2.25']] | [yes](gaps/A07.toml) | - |
+| C05 | A change that arrives after a newer one | [['1', 'Berlin', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-03-01 00:00:00'], ['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL']] instead of [['1', 'Berlin', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-02-01 00:00:00'], ['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL'], ['1', 'Munich', '2026-02-01 00:00:00', '2026-02-01 00:00:00', '2026-03-01 00:00:00']] | - | - |
+| D02 | A daily picture of stock, when the source has only today's | [['2026-01-02', 'A', '3']] instead of [['2026-01-01', 'A', '5'], ['2026-01-02', 'A', '3']] | - | - |
+| D09 | Reports that depend on today's date | [['1', 'false']] instead of [['1', 'true']] | - | - |
+| F07 | A misspelled part of `pqflow.toml` is an error | no error | - | - |
+
+## Gaps
+
+| ID | Requirement | What happens | Detour | Issue |
+|---|---|---|---|---|
+| A06 | Lists of objects from MongoDB as rows | Operator -> is not yet supported | - | - |
+| A10 | Files that aren't UTF-8 | invalid utf-8 | - | - |
+| A11 | Lines before the header, totals at the end, rows of uneven length | unequal lengths | - | - |
+| A13 | XML | format "xml" is not supported | - | - |
+| A14 | A JSON file that is one array, or a field with changing types | Expected JSON record to be an object | - | - |
+| A17 | The file name as a column, to know the shop and the day | No field named filename | - | - |
+| B11 | Pseudonyms with a secret key | Invalid function 'hmac' | - | - |
+| B13 | One rule used by many models | only supports a single SQL statement | - | - |
+| B15 | Whole-number keys that stay the same | cycle detected | - | - |
+| C02 | History when it has none, by comparing values | is incremental but sets no updated_at column | - | - |
+| D06 | Late rows **and** merging by key | sets both lookback and unique_key | - | - |
+
+## Only with a detour
+
+| ID | Requirement | What happens | Detour | Issue |
+|---|---|---|---|---|
+| A08 | A text that first appears after row 1,000 of a number column | Error while parsing value 'N/A' | [yes](gaps/A08.toml) | - |
+| A09 | Numbers and dates as `1.234,56` and `31.12.2026` | Cannot cast string '31.12.2026' to value of Date32 type | [yes](gaps/A09.toml) | - |
+| A12 | Fixed-width files with several record types | format "fixed" is not supported | [yes](gaps/A12.toml) | - |
+| B03 | Compare names without accents (`Müller`, `Muller`) | Invalid function 'unaccent' | [yes](gaps/B03.toml) | - |
+| B04 | Similar names | Invalid function 'jaro_winkler_similarity' | [yes](gaps/B04.toml) | - |
+| B07 | Small lookup tables kept with the project | table 'datafusion.public.statuses' not found | [yes](gaps/B07.toml) | - |
+| E07 | Months in columns to rows, and back | Unsupported ast node Pivot | [yes](gaps/E07.toml) | - |
+| E08 | A purchase path in order (view, cart, pay) | Unsupported ast node MatchRecognize | [yes](gaps/E08.toml) | - |
+| E09 | The latest three orders of each customer | OuterReferenceColumn | [yes](gaps/E09.toml) | - |
+| E11 | The nearest shop | Invalid function 'st_distance' | [yes](gaps/E11.toml) | - |
+
+## Works
+
+| ID | Requirement | What happens | Detour | Issue |
+|---|---|---|---|---|
+| B01 | Keep the newest of several copies | the right rows | - | - |
+| B02 | Normalise phone numbers and email addresses | the right rows | - | - |
+| B05 | Groups of matches (A = B, B = C) | the right rows | - | - |
+| B06 | The best value of each field, by trust in the system | the right rows | - | - |
+| B08 | Local times to UTC, also in the hour that happens twice | the right rows | - | - |
+| B09 | The last known rate for a weekend | the right rows | - | - |
+| B14 | Keys made from a hash | the right rows | - | - |
+| C06 | Trees of uneven depth | the right rows | - | - |
+| C08 | Calendar with 4-4-5 months and holidays | the right rows | - | - |
+| E10 | Medians and percentiles, cohorts, segments | the right rows | - | - |
+
+## Not measured yet
+
+| ID | Requirement | Expected |
+|---|---|---|
+| A01 | Join tables of several databases in one model | native |
+| A02 | Web APIs with pages and OAuth | native |
+| A03 | Only new rows of a web API | native |
+| A04 | One request per parent row, such as the messages of each ticket | gap |
+| A05 | GraphQL with pages | gap |
+| A15 | Excel | native |
+| A16 | Columns that come and go between files | native |
+| A18 | Files from SFTP | gap |
+| A19 | A change log with several, unordered changes per key | open |
+| B10 | Bad rows aside, good rows on | gap |
+| B12 | Mark and mask personal data | gap |
+| C01 | History when the source has a change time | native |
+| C03 | Some columns with history, others without | workaround |
+| C04 | A placeholder for a customer that comes later | open |
+| C07 | Several categories per product, with weights | native |
+| D01 | Facts with the dimension as it was then | native |
+| D03 | One row per order that fills up (ordered, sent, delivered) | open |
+| D04 | Late rows within some days | native |
+| D05 | Late rows within weeks | native |
+| D07 | A closed month that never changes, corrections in the next | open |
+| D08 | Erase a person everywhere, also in history, snapshots and published copies | gap |
+| D10 | Run again for some past days only | open |
+| E01 | Sessions from clicks | native |
+| E02 | Credit shared over several campaigns | native |
+| E03 | Membership revenue bridge | native |
+| E04 | Revenue earned per day, exact to the cent | native |
+| E05 | Cost first in, first out | workaround |
+| E06 | Moving average cost, where each row needs the one before | open |
+| E12 | Runs of days without stock | native |
+| E13 | Matching with tolerances | native |
+| E14 | A forecast or a score from a model in Python | gap |
+| F01 | Checks of columns, relations and types | native |
+| F02 | Systems have to agree, within a tolerance | native |
+| F03 | Fail only when more than 1% is bad | workaround |
+| F04 | Far fewer rows than on other days | gap |
+| F05 | Bad data never replaces the output | gap |
+| F06 | The run and the load time in each row | gap |
+| G01 | Only changed and deleted rows to a database and an API | native |
+| G02 | One model to two destinations | workaround |
+| G03 | Several tables that change together | gap |
+| G04 | One file per country, or an Excel file | gap |
+| G05 | Lists and structs to a database | gap |
+| G06 | Go on after a crash | native |
+| G07 | Two schedules at the same time | gap |
+| G08 | Billing is down, and other reports still arrive | open |
+| G09 | Alerts and a history of runs | gap |
+| G10 | Descriptions and owners of tables | gap |
+| G11 | Something before or after a run, such as a grant | gap |
+| G12 | Undo a run in object storage | gap |
+| G13 | Joins larger than memory | gap |
