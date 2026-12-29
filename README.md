@@ -4,7 +4,7 @@ A made-up company, Halden Outdoor, whose whole ETL runs on [pqflow](https://gith
 pqflow can't do yet. [gaps.md](gaps.md) has the results, and [docs/design.md](docs/design.md) the plan. So far there are
 the small cases for single requirements, and a part of the company: its store, its CRM,
 its warehouse, finance and catalogue, billing and support, everything that arrives as a file and the click stream in S3, with
-30 models and one report.
+33 models and one report.
 
 You need Docker and nothing else:
 
@@ -35,6 +35,7 @@ minutes and needs the internet: there are no images of it any more. It also star
 | | |
 |---|---|
 | `world/company.py` | what each system holds at the end of each day, made from a seed |
+| `world/people.py` | who the people really are, and the many ways in which their names and numbers are typed |
 | `world/store.py`, `world/crm.py` | bring it into the systems: a Postgres database, and a web API with OAuth |
 | `world/tills.py`, `world/carrier.py`, `world/office.py`, `world/bank.py` | write the files of the shops, of the carrier and of the office, and serve the exchange rates |
 | `world/clicks.py`, `world/s3.py` | write the click stream, with late and repeated events, and put it into S3 |
@@ -43,6 +44,7 @@ minutes and needs the internet: there are no images of it any more. It also star
 | `world/billing.py`, `world/support.py` | two more web APIs on `world/web.py`: memberships like Stripe's, and tickets whose messages come one ticket at a time |
 | `world/files.py` | lets them arrive day by day, and knows the right rows of their staging models |
 | `world/answers.py` | the right answers for the report, by the rules in [docs/reports.md](docs/reports.md) |
+| `world/identity.py` | which records are the same person, by those rules and in truth |
 | `project/` | the pqflow project. `prepare.py` runs before pqflow and converts what it can't read yet; each part names its requirement. `create_views.py` makes the views in MongoDB, `fetch_messages.py` gets the messages of support |
 | `check/play.py` | plays the days and compares |
 

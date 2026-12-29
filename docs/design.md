@@ -94,7 +94,7 @@ About 70 models in four folders, with 5 to 8 steps between a source and a report
 | Folder | About | Examples |
 |---|---|---|
 | `staging/` | 28 | one per table or file: names, types, UTC, no duplicates |
-| `conformed/` | 14 | `customer_identity` (the same person in five systems), `dim_customer` and `dim_product` with history, `dim_account` (tree), `dim_date` (4-4-5 calendar), `fx_daily` |
+| `conformed/` | 14 | `customer_identity` (the same person in four systems), `dim_customer` and `dim_product` with history, `dim_account` (tree), `dim_date` (4-4-5 calendar), `fx_daily` |
 | `facts/` | 14 | order lines, payments, stock movements, daily stock, the life of an order, sessions, ledger, membership changes |
 | `reports/` | 14 | see below |
 
@@ -155,7 +155,7 @@ nobody knows until it is built.
 | B02 | Normalise phone numbers and email addresses | native | tried |
 | B03 | Compare names without accents (`Müller`, `Muller`) | workaround: `translate` with a list of accents; no `unaccent` or `normalize` | tried |
 | B04 | Similar names | workaround: `levenshtein` is there; `soundex` and Jaro-Winkler aren't | tried |
-| B05 | Groups of matches (A = B, B = C) | native: `WITH RECURSIVE`; its cost on many rows is unknown | tried |
+| B05 | Groups of matches (A = B, B = C) | native: `WITH RECURSIVE`; a million records in groups of two take 1.4 seconds and 1.2 GB | tried |
 | B06 | The best value of each field, by trust in the system | native | tried |
 | B07 | Small lookup tables kept with the project | workaround: a CSV source | tried |
 | B08 | Local times to UTC, also in the hour that happens twice | native: `AT TIME ZONE`; of the hour that comes twice it takes the later one, as Postgres does | tried |
@@ -314,7 +314,7 @@ Each is one pull request, and useful even if the next never comes. Gaps come ear
 | 1 | **The repository** with `./testbed gaps`, the pinned image, and **the small projects** for all gaps that need only files, `requirements.toml`, the comparison, a first `gaps.md` | every "tried" row above is measured with an image of `main` |
 | 2 | **One thin line through everything**: store and CRM, 6 models, one report, published to Postgres; right answers; days 0 and 1; `./testbed run` | the report equals the right answer on both days |
 | 3 | **All systems** with their planted problems, and `staging/`, in four parts: files, the click stream in S3, the three databases, the two other APIs | every source is read, or its gap is measured |
-| 4 | **`conformed/`**: identity, history, trees, rates | matches are compared with the true persons: how many were missed, how many wrong |
+| 4 | **`conformed/`**, in two parts: identity; then history, trees, the calendar and rates | matches are compared with the true persons: how many were missed, how many wrong |
 | 5 | **Money**: orders, stock, ledger, first in first out, earned revenue | the three systems agree to the cent |
 | 6 | **Growth**: sessions, campaigns, membership, segments, and all destinations | all reports are right on day 0 |
 | 7 | **Days 1 to 10**, failures included, and the comparison with a build from scratch | every requirement has a measured result |
