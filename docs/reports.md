@@ -131,6 +131,56 @@ all that was `earned`.
 
 **`rep_revenue_to_come`**: one row per month, with what the days after that will earn if nobody changes or leaves. Together it is what is `deferred` now.
 
+## Visits and campaigns
+
+**`fct_sessions`**: a visit of the web store.
+
+| What | Rule |
+|---|---|
+| A visit | The clicks of a `visitor_id` in the order of their time. A new visit begins after **more than 30 minutes** without a click, and with each click that has a campaign. `session_id` is the `event_id` of its first click |
+| `customer_id` | Who signed in first during the visit. Nobody: the next one who signs in on this device, however late. NULL if nobody does |
+| `source`, `campaign` | From the first click. A campaign is compared by its letters and digits: `summersale` is `Summer Sale` and `summer_sale` |
+| `day` | when it began, in Berlin |
+
+A click can arrive three days late and somebody can sign in weeks later. So a visit can change afterwards, and so can the credit.
+
+**`fct_campaign_credit`**: what an order brought, shared over the visits that led to it.
+
+- An order counts when it was paid and not paid back. What it brought is `paid`.
+- A visit counts when its customer placed the order, it has a campaign, and it began in the 30 days before the order (exactly 30 days is too early).
+- One visit has everything, two have half each. Of three or more the first has 40%, the last 40%, and those between share 20%.
+- No cent gets lost, as with [freight](#goods), in the order of the visits.
+
+**`stg_ad_costs`**: what the ad platform says that a campaign cost on a day, in euros. It still corrects the last three days, so its whole file is new each day.
+
+**`rep_marketing_return`**: one row per month, source and campaign. `none` is without a campaign, so that all revenue is there.
+
+| Column | Rule |
+|---|---|
+| `visits` | that began in the month |
+| `orders`, `revenue` | of orders placed in the month. An order counts once for each campaign that has credit. When it is paid back later, its month loses it: this report shows what a campaign was good for, not what was booked |
+| `cost` | added up, then rounded to the cent |
+| `per_euro` | `revenue` for a euro of `cost`, NULL when it cost nothing |
+
+## The membership bridge
+
+What members pay **per month**, in euros: the price in `seeds/plans.csv`, for a yearly plan divided by 12 and rounded to the cent.
+A month of the report has what is true at its end, or at the end of the last day with a payment.
+
+**`fct_membership_months`**: a member who was there at the end of the month before (`opening`) or is at the end of this one (`closing`), and what lies between:
+
+| Column | Rule |
+|---|---|
+| `rates` | what the old plan is worth more or less at the new rate. `opening` is at the rate of the last day of the month before, everything else at that of the last day of this month |
+| `new` | `closing` of who wasn't there before |
+| `expansion`, `contraction` | the new plan less the old one, above or below zero |
+| `churn` | `opening` of who left, below zero |
+
+`opening` and the five of them make `closing`. Who joins and leaves within a month isn't there.
+A change of plan counts when it was **made**, also when it is dated back, so a month that is over doesn't change.
+
+**`rep_membership_bridge`**: one row per month with their sums, and how many members were there, came, left and are there.
+
 ## Goods
 
 **What a piece costs.** What the order to the supplier says, in euros at the rate of the day on which the box came, rounded to four decimals. A higher

@@ -29,6 +29,7 @@ till_lines = { path = "../.work/prepared/tills", format = "csv", has_header = fa
 carrier_lines = { path = "../.work/prepared/tracking", format = "csv", has_header = false, delimiter = "~" }
 carrier_charges = { path = "../.work/prepared/bills", format = "csv" }
 budget = { path = "../.work/incoming/budget.xlsx", sheet = "Budget 2026" }
+ad_costs = { path = "../.work/incoming/ad_costs.csv", format = "csv" }
 exchange_rates = { path = "${RATES_URL}", format = "csv" }
 shops = { type = "sqlite", connection = "../.work/incoming/shops.db", table = "shops" }
 
@@ -224,6 +225,10 @@ quantity = [{ range = { min = 0 } }]
 [tests.fct_earned_revenue]
 document = ["not_null"]
 first_day = ["not_null"]
+euros = ["not_null"]
+
+[tests.stg_ad_costs]
+source = ["not_null"]
 euros = ["not_null"]
 
 [tests.rep_supplier_invoices]

@@ -46,6 +46,7 @@ READS_FILES = {
     "stg_shipment_events",
     "stg_freight_charges",
     "stg_budget",
+    "stg_ad_costs",
     "stg_clicks",
     "stg_ticket_messages",
     "dim_date",
@@ -158,13 +159,14 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
         server.execute("CREATE DATABASE reports")
     bucket.create()
     dimensions, starts = Dimensions(), []
-    files, payments = Files(WORK / "incoming", bucket.put, SEED), Payments(SEED)
+    states, payments = company.days(SEED, LAST_DAY), Payments(SEED)
+    files = Files(WORK / "incoming", bucket.put, SEED, list(states[-1].orders.values()))
     good = True
     # Nothing is prepared: the loader's temporary table has other columns each time.
     with psycopg.connect(f"{SERVER}/store", autocommit=True, prepare_threshold=None) as connection:
         store.create(connection)
         before = None
-        for day, now in enumerate(company.days(SEED, LAST_DAY)):
+        for day, now in enumerate(states):
             paid = payments.work(company.dates(day), before, now)
             billing.billing.work(company.dates(day), now)
             changed = store.load(connection, before, now, paid)

@@ -4,15 +4,16 @@ import gzip
 import json
 import random
 from collections import defaultdict
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import astuple, dataclass
 from datetime import date, datetime, time, timedelta, timezone
 
-from world.company import BERLIN, CUSTOMERS, OPENED, moment
+from world.company import BERLIN, CUSTOMERS, OPENED, Order, moment
 
 VISITS = 60  # a day
 MOST_DAYS_LATE = 3
 LATE, TWICE = 0.04, 0.03
+MOST_DAYS_BEFORE = 45  # of an order, on which its customer looked around
 # From this day on, the tracker sends the campaign and the device as fields. Before, a campaign was only in the address.
 NEW_TRACKER = date(2026, 3, 1)
 CAMPAIGNS = [("newsletter", "summer_sale"), ("search", "tents"), ("social", "summer_sale"), ("partner", "alps-2026")]
@@ -63,28 +64,60 @@ def visits(seed: int, day: date) -> list[Delivery]:
         customer = rng.randint(1, CUSTOMERS) if rng.random() < 0.3 else None
         source, name = rng.choice(CAMPAIGNS) if rng.random() < 0.4 else (None, None)
         device = rng.choice(["phone", "tablet", "desktop"])
-        for page in range(rng.randint(1, 6)):
-            path = rng.choice([*PAGES, f"/p/HO-{rng.randrange(400):04}"])
-            days_late = rng.randint(1, MOST_DAYS_LATE) if rng.random() < LATE else 0
-            received = later(rng, at, days_late) if days_late else at + timedelta(milliseconds=rng.randrange(50, 3000))
-            click = Click(
-                f"{day:%Y%m%d}-{visit}-{page}",
-                visitor,
-                customer,
-                at,
-                received,
-                path,
-                # Only the first page of a visit has the tags of the campaign.
-                source if page == 0 else None,
-                name if page == 0 else None,
-                device if day >= NEW_TRACKER else None,
-                at.date(),
-            )
-            deliveries.append(Delivery(received, click, True))
-            if days_late < MOST_DAYS_LATE and rng.random() < TWICE:
-                again = later(rng, at, rng.randint(days_late + 1, MOST_DAYS_LATE))
-                deliveries.append(Delivery(again, click, False))
-            at += timedelta(seconds=rng.randrange(5, 900), milliseconds=rng.randrange(1000))
+        deliveries += pages(rng, f"{day:%Y%m%d}-{visit}", visitor, customer, at, (source, name), device)
+    return deliveries
+
+
+def pages(
+    rng: random.Random,
+    visit: str,
+    visitor: str,
+    customer: int | None,
+    at: datetime,
+    campaign: tuple[str | None, str | None],
+    device: str,
+) -> list[Delivery]:
+    deliveries, day = [], local_day(at)
+    for page in range(rng.randint(1, 6)):
+        path = rng.choice([*PAGES, f"/p/HO-{rng.randrange(400):04}"])
+        days_late = rng.randint(1, MOST_DAYS_LATE) if rng.random() < LATE else 0
+        received = later(rng, at, days_late) if days_late else at + timedelta(milliseconds=rng.randrange(50, 3000))
+        click = Click(
+            f"{visit}-{page}",
+            visitor,
+            customer,
+            at,
+            received,
+            path,
+            # Only the first page of a visit has the tags of the campaign.
+            *(campaign if page == 0 else (None, None)),
+            device if day >= NEW_TRACKER else None,
+            at.date(),
+        )
+        deliveries.append(Delivery(received, click, True))
+        if days_late < MOST_DAYS_LATE and rng.random() < TWICE:
+            again = later(rng, at, rng.randint(days_late + 1, MOST_DAYS_LATE))
+            deliveries.append(Delivery(again, click, False))
+        at += timedelta(seconds=rng.randrange(5, 900), milliseconds=rng.randrange(1000))
+    return deliveries
+
+
+def shopping(seed: int, order: Order) -> list[Delivery]:
+    """The visits that led to an order: one just before it, signed in, and some in the weeks before, often not signed in or on
+    another device. Of every second order the tracker saw nothing."""
+    rng = random.Random(f"{seed} shopping {order.id}")
+    if order.customer_id is None or rng.random() < 0.5:
+        return []
+    ordered_at = order.ordered_at.astimezone(timezone.utc).replace(tzinfo=None)
+    minutes_before = [rng.randint(3, 20)]
+    minutes_before += [rng.randint(24 * 60, MOST_DAYS_BEFORE * 24 * 60) for _ in range(rng.randint(0, 4))]
+    deliveries = []
+    for visit, minutes in enumerate(minutes_before):
+        device = rng.choice(["phone", "desktop"])
+        customer = order.customer_id if visit == 0 or rng.random() < 0.4 else None
+        campaign = rng.choice(CAMPAIGNS) if rng.random() < 0.5 else (None, None)
+        at = ordered_at - timedelta(minutes=minutes)
+        deliveries += pages(rng, f"o{order.id}-{visit}", f"c{order.customer_id}-{device}", customer, at, campaign, device)
     return deliveries
 
 
@@ -113,14 +146,23 @@ def as_text(utc: datetime) -> str:
     return f"{utc.isoformat(timespec='milliseconds')}Z"
 
 
-def deliver(put: Callable[[str, bytes], None], seed: int, days: list[date]) -> list[Click]:
-    """Put the files of these days into the bucket. Returns the events that came for the first time."""
+def deliver(
+    put: Callable[[str, bytes], None], seed: int, days: list[date], orders: Iterable[Order] = ()
+) -> list[Click]:
+    """Put the files of these days into the bucket. Returns the events that came for the first time.
+
+    `orders` are all that there will ever be: who orders tomorrow has looked around today.
+    """
     received = defaultdict(list)
     # A visit can go on after midnight, so its last events are received a day later still.
     first = max(days[0] - timedelta(days=MOST_DAYS_LATE + 1), OPENED.date())
     for number in range((days[-1] - first).days + 1):
         for delivery in visits(seed, first + timedelta(days=number)):
             received[local_day(delivery.received_at)].append(delivery)
+    for order in orders:
+        for delivery in shopping(seed, order):
+            if delivery.click.occurred_at.replace(tzinfo=timezone.utc) >= OPENED:
+                received[local_day(delivery.received_at)].append(delivery)
     clicks = []
     for day in days:
         of_day = sorted(received[day], key=lambda delivery: (delivery.received_at, delivery.click.event_id))

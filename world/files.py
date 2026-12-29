@@ -1,12 +1,12 @@
 """Everything that arrives as a file, in S3 or from the bank, day after day, and what the staging models should make of it."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import astuple, dataclass, field
 from datetime import date
 from pathlib import Path
 
-from world import carrier, clicks, office, tills
-from world.company import State
+from world import ads, carrier, clicks, office, tills
+from world.company import Order, State
 
 
 @dataclass
@@ -16,6 +16,7 @@ class Files:
     folder: Path
     put: Callable[[str, bytes], None]  # a file into the bucket
     seed: int
+    orders: Iterable[Order] = ()  # all until the last day, for the visits that lead to them
     right: dict[str, list[tuple]] = field(default_factory=dict)
     rates: bytes = b""
 
@@ -34,10 +35,15 @@ class Files:
             "stg_shipments": from_carrier.shipments,
             "stg_shipment_events": from_carrier.events,
             "stg_freight_charges": from_carrier.charges,
-            "stg_clicks": clicks.deliver(self.put, self.seed, days),
+            "stg_clicks": clicks.deliver(self.put, self.seed, days, self.orders),
             "stg_exchange_rates": office.rates(self.seed, days),
         }
         for model, rows in new.items():
             self.right.setdefault(model, []).extend(astuple(row) for row in rows)
         self.rates = office.rates_as_csv([office.Rate(*row) for row in self.right["stg_exchange_rates"]])
+        # The whole file is new each day, as the platform still corrects the last ones.
+        costs = ads.ad_costs(self.seed, days[-1])
+        ads.write_ad_costs(self.folder / "ad_costs.csv", costs)
+        self.right["stg_ad_costs"] = ads.staged(costs)
+        new["stg_ad_costs"] = costs
         return {model for model, rows in new.items() if rows}

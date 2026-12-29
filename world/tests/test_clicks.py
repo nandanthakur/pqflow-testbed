@@ -1,9 +1,10 @@
 import gzip
 import json
 import unittest
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 
-from world.clicks import MOST_DAYS_LATE, Click, Delivery, as_event, deliver, local_day
+from world.clicks import MOST_DAYS_LATE, Click, Delivery, as_event, deliver, local_day, shopping
+from world.company import Order
 
 JUNE = [date(2026, 6, 1) + timedelta(days=n) for n in range(30)]
 FIRST_OF_JULY = [date(2026, 7, 1)]
@@ -56,6 +57,30 @@ class Clicks(unittest.TestCase):
         sent = as_event(Delivery(noon, new, True))
         self.assertEqual(sent["page"]["url"], "https://www.halden.example/sale")
         self.assertEqual((sent["campaign"], sent["device"]), ({"source": "search", "name": "tents"}, "phone"))
+
+
+class Shopping(unittest.TestCase):
+    AT = datetime(2026, 7, 1, 10, tzinfo=timezone.utc)
+
+    def setUp(self):
+        self.orders = [Order(n, 1_000 + n, "paid", self.AT, self.AT) for n in range(200)]
+
+    def test_who_orders_was_there_just_before_and_signed_in(self):
+        found = [shopping(1, order) for order in self.orders]
+        self.assertTrue(60 < sum(map(bool, found)) < 140)
+        for order, deliveries in zip(self.orders, found):
+            if deliveries:
+                click = deliveries[0].click
+                self.assertEqual(click.customer_id, order.customer_id)
+                self.assertLess(click.occurred_at, self.AT.replace(tzinfo=None))
+        self.assertIn(None, {delivery.click.customer_id for deliveries in found for delivery in deliveries})
+
+    def test_a_guest_leaves_no_trace(self):
+        self.assertEqual([shopping(1, Order(n, None, "paid", self.AT, self.AT)) for n in range(50)], [[]] * 50)
+
+    def test_the_visits_before_an_order_of_tomorrow_are_in_the_files_of_today(self):
+        clicks = deliver({}.__setitem__, 1, JUNE, self.orders)
+        self.assertTrue(any(click.event_id.startswith("o") for click in clicks))
 
 
 def day_of(text: str) -> date:
