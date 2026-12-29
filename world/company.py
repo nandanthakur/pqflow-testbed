@@ -5,7 +5,7 @@ All times are in UTC here. What a system does with them, such as the store's loc
 
 import random
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -72,6 +72,14 @@ def days(seed: int, last: int) -> list[State]:
     for number in range(1, last + 1):
         states.append(next_state(rng, states[-1], number))
     return states
+
+
+def dates(number: int) -> list[date]:
+    """The calendar days that a day of play covers: day 0 has all of the history."""
+    if number > 0:
+        return [(FIRST_DAY + timedelta(days=number - 1)).date()]
+    history = (FIRST_DAY.date() - OPENED.date()).days
+    return [OPENED.date() + timedelta(days=n) for n in range(history)]
 
 
 def moment(rng: random.Random, start: datetime, end: datetime) -> datetime:

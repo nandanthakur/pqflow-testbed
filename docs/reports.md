@@ -1,4 +1,4 @@
-# The rules of the reports
+# The rules of the models
 
 In words first. `world/answers.py` and `project/models/` each follow them on their own, and `./testbed run` compares the two.
 When they differ, this page decides who is wrong. If it doesn't say, the page is what has to change.
@@ -19,3 +19,21 @@ capitals and without spaces around them. If there are several, the one that chan
 changed at the same time the one with the higher number.
 
 Returns, shipping, tax and other currencies follow with step 5.
+
+## What arrives as a file
+
+These staging models have a row for each record of their source, and no other. All times are in UTC, without a zone. The files
+say the time in Berlin.
+
+| Model | A row is | Rules |
+|---|---|---|
+| `stg_till_sales` | a line of a receipt | The lines above the header, the header and the total aren't sales. `1.234,56` is 1234.56. What was brought back has a quantity and an amount below zero. A postcode is text (`01067`), and NULL when the customer didn't say |
+| `stg_shops` | a shop | - |
+| `stg_shipments` | a parcel that the carrier picked up | the records with `S` |
+| `stg_shipment_events` | something that happened to a parcel | the records with `E`. `PUP` is picked up, `DLV` delivered, `RET` brought back |
+| `stg_freight_charges` | an amount on a bill | a parcel can have several |
+| `stg_budget` | an account in a month | an empty cell is no row, not a zero |
+| `stg_exchange_rates` | a currency on a day | units for one euro. No row for a weekend |
+
+Two more things have to agree: the lines of each till file with the total at its end, and the records of the carrier with the
+numbers at the end of its files.

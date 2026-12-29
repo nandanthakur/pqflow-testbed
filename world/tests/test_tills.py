@@ -1,0 +1,39 @@
+import tempfile
+import unittest
+from datetime import date, datetime
+from decimal import Decimal
+from pathlib import Path
+
+from world.tills import Sale, as_file, deliver, german
+
+NOON = datetime(2026, 7, 1, 10)  # in UTC; 12:00 in Berlin
+
+
+class Tills(unittest.TestCase):
+    def test_writes_numbers_as_in_germany(self):
+        self.assertEqual([german(Decimal(n)) for n in ("1234567.5", "0.05", "-12")], ["1.234.567,50", "0,05", "-12,00"])
+
+    def test_a_file_has_lines_before_the_header_and_a_total_at_the_end(self):
+        rows = [
+            Sale("KOE", 7, 1, NOON, "HO-0001", 'Schlafsack "Fjäll"', 1, Decimal("1234.50"), "01067"),
+            Sale("KOE", 8, 1, NOON, "HO-0002", "Kocher", -1, Decimal("-4.50"), None),
+        ]
+        self.assertEqual(
+            as_file("Köln", date(2026, 7, 1), rows).splitlines(),
+            [
+                "Kassenbericht;01.07.2026",
+                "Filiale;Köln;",
+                "Bon;Pos;Zeit;Artikel;Bezeichnung;Menge;Betrag;PLZ",
+                '7;1;12:00;HO-0001;Schlafsack "Fjäll";1;1.234,50;01067',
+                "8;1;12:00;HO-0002;Kocher;-1;-4,50;",
+                "Summe;;;;;0;1.230,00",
+            ],
+        )
+
+    def test_shops_are_closed_on_sundays_and_write_latin_1(self):
+        with tempfile.TemporaryDirectory() as folder:
+            rows = deliver(Path(folder), 1, [date(2026, 7, 4), date(2026, 7, 5)])
+            files = sorted(Path(folder).glob("KOE/*"))
+            self.assertEqual([file.name for file in files], ["2026-07-04.csv"])
+            self.assertIn(b"K\xf6ln", files[0].read_bytes())
+        self.assertEqual({row.sold_at.date() for row in rows}, {date(2026, 7, 4)})
