@@ -173,6 +173,16 @@ def next_state(rng: random.Random, seed: int, before: State, number: int) -> Sta
     for n in range(len(customers) + 1, len(customers) + 11):
         customers[n] = new_customer(rng, seed, n, start, end)
 
+    # Some move, and some only have a new phone. With dice of their own, so that everything else stays as it was.
+    dice = random.Random(f"{seed} moves {number}")
+    changing = dice.sample([n for n, customer in before.customers.items() if customers[n].deleted_at is None], 20)
+    for n in changing[:10]:
+        home = {"country": dice.choice(COUNTRIES), "postcode": f"{dice.randrange(1_000, 99_999):05}"}
+        customers[n] = replace(customers[n], updated_at=moment(dice, start, end), **home)
+    for n in changing[10:]:
+        phone = f"+49 1{dice.randrange(50, 80)} {dice.randrange(10**7):07}"
+        customers[n] = replace(customers[n], updated_at=moment(dice, start, end), phone=phone)
+
     for n in rng.sample(sorted(contacts), 20):
         segment = rng.choice([other for other in SEGMENTS if other != contacts[n].segment])
         contacts[n] = replace(contacts[n], segment=segment, updated_at=moment(rng, start, end))

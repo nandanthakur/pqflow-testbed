@@ -51,7 +51,8 @@ def price(rng: random.Random) -> Decimal:
 
 
 def products(seed: int, day: int) -> dict[str, Product]:
-    """The catalogue at the end of a day of play. Each day some prices change, and a product is taken out of sale."""
+    """The catalogue at the end of a day of play. Each day some prices change, a product is taken out of sale and
+    one gets another category."""
     rng = random.Random(f"{seed} catalogue")
     found, left = {}, list(SKUS)
     while left:
@@ -80,6 +81,9 @@ def products(seed: int, day: int) -> dict[str, Product]:
             found[key] = replace(found[key], variants=(replace(first, price=price(rng)), *others))
         key = rng.choice(sorted(found))
         found[key] = replace(found[key], is_discontinued=True)
+        key = rng.choice(sorted(found))
+        category = rng.choice([category for category, *_ in KINDS if tuple(category) != found[key].category])
+        found[key] = replace(found[key], category=tuple(category))
     return found
 
 

@@ -28,4 +28,4 @@ class Catalogue(unittest.TestCase):
     def test_a_day_changes_a_few_products(self):
         before, now = products(1, 0), products(1, 1)
         changed = [key for key in now if now[key] != before[key]]
-        self.assertTrue(5 <= len(changed) <= 6)
+        self.assertTrue(5 <= len(changed) <= 7)

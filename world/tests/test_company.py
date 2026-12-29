@@ -23,6 +23,12 @@ class Company(unittest.TestCase):
             self.assertGreaterEqual(min(row.updated_at for row in changed), FIRST_DAY)
             self.assertLess(max(row.updated_at for row in changed), end)
 
+    def test_some_customers_move_and_some_only_have_a_new_phone(self):
+        both = [(old, self.second.customers[n]) for n, old in self.first.customers.items()]
+        moved = [new for old, new in both if (old.country, old.postcode) != (new.country, new.postcode)]
+        called = [new for old, new in both if old.phone != new.phone]
+        self.assertEqual((len(moved), len(called)), (10, 10))
+
     def test_nothing_happens_in_the_hour_that_comes_twice(self):
         start = datetime(2025, 10, 26, 0, tzinfo=timezone.utc)
         times = [order.ordered_at for order in self.second.orders.values()]
