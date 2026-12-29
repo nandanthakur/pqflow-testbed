@@ -1,0 +1,344 @@
+[A01]
+title = "Join tables of several databases in one model"
+expect = "native"
+
+[A02]
+title = "Web APIs with pages and OAuth"
+expect = "native"
+
+[A03]
+title = "Only new rows of a web API"
+expect = "native"
+
+[A04]
+title = "One request per parent row, such as the messages of each ticket"
+expect = "gap"
+
+[A05]
+title = "GraphQL with pages"
+expect = "gap"
+
+[A06]
+title = "Lists of objects from MongoDB as rows"
+expect = "gap"
+
+[A07]
+title = "Declare the column types of a CSV file"
+expect = "wrong"
+
+[A08]
+title = "A text that first appears after row 1,000 of a number column"
+expect = "workaround"
+
+[A09]
+title = "Numbers and dates as `1.234,56` and `31.12.2026`"
+expect = "workaround"
+
+[A10]
+title = "Files that aren't UTF-8"
+expect = "gap"
+
+[A11]
+title = "Lines before the header, totals at the end, rows of uneven length"
+expect = "gap"
+
+[A12]
+title = "Fixed-width files with several record types"
+expect = "workaround"
+
+[A13]
+title = "XML"
+expect = "gap"
+
+[A14]
+title = "A JSON file that is one array, or a field with changing types"
+expect = "gap"
+
+[A15]
+title = "Excel"
+expect = "native"
+
+[A16]
+title = "Columns that come and go between files"
+expect = "native"
+
+[A17]
+title = "The file name as a column, to know the shop and the day"
+expect = "gap"
+
+[A18]
+title = "Files from SFTP"
+expect = "gap"
+
+[A19]
+title = "A change log with several, unordered changes per key"
+expect = "open"
+
+[B01]
+title = "Keep the newest of several copies"
+expect = "native"
+
+[B02]
+title = "Normalise phone numbers and email addresses"
+expect = "native"
+
+[B03]
+title = "Compare names without accents (`Müller`, `Muller`)"
+expect = "workaround"
+
+[B04]
+title = "Similar names"
+expect = "workaround"
+
+[B05]
+title = "Groups of matches (A = B, B = C)"
+expect = "native"
+
+[B06]
+title = "The best value of each field, by trust in the system"
+expect = "native"
+
+[B07]
+title = "Small lookup tables kept with the project"
+expect = "workaround"
+
+[B08]
+title = "Local times to UTC, also in the hour that happens twice"
+expect = "native"
+
+[B09]
+title = "The last known rate for a weekend"
+expect = "native"
+
+[B10]
+title = "Bad rows aside, good rows on"
+expect = "gap"
+
+[B11]
+title = "Pseudonyms with a secret key"
+expect = "gap"
+
+[B12]
+title = "Mark and mask personal data"
+expect = "gap"
+
+[B13]
+title = "One rule used by many models"
+expect = "gap"
+
+[B14]
+title = "Keys made from a hash"
+expect = "native"
+
+[B15]
+title = "Whole-number keys that stay the same"
+expect = "gap"
+
+[C01]
+title = "History when the source has a change time"
+expect = "native"
+
+[C02]
+title = "History when it has none, by comparing values"
+expect = "gap"
+
+[C03]
+title = "Some columns with history, others without"
+expect = "workaround"
+
+[C04]
+title = "A placeholder for a customer that comes later"
+expect = "open"
+
+[C05]
+title = "A change that arrives after a newer one"
+expect = "wrong"
+
+[C06]
+title = "Trees of uneven depth"
+expect = "native"
+
+[C07]
+title = "Several categories per product, with weights"
+expect = "native"
+
+[C08]
+title = "Calendar with 4-4-5 months and holidays"
+expect = "native"
+
+[D01]
+title = "Facts with the dimension as it was then"
+expect = "native"
+
+[D02]
+title = "A daily picture of stock, when the source has only today's"
+expect = "wrong"
+
+[D03]
+title = "One row per order that fills up (ordered, sent, delivered)"
+expect = "open"
+
+[D04]
+title = "Late rows within some days"
+expect = "native"
+
+[D05]
+title = "Late rows within weeks"
+expect = "native"
+
+[D06]
+title = "Late rows **and** merging by key"
+expect = "gap"
+
+[D07]
+title = "A closed month that never changes, corrections in the next"
+expect = "open"
+
+[D08]
+title = "Erase a person everywhere, also in history, snapshots and published copies"
+expect = "gap"
+
+[D09]
+title = "Reports that depend on today's date"
+expect = "wrong"
+
+[D10]
+title = "Run again for some past days only"
+expect = "open"
+
+[E01]
+title = "Sessions from clicks"
+expect = "native"
+
+[E02]
+title = "Credit shared over several campaigns"
+expect = "native"
+
+[E03]
+title = "Membership revenue bridge"
+expect = "native"
+
+[E04]
+title = "Revenue earned per day, exact to the cent"
+expect = "native"
+
+[E05]
+title = "Cost first in, first out"
+expect = "workaround"
+
+[E06]
+title = "Moving average cost, where each row needs the one before"
+expect = "open"
+
+[E07]
+title = "Months in columns to rows, and back"
+expect = "workaround"
+
+[E08]
+title = "A purchase path in order (view, cart, pay)"
+expect = "workaround"
+
+[E09]
+title = "The latest three orders of each customer"
+expect = "workaround"
+
+[E10]
+title = "Medians and percentiles, cohorts, segments"
+expect = "native"
+
+[E11]
+title = "The nearest shop"
+expect = "workaround"
+
+[E12]
+title = "Runs of days without stock"
+expect = "native"
+
+[E13]
+title = "Matching with tolerances"
+expect = "native"
+
+[E14]
+title = "A forecast or a score from a model in Python"
+expect = "gap"
+
+[F01]
+title = "Checks of columns, relations and types"
+expect = "native"
+
+[F02]
+title = "Systems have to agree, within a tolerance"
+expect = "native"
+
+[F03]
+title = "Fail only when more than 1% is bad"
+expect = "workaround"
+
+[F04]
+title = "Far fewer rows than on other days"
+expect = "gap"
+
+[F05]
+title = "Bad data never replaces the output"
+expect = "gap"
+
+[F06]
+title = "The run and the load time in each row"
+expect = "gap"
+
+[F07]
+title = "A misspelled part of `pqflow.toml` is an error"
+expect = "wrong"
+
+[G01]
+title = "Only changed and deleted rows to a database and an API"
+expect = "native"
+
+[G02]
+title = "One model to two destinations"
+expect = "workaround"
+
+[G03]
+title = "Several tables that change together"
+expect = "gap"
+
+[G04]
+title = "One file per country, or an Excel file"
+expect = "gap"
+
+[G05]
+title = "Lists and structs to a database"
+expect = "gap"
+
+[G06]
+title = "Go on after a crash"
+expect = "native"
+
+[G07]
+title = "Two schedules at the same time"
+expect = "gap"
+
+[G08]
+title = "Billing is down, and other reports still arrive"
+expect = "open"
+
+[G09]
+title = "Alerts and a history of runs"
+expect = "gap"
+
+[G10]
+title = "Descriptions and owners of tables"
+expect = "gap"
+
+[G11]
+title = "Something before or after a run, such as a grant"
+expect = "gap"
+
+[G12]
+title = "Undo a run in object storage"
+expect = "gap"
+
+[G13]
+title = "Joins larger than memory"
+expect = "gap"
+
