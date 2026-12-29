@@ -144,6 +144,7 @@ nobody knows until it is built.
 | A18 | Files from SFTP | gap | not in the docs |
 | A19 | A change log with several, unordered changes per key | open: changes older than the newest one may be lost | docs |
 | A20 | Files in folders below the folder of a source | **wrong**: they are left out without a word, but read when the columns of the files above differ | tried |
+| A21 | Download only the new files of a folder in object storage | gap: each run downloads all of them, also one that then skips its models | tried |
 
 ### B. Clean and match
 

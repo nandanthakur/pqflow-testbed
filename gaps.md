@@ -2,7 +2,7 @@
 
 Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3e7bcbd6f9fcf03e0d0c`. Don't edit it.
 
-37 of 87 requirements are measured: 6 wrong, 10 gap, 11 workaround, 10 native.
+37 of 88 requirements are measured: 6 wrong, 10 gap, 11 workaround, 10 native.
 
 ## Wrong, without an error
 
@@ -74,6 +74,7 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | A16 | Columns that come and go between files | native |
 | A18 | Files from SFTP | gap |
 | A19 | A change log with several, unordered changes per key | open |
+| A21 | Download only the new files of a folder in object storage | gap |
 | B10 | Bad rows aside, good rows on | gap |
 | B12 | Mark and mask personal data | gap |
 | C01 | History when the source has a change time | native |
