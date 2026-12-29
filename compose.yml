@@ -80,6 +80,20 @@ services:
       interval: 1s
       retries: 60
 
+  # The dashboards read from here.
+  clickhouse:
+    image: clickhouse/clickhouse-server:26.12
+    environment:
+      # No password, as for Postgres. Otherwise the image lets nobody in from outside.
+      CLICKHOUSE_SKIP_USER_SETUP: "1"
+    tmpfs: /var/lib/clickhouse
+    mem_limit: 1g
+    healthcheck:
+      # Over the network: while the image sets itself up, the server only listens on localhost.
+      test: ["CMD", "clickhouse", "client", "--host", "clickhouse", "--query", "SELECT 1"]
+      interval: 1s
+      retries: 60
+
 networks:
   default:
     internal: true

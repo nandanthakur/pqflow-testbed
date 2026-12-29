@@ -237,6 +237,27 @@ and `slowest_tenth_minutes` (the 90th percentile) are of the questions with an a
 
 The tills don't say a currency. The amounts of Zürich count as euros, as they do in `stg_till_sales`.
 
+## What leaves the company
+
+Everything here has the same rows as its model, after each run.
+
+**The dashboards** read ClickHouse: `net_revenue_per_day`, `budget`, `customers` and `tickets`, from `rep_net_revenue_per_day`, `rep_budget`,
+`rep_customers` and `stg_tickets`.
+
+**`export_orders`**: a file for the tax adviser of each country, `exports/orders_AT.csv` in S3 and the same for `CH`, `DE` and `NL`, with semicolons. One
+row per order that was paid and not paid back, by `order_id`. The country is that of the customer when they ordered, and `amount` is what the lines cost. An order
+of a guest has no country and is in no file.
+
+**The CRM** is told the `segment` of each contact, that of their person in `rep_customers`. It keeps it apart from its own `segment`, which people
+set by hand and which `rep_revenue_per_day` goes by.
+
+| Model | A row is | Rules |
+|---|---|---|
+| `segment_sightings` | a contact in a run | the only copy of what the segments were |
+| `crm_segments` | a change of a contact's segment, the first one included | `changed_at` is the time of the run that saw it. It only grows, and the CRM gets only what is new |
+
+The CRM may get a change twice, after a run that failed, and then goes by `changed_at`.
+
 ## Goods
 
 **What a piece costs.** What the order to the supplier says, in euros at the rate of the day on which the box came, rounded to four decimals. A higher

@@ -12,27 +12,42 @@ from world.company import Contact
 PAGE = 500
 # So few that a token runs out while the contacts are read.
 REQUESTS_PER_TOKEN = 3
+MOST_SEGMENTS = 1000  # in one request
 
 
 class Crm:
-    """`contacts` is what it holds; `sent` counts the contacts that it gave out."""
+    """`contacts` is what it holds; `sent` counts the contacts that it gave out.
+
+    `segments` is what it was told about them, and `received` counts how often. It is busy once when `is_busy` is set.
+    Writing needs a token that doesn't run out.
+    """
 
     def __init__(self, port: int = 0) -> None:
         self.contacts: dict[int, Contact] = {}
         self.sent = 0
         self.client_id, self.client_secret = "halden-etl", secrets.token_hex(16)
         self.tokens: dict[str, int] = {}
+        self.write_token = secrets.token_hex(16)
+        self.segments: dict[int, tuple[str, str]] = {}  # with the time of the change
+        self.received, self.is_busy = 0, False
         crm = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self) -> None:
-                form = parse_qs(self.rfile.read(int(self.headers.get("Content-Length", 0))).decode())
+                body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
+                if self.path == "/segments":
+                    self.answer(*crm.take(self.token, json.loads(body)))
+                    return
+                form = parse_qs(body)
                 self.answer(*crm.log_in({name: values[0] for name, values in form.items()}))
 
+            @property
+            def token(self) -> str:
+                return self.headers.get("Authorization", "").removeprefix("Bearer ")
+
             def do_GET(self) -> None:
-                token = self.headers.get("Authorization", "").removeprefix("Bearer ")
                 query = {name: values[0] for name, values in parse_qs(urlsplit(self.path).query).items()}
-                self.answer(*crm.page(token, query))
+                self.answer(*crm.page(self.token, query))
 
             def answer(self, status: int, body: dict) -> None:
                 data = json.dumps(body).encode()
@@ -63,6 +78,22 @@ class Crm:
         token = secrets.token_hex(16)
         self.tokens[token] = REQUESTS_PER_TOKEN
         return 200, {"access_token": token, "token_type": "Bearer", "expires_in": 3600}
+
+    def take(self, token: str, rows: list[dict]) -> tuple[int, dict]:
+        """The newest change of a contact counts, in whatever order they come."""
+        if token != self.write_token:
+            return 401, {"error": "invalid_token"}
+        if len(rows) > MOST_SEGMENTS:
+            return 413, {"error": "too many rows"}
+        if self.is_busy:
+            self.is_busy = False
+            return 429, {"error": "too many requests"}
+        self.received += len(rows)
+        for row in rows:
+            _, known = self.segments.get(row["contact_id"], ("", ""))
+            if row["changed_at"] >= known:
+                self.segments[row["contact_id"]] = row["segment"], row["changed_at"]
+        return 200, {}
 
     def page(self, token: str, query: dict[str, str]) -> tuple[int, dict]:
         if self.tokens.get(token, 0) == 0:
