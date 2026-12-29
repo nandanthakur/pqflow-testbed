@@ -38,3 +38,21 @@ say the time in Berlin.
 
 Two more things have to agree: the lines of each till file with the total at its end, and the records of the carrier with the
 numbers at the end of its files.
+
+## What is in the warehouse, in finance and in the catalogue
+
+These staging models have a row for each row of their table, as it is now, unless a rule says something else. All times are in UTC,
+without a zone.
+
+| Model | A row is | Rules |
+|---|---|---|
+| `stg_stock` | an item that is in stock | an item that is out of stock has no row |
+| `stg_stock_movements` | something that came in (`receive`, `return`) or went out (`ship`) | what went out has a quantity below zero. They add up to the stock |
+| `stg_receipts` | a box from a supplier | it can have fewer than were ordered |
+| `stg_accounts` | an account | `parent` is the account above it, and NULL at the top. The branches differ in depth |
+| `stg_cost_centres` | a cost centre | - |
+| `stg_postings` | one side of a booking | those of a document add up to zero. `booked_on` says to which month it belongs, which can be over when it is posted |
+| `stg_purchase_orders` | an item ordered from a supplier | the cost has four decimals, in the currency of the supplier |
+| `stg_supplier_invoices` | an invoice of a supplier | as it is now: `open`, and `paid` once it is due |
+| `stg_products` | a product | the weight is in grams, whether it was typed as `300 g` or as `2.5`, which means kilograms. The categories are joined with ` > `, the widest first. Without a word about it, a product is on sale |
+| `stg_product_variants` | an item | `ean` is the code on its box, a text with a zero in front, and the only name that the warehouse knows |
