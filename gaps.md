@@ -2,7 +2,7 @@
 
 Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3e7bcbd6f9fcf03e0d0c`. Don't edit it.
 
-38 of 89 requirements are measured: 6 wrong, 11 gap, 11 workaround, 10 native.
+39 of 89 requirements are measured: 7 wrong, 11 gap, 11 workaround, 10 native.
 
 ## Wrong, without an error
 
@@ -10,6 +10,7 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 |---|---|---|---|---|
 | A07 | Declare the column types of a CSV file | [['123', '1.50'], ['4567', '2.25']] instead of [['00123', '1.50'], ['04567', '2.25']] | [yes](gaps/A07.toml) | nandanthakur/pqflow#326 |
 | A20 | Files in folders below the folder of a source | [['1', '10']] instead of [['1', '10'], ['2', '20']] | - | nandanthakur/pqflow#330 |
+| A22 | Files that a source doesn't read, such as `.DS_Store`, change nothing | no error | - | nandanthakur/pqflow#332 |
 | C05 | A change that arrives after a newer one | [['1', 'Berlin', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-03-01 00:00:00'], ['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL']] instead of [['1', 'Berlin', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-02-01 00:00:00'], ['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL'], ['1', 'Munich', '2026-02-01 00:00:00', '2026-02-01 00:00:00', '2026-03-01 00:00:00']] | [yes](gaps/C05.toml) | nandanthakur/pqflow#329 |
 | D02 | A daily picture of stock, when the source has only today's | [['2026-01-02', 'A', '3']] instead of [['2026-01-01', 'A', '5'], ['2026-01-02', 'A', '3']] | [yes](gaps/D02.toml) | nandanthakur/pqflow#325 |
 | D09 | Reports that depend on today's date | [['1', 'false']] instead of [['1', 'true']] | [yes](gaps/D09.toml) | nandanthakur/pqflow#328 |
@@ -75,7 +76,6 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | A18 | Files from SFTP | gap |
 | A19 | A change log with several, unordered changes per key | open |
 | A21 | Download only the new files of a folder in object storage | gap |
-| A22 | Skip a model when only files changed that its source doesn't read, such as `.DS_Store` | gap |
 | B10 | Bad rows aside, good rows on | gap |
 | B12 | Mark and mask personal data | gap |
 | C01 | History when the source has a change time | native |

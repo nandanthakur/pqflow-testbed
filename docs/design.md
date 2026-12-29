@@ -145,7 +145,7 @@ nobody knows until it is built.
 | A19 | A change log with several, unordered changes per key | open: changes older than the newest one may be lost | docs |
 | A20 | Files in folders below the folder of a source | **wrong**: they are left out without a word, but read when the columns of the files above differ | tried |
 | A21 | Download only the new files of a folder in object storage | gap: each run downloads all of them, also one that then skips its models | tried |
-| A22 | Skip a model when only files changed that its source doesn't read, such as `.DS_Store` | gap: any new or changed file in the folder builds it again. The rows are right | tried |
+| A22 | Files that a source doesn't read, such as `.DS_Store`, change nothing | **wrong**: a new one makes `freshness` pass on old data. It also builds the models again, with the right rows | tried |
 
 ### B. Clean and match
 

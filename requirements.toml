@@ -87,8 +87,9 @@ expect = "gap"
 issue = "nandanthakur/pqflow#331"
 
 [A22]
-title = "Skip a model when only files changed that its source doesn't read, such as `.DS_Store`"
-expect = "gap"
+title = "Files that a source doesn't read, such as `.DS_Store`, change nothing"
+expect = "wrong"
+issue = "nandanthakur/pqflow#332"
 
 [B01]
 title = "Keep the newest of several copies"

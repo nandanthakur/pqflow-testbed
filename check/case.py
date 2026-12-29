@@ -1,5 +1,6 @@
 """One case: a tiny pqflow project in a TOML file, run the obvious way and, if there is one, by a detour."""
 
+import os
 import subprocess
 import tempfile
 import time
@@ -40,6 +41,9 @@ def write_files(project: Path, files: dict) -> None:
         path = project / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content(spec, now))
+        if isinstance(spec, dict) and "hours_old" in spec:
+            changed = (now - timedelta(hours=spec["hours_old"])).timestamp()
+            os.utime(path, (changed, changed))
 
 
 def run_pqflow(project: Path, args: list[str]) -> tuple[bool, str]:

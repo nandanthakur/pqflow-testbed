@@ -1,5 +1,7 @@
+import tempfile
 import unittest
 from datetime import datetime, timezone
+from pathlib import Path
 from unittest.mock import patch
 
 from check import case
@@ -18,6 +20,12 @@ class Content(unittest.TestCase):
 
     def test_fills_in_a_time_that_is_soon(self):
         self.assertEqual(case.content("{in 2 seconds}", NOW), b"2026-01-01T00:00:02.000000")
+
+    def test_makes_a_file_old(self):
+        with tempfile.TemporaryDirectory() as folder:
+            case.write_files(Path(folder), {"new": "x", "old": {"text": "x", "hours_old": 48}})
+            new, old = (Path(folder, name).stat().st_mtime for name in ("new", "old"))
+        self.assertAlmostEqual((new - old) / 3600, 48, places=1)
 
 
 class Results(unittest.TestCase):

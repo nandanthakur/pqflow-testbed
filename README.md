@@ -62,7 +62,8 @@ way around it, if there is one. The model is always called `report`.
 | `must_fail` | `true` when an error of the last command is the right result |
 | `[[obvious.day]]` | `files` to write and `commands` to run (`run` if there are none), one day after another. `wait` is in seconds |
 
-A file is a text, or a table with `text`, `line` (repeated `times` times, with `{n}` as its number), `tail` and `encoding`.
+A file is a text, or a table with `text`, `line` (repeated `times` times, with `{n}` as its number), `tail`, `encoding` and
+`hours_old`, which dates it back.
 `{in 2 seconds}` in a file becomes that time, in UTC.
 
 | Result | When |

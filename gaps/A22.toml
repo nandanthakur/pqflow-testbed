@@ -1,0 +1,18 @@
+# The orders are two days old, so `pqflow test` has to fail. A new file that the source doesn't read hides it.
+# For the same reason, `pqflow run` builds the model again. Finder writes such a file by itself: .DS_Store.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = { path = "data/orders", format = "csv", freshness = "24h" }
+'''
+model = "SELECT id FROM orders"
+must_fail = true
+
+[[obvious.day]]
+commands = [["test"]]
+[obvious.day.files]
+"data/orders/monday.csv" = { text = "id\n1\n", hours_old = 48 }
+"data/orders/notes.txt" = "Not an order"
