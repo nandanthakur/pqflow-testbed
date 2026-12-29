@@ -24,6 +24,7 @@ from world.dimensions import ALWAYS, Dimensions
 from world.databases import Databases, connected, urls
 from world.files import Files
 from world.office import Rate
+from world.payments import Payments
 from world.s3 import REGION, Bucket
 from world.support import SupportApi
 
@@ -157,17 +158,18 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
         server.execute("CREATE DATABASE reports")
     bucket.create()
     dimensions, starts = Dimensions(), []
-    files = Files(WORK / "incoming", bucket.put, SEED)
+    files, payments = Files(WORK / "incoming", bucket.put, SEED), Payments(SEED)
     good = True
     # Nothing is prepared: the loader's temporary table has other columns each time.
     with psycopg.connect(f"{SERVER}/store", autocommit=True, prepare_threshold=None) as connection:
         store.create(connection)
         before = None
         for day, now in enumerate(company.days(SEED, LAST_DAY)):
-            changed = store.load(connection, before, now)
-            changed |= databases.work(day, company.dates(day), before, now)
-            crm.contacts, crm.sent = now.contacts, 0
+            paid = payments.work(company.dates(day), before, now)
             billing.billing.work(company.dates(day), now)
+            changed = store.load(connection, before, now, paid)
+            changed |= databases.work(day, company.dates(day), before, now, paid, billing.billing)
+            crm.contacts, crm.sent = now.contacts, 0
             desk.tickets, desk.requests = support.tickets(SEED, day), 0
             # The carrier has what was paid by the evening before.
             new = files.arrive(company.dates(day), before or now)

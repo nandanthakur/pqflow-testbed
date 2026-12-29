@@ -12,9 +12,11 @@ import pymysql
 from pymongo.database import Database
 
 from world import catalogue, finance, warehouse
+from world.billing import Billing
 from world.catalogue import Product
 from world.company import State
 from world.finance import Finance
+from world.payments import Payment
 from world.warehouse import Warehouse
 
 
@@ -33,14 +35,16 @@ class Databases:
         warehouse.create(self.mysql)
         finance.create(self.mssql)
 
-    def work(self, day: int, days: list[date], before: State | None, now: State) -> dict[str, int]:
-        """Bring all three to the end of a day of play. Returns how much changed."""
+    def work(
+        self, day: int, days: list[date], before: State | None, now: State, payments: list[Payment], billing: Billing
+    ) -> dict[str, int]:
+        """Bring all three to the end of a day of play. Finance has the new payments, and billing. Returns how much changed."""
         products = catalogue.products(self.seed, day)
         changed = {"products": catalogue.load(self.mongo, self.products, products)}
         self.products = products
         # As the carrier, the warehouse has what was paid by the evening before.
         self.warehouse.work(days, before or now)
-        self.finance.work(days, before, now, self.warehouse)
+        self.finance.work(days, payments, billing, self.warehouse)
         return changed | warehouse.load(self.mysql, self.warehouse) | finance.load(self.mssql, self.finance)
 
     def right(self) -> dict[str, list[tuple]]:

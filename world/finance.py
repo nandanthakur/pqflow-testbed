@@ -8,9 +8,11 @@ from decimal import ROUND_HALF_UP, Decimal
 
 import pymssql
 
-from world.answers import CENT, euros
-from world.company import BERLIN, State
-from world.office import SHOPS
+from world.answers import CENT
+from world.billing import Billing
+from world.company import BERLIN
+from world.office import SHOPS, rates
+from world.payments import Payment
 from world.warehouse import Purchase, Warehouse
 
 TABLES = """
@@ -37,6 +39,7 @@ ACCOUNTS = [
     ("1800", "Bank", "1"),
     ("4", "Erlöse", None),
     ("4000", "Web store", "4"),
+    ("4200", "Mitgliedschaften", "4"),
     ("6", "Aufwand", None),
     ("60", "Waren und Fracht", "6"),
     ("6000", "Fracht", "60"),
@@ -48,6 +51,8 @@ ACCOUNTS = [
 COST_CENTRES = [("WEB", "Web store"), *((shop.id, f"Laden {shop.name}") for shop in SHOPS)]
 SUPPLIERS = [("Zeltwerk Müller", "EUR"), ("Alpin Größ AG", "CHF"), ("Summit Gear Inc.", "USD"), ("Nähhaus Süd", "EUR")]
 DAYS_TO_PAY = 30
+CUT = 20  # finance takes what billing has at this hour, so what comes later is booked a day later
+DOCUMENTS = {"sales": "SALES", "cancelled": "CANCEL", "returned": "RETURN"}
 
 
 @dataclass(frozen=True)
@@ -92,9 +97,10 @@ class Finance:
     orders: dict[str, PurchaseOrder] = field(default_factory=dict)
     invoices: dict[str, Invoice] = field(default_factory=dict)
     received: int = 0
+    mistakes: dict[date, str] = field(default_factory=dict)  # in the sales of a day
 
-    def work(self, days: list[date], before: State | None, now: State, warehouse: Warehouse) -> None:
-        """Book what was sold, cancelled, bought and paid on these days. Goods are invoiced on the day they come."""
+    def work(self, days: list[date], payments: list[Payment], billing: Billing, warehouse: Warehouse) -> None:
+        """Book what was paid, paid back, bought and invoiced on these days. Goods are invoiced on the day they come."""
         for purchase in warehouse.purchases[len(self.orders) :]:
             self.orders[purchase.number] = self.priced(purchase)
         receipts = defaultdict(list)
@@ -104,7 +110,10 @@ class Finance:
         due = defaultdict(list)
         for invoice in self.invoices.values():
             due[invoice.due_on].append(invoice.number)
-        sold, cancelled = self.sales(before, now)
+        of_store = defaultdict(Decimal)
+        for payment in payments:
+            of_store[payment.kind, payment.paid_at.astimezone(BERLIN).date()] += payment.amount
+        of_billing = self.memberships(billing)
         for day in days:
             if day.day == 1:
                 self.month(day)
@@ -115,22 +124,38 @@ class Finance:
             for receipt in receipts[day]:
                 invoice = self.invoice(receipt.purchase_order, day)
                 due[invoice.due_on].append(invoice.number)
-            self.book(f"SALES-{day}", at(day, 23), day, "1200", "4000", sold[day], "EUR", "WEB")
-            self.book(f"CANCEL-{day}", at(day, 23), day, "4000", "1200", cancelled[day], "EUR", "WEB")
+            for document in ("MEMBER", "MREFUND"):
+                self.book(f"{document}-{day}", at(day, 22), day, "1200", "4200", of_billing[document, day], "EUR", "WEB")
+            for kind, document in DOCUMENTS.items():
+                for amount in self.typed(day, of_store[kind, day]) if kind == "sales" else [of_store[kind, day]]:
+                    self.book(f"{document}-{day}", at(day, 23), day, "1200", "4000", amount, "EUR", "WEB")
 
-    def sales(self, before: State | None, now: State) -> tuple[dict[date, Decimal], dict[date, Decimal]]:
-        """The euros of the orders that were paid, by the day they were placed, and of those cancelled after that."""
-        amounts = defaultdict(Decimal)
-        for line in now.lines.values():
-            amounts[line.order_id] += euros(line)
-        old = before.orders if before else {}
-        sold, cancelled = defaultdict(Decimal), defaultdict(Decimal)
-        for order in now.orders.values():
-            if order.status == "paid" and order.id not in old:
-                sold[order.ordered_at.astimezone(BERLIN).date()] += amounts[order.id]
-            if order.status == "cancelled" and order.id in old and old[order.id].status == "paid":
-                cancelled[order.updated_at.astimezone(BERLIN).date()] += amounts[order.id]
-        return sold, cancelled
+    def typed(self, day: date, amount: Decimal) -> list[Decimal]:
+        """Somebody types in the sales of the day. Now and then they do it twice, or swap two digits."""
+        rng = random.Random(f"{self.seed} mistake {day}")
+        luck, digits = rng.random(), list(str(amount))
+        places = [n for n in range(len(digits) - 1) if "." not in digits[n : n + 2] and digits[n] != digits[n + 1]]
+        if luck < 0.01:
+            self.mistakes[day] = "booked twice"
+            return [amount, amount]
+        if luck < 0.02 and places:
+            self.mistakes[day] = "digits swapped"
+            n = rng.choice(places)
+            digits[n], digits[n + 1] = digits[n + 1], digits[n]
+        return [Decimal("".join(digits))]
+
+    def memberships(self, billing: Billing) -> dict[tuple[str, date], Decimal]:
+        """The euros of each day that finance books. The francs of a day are added first, and then changed at its rate."""
+        totals = defaultdict(Decimal)
+        for invoice in billing.invoices.values():
+            totals["MEMBER", booking_day(invoice.created_at), invoice.currency] += Decimal(invoice.cents) / 100
+        for refund in billing.refunds.values():
+            currency = billing.invoices[refund.invoice_id].currency
+            totals["MREFUND", booking_day(refund.created_at), currency] -= Decimal(refund.cents) / 100
+        found = defaultdict(Decimal)
+        for (document, day, currency), amount in totals.items():
+            found[document, day] += amount if currency == "EUR" else amount / rate(self.seed, day, currency)
+        return defaultdict(Decimal, {key: amount.quantize(CENT, ROUND_HALF_UP) for key, amount in found.items()})
 
     def month(self, day: date) -> None:
         """The rent of the month that begins, and freight for the one that is over: it is booked into the closed month."""
@@ -228,6 +253,18 @@ def load(connection: pymssql.Connection, finance: Finance) -> dict[str, int]:
     connection.commit()
     new = len(invoices) - len(there)
     return {"postings": len(postings), "purchase orders": len(orders), "invoices": new, "invoices paid": len(paid)}
+
+
+def booking_day(created_at: datetime) -> date:
+    """The day on which finance books what billing has made at this time."""
+    local = created_at.replace(tzinfo=timezone.utc).astimezone(BERLIN)
+    return local.date() + timedelta(days=local.hour >= CUT)
+
+
+def rate(seed: int, day: date, currency: str) -> Decimal:
+    """At a weekend that of the Friday before."""
+    day -= timedelta(days=max(day.weekday() - 4, 0))
+    return next(rate.per_euro for rate in rates(seed, [day]) if rate.currency == currency)
 
 
 def with_offset(utc: datetime) -> str:

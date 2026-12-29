@@ -3,8 +3,10 @@ from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
+from world.billing import Billing, Invoice, Refund
 from world.company import Line, Order, State
-from world.finance import DAYS_TO_PAY, Finance
+from world.finance import DAYS_TO_PAY, Finance, booking_day, rate
+from world.payments import Payment
 from world.warehouse import Warehouse
 
 JUNE = [date(2026, 6, 1) + timedelta(days=n) for n in range(30)]
@@ -19,13 +21,14 @@ def state(status: str, changed: datetime) -> State:
 class TheLedger(unittest.TestCase):
     def setUp(self):
         june = state("paid", datetime(2026, 6, 10, 12, tzinfo=timezone.utc))
-        july = state("cancelled", datetime(2026, 7, 1, 9, tzinfo=timezone.utc))
         warehouse, self.finance = Warehouse(1), Finance(1)
         warehouse.work(JUNE, june)
-        self.finance.work(JUNE, None, june, warehouse)
+        sale = Payment(1, 1, "sales", Decimal("18.98"), datetime(2026, 6, 10, 12, tzinfo=timezone.utc))
+        self.finance.work(JUNE, [sale], Billing(1), warehouse)
         self.booked_in_june = len(self.finance.postings)
         warehouse.work([FIRST_OF_JULY], june)
-        self.finance.work([FIRST_OF_JULY], june, july, warehouse)
+        refund = Payment(2, 1, "cancelled", Decimal("-18.98"), datetime(2026, 7, 1, 9, tzinfo=timezone.utc))
+        self.finance.work([FIRST_OF_JULY], [refund], Billing(1), warehouse)
 
     def amounts(self, document: str) -> dict[str, Decimal]:
         return {posting.account: posting.amount for posting in self.finance.postings if posting.document == document}
@@ -50,3 +53,43 @@ class TheLedger(unittest.TestCase):
         self.assertEqual(due, FIRST_OF_JULY)
         for invoice in self.finance.invoices.values():
             self.assertEqual(invoice.status, "paid" if invoice.due_on <= due else "open")
+
+
+class Memberships(unittest.TestCase):
+    def test_what_comes_after_20_00_in_berlin_is_booked_on_the_next_day(self):
+        self.assertEqual(booking_day(datetime(2026, 6, 10, 17, 59)), date(2026, 6, 10))
+        self.assertEqual(booking_day(datetime(2026, 6, 10, 18, 0)), date(2026, 6, 11))
+
+    def test_adds_the_francs_of_a_day_before_it_changes_them(self):
+        billing, noon, day = Billing(1), datetime(2026, 6, 10, 10), date(2026, 6, 10)
+        for key, currency in (("a", "CHF"), ("b", "CHF"), ("c", "EUR")):
+            billing.invoices[key] = Invoice(key, "mem", 490, currency, day, day, noon)
+        billing.refunds["d"] = Refund("d", "c", 90, "downgrade", noon)
+        found = Finance(1).memberships(billing)
+        self.assertEqual(found["MEMBER", day], round(Decimal("9.80") / rate(1, day, "CHF"), 2) + Decimal("4.90"))
+        self.assertEqual(found["MREFUND", day], Decimal("-0.90"))
+
+    def test_a_weekend_has_the_rate_of_friday(self):
+        friday, sunday, monday = (rate(1, date(2026, 6, day), "CHF") for day in (12, 14, 15))
+        self.assertEqual(sunday, friday)
+        self.assertNotEqual(monday, friday)
+
+
+class Mistakes(unittest.TestCase):
+    def test_some_days_are_typed_twice_or_with_two_digits_swapped(self):
+        finance, amount = Finance(1), Decimal("1234.56")
+        days = [date(2025, 1, 1) + timedelta(days=n) for n in range(546)]
+        typed = {day: finance.typed(day, amount) for day in days}
+        kinds = Counter(finance.mistakes.values())
+        self.assertEqual(set(kinds), {"booked twice", "digits swapped"})
+        self.assertLess(kinds.total(), 30)
+        for day, amounts in typed.items():
+            difference = sum(amounts) - amount
+            match finance.mistakes.get(day):
+                case None:
+                    self.assertEqual(difference, 0)
+                case "booked twice":
+                    self.assertEqual(difference, amount)
+                case _:
+                    self.assertNotEqual(difference, 0)
+                    self.assertEqual(difference * 100 % 9, 0)

@@ -6,6 +6,7 @@ from datetime import datetime
 import psycopg
 
 from world.company import BERLIN, State
+from world.payments import Payment
 
 TABLES = """
 CREATE TABLE customers (
@@ -22,20 +23,25 @@ CREATE TABLE order_lines (
   unit_price numeric(10, 2) NOT NULL, discount_percent integer NOT NULL,
   PRIMARY KEY (order_id, line)
 );
+CREATE TABLE payments (
+  id bigint PRIMARY KEY, order_id bigint NOT NULL, kind text NOT NULL, amount numeric(12, 2) NOT NULL,
+  paid_at timestamp NOT NULL
+);
 """
-KEYS = {"customers": 1, "orders": 1, "order_lines": 2}  # how many of the first columns are the key
+KEYS = {"customers": 1, "orders": 1, "order_lines": 2, "payments": 1}  # how many of the first columns are the key
 
 
 def create(connection: psycopg.Connection) -> None:
     connection.execute(TABLES)
 
 
-def load(connection: psycopg.Connection, before: State | None, now: State) -> dict[str, int]:
-    """Bring the store from one state to the next. Returns how many rows of each table changed."""
+def load(connection: psycopg.Connection, before: State | None, now: State, payments: list[Payment]) -> dict[str, int]:
+    """Bring the store from one state to the next, with the new payments. Returns how many rows of each table changed."""
     changed = {
         "customers": changes(before and before.customers, now.customers),
         "orders": changes(before and before.orders, now.orders),
         "order_lines": changes(before and before.lines, now.lines),
+        "payments": payments,
     }
     with connection.transaction(), connection.cursor() as cursor:
         for table, rows in changed.items():
