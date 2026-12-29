@@ -1,0 +1,40 @@
+# Orders change by key, and some changes arrive days late: on the second day order 1 gets its state of 2 January,
+# while order 2 has one of 3 January already.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=changed
+-- pqflow: unique_key=id
+-- pqflow: partition_by=day
+-- pqflow: lookback="3 days"
+SELECT id, state, changed, CAST(ordered AS DATE) AS day FROM orders
+'''
+error = "sets both lookback and unique_key"
+right = [
+  ["1", "paid", "2026-01-02 00:00:00", "2026-01-01"],
+  ["2", "new", "2026-01-03 00:00:00", "2026-01-03"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/orders.csv" = '''
+id,state,ordered,changed
+1,new,2026-01-01,2026-01-01T00:00:00
+2,new,2026-01-03,2026-01-03T00:00:00
+'''
+
+[[obvious.day]]
+[obvious.day.files]
+"data/orders.csv" = '''
+id,state,ordered,changed
+1,new,2026-01-01,2026-01-01T00:00:00
+2,new,2026-01-03,2026-01-03T00:00:00
+1,paid,2026-01-01,2026-01-02T00:00:00
+'''

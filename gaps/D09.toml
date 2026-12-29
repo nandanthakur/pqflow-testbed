@@ -1,0 +1,26 @@
+# An invoice becomes overdue while nothing in the sources changes. The second run comes after that time.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+invoices = "data/invoices.csv"
+'''
+model = "SELECT id, CAST(due AS TIMESTAMP) < now() AS overdue FROM invoices"
+right = [
+  ["1", "true"],
+]
+wrong = [
+  ["1", "false"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/invoices.csv" = '''
+id,due
+1,{in 2 seconds}
+'''
+
+[[obvious.day]]
+wait = 3

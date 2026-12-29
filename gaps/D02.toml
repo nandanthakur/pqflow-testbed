@@ -1,0 +1,40 @@
+# The warehouse only knows today's stock. Each run should add a day.
+# A changed variable rebuilds an incremental model whole, so the days before are lost.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+stock = "data/stock.csv"
+
+[vars]
+today = "2026-01-01"
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=day
+SELECT CAST($today AS DATE) AS day, sku, pieces FROM stock
+'''
+right = [
+  ["2026-01-01", "A", "5"],
+  ["2026-01-02", "A", "3"],
+]
+wrong = [
+  ["2026-01-02", "A", "3"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/stock.csv" = '''
+sku,pieces
+A,5
+'''
+
+[[obvious.day]]
+commands = [["run", "--vars", "today=2026-01-02"]]
+[obvious.day.files]
+"data/stock.csv" = '''
+sku,pieces
+A,3
+'''

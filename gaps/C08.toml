@@ -1,0 +1,22 @@
+# A 4-4-5 calendar: the first quarter's months have 4, 4 and 5 weeks.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+'''
+model = '''
+WITH weeks AS (
+  SELECT unnest(generate_series(DATE '2026-01-05', DATE '2026-03-30', INTERVAL '7 days')) AS starts
+), numbered AS (SELECT CAST(starts AS DATE) AS starts, ROW_NUMBER() OVER (ORDER BY starts) AS week FROM weeks)
+SELECT CASE WHEN week <= 4 THEN 1 WHEN week <= 8 THEN 2 ELSE 3 END AS month, MIN(starts) AS starts, COUNT(*) AS weeks
+FROM numbered GROUP BY 1
+'''
+right = [
+  ["1", "2026-01-05", "4"],
+  ["2", "2026-02-02", "4"],
+  ["3", "2026-03-02", "5"],
+]
+
+[[obvious.day]]

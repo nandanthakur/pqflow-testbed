@@ -1,0 +1,33 @@
+# An account tree of uneven depth, with the path of each account.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+accounts = "data/accounts.csv"
+'''
+model = '''
+WITH RECURSIVE tree AS (
+  SELECT id, name AS path FROM accounts WHERE parent IS NULL
+  UNION ALL
+  SELECT a.id, t.path || ' > ' || a.name FROM accounts a JOIN tree t ON a.parent = t.id
+)
+SELECT id, path FROM tree
+'''
+right = [
+  ["1", "costs"],
+  ["2", "costs > staff"],
+  ["3", "costs > staff > wages"],
+  ["4", "costs > rent"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/accounts.csv" = '''
+id,parent,name
+1,,costs
+2,1,staff
+3,2,wages
+4,1,rent
+'''

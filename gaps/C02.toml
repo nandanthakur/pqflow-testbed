@@ -1,0 +1,31 @@
+# The catalogue doesn't say when a product changed, so only its values can. The right rows aren't here, as they would
+# have the time of the run: when this case stops failing, write them down.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+products = "data/products.csv"
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: unique_key=id
+-- pqflow: keep_history=true
+SELECT id, category FROM products
+'''
+error = "is incremental but sets no updated_at column"
+
+[[obvious.day]]
+[obvious.day.files]
+"data/products.csv" = '''
+id,category
+1,tents
+'''
+
+[[obvious.day]]
+[obvious.day.files]
+"data/products.csv" = '''
+id,category
+1,camping
+'''
