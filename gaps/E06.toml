@@ -1,0 +1,36 @@
+# Every row needs the stock and the value that the one before left, which no window function can do.
+# 10 at 1.00 and 10 at 2.00 are 20 at 1.50. After 10 are sold, 10 more at 3.00 make it 2.25.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+moves = "data/moves.csv"
+'''
+model = '''
+WITH RECURSIVE steps AS (
+  SELECT id, CAST(pieces AS DOUBLE) AS stock, CAST(pieces * price AS DOUBLE) AS value FROM moves WHERE id = 1
+  UNION ALL
+  SELECT m.id, s.stock + m.pieces, s.value + m.pieces * CASE WHEN m.pieces > 0 THEN m.price ELSE s.value / s.stock END
+  FROM steps s
+  JOIN moves m ON m.id = s.id + 1
+)
+SELECT id, CAST(value / stock AS DECIMAL(6, 2)) AS average FROM steps
+'''
+right = [
+  ["1", "1.00"],
+  ["2", "1.50"],
+  ["3", "1.50"],
+  ["4", "2.25"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/moves.csv" = '''
+id,pieces,price
+1,10,1.0
+2,10,2.0
+3,-10,
+4,10,3.0
+'''

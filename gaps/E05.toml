@@ -1,0 +1,36 @@
+# 5 pieces at 1.00 came first, then 5 at 2.00. Of the 7 that the second order took, 2 are old and 5 are new.
+# Number the pieces as they came and as they went: where the two ranges overlap, the one was sold from the other.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+boxes = "data/boxes.csv"
+sales = "data/sales.csv"
+'''
+model = '''
+WITH came AS (SELECT price, pieces, sum(pieces) OVER (ORDER BY id) AS until FROM boxes),
+went AS (SELECT id, pieces, sum(pieces) OVER (ORDER BY id) AS until FROM sales)
+SELECT w.id, CAST(sum((least(w.until, c.until) - greatest(w.until - w.pieces, c.until - c.pieces)) * c.price) AS INT) AS cost
+FROM went w
+JOIN came c ON c.until > w.until - w.pieces AND c.until - c.pieces < w.until
+GROUP BY w.id
+'''
+right = [
+  ["1", "3"],
+  ["2", "12"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/boxes.csv" = '''
+id,pieces,price
+1,5,1
+2,5,2
+'''
+"data/sales.csv" = '''
+id,pieces
+1,3
+2,7
+'''

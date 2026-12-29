@@ -244,11 +244,11 @@ expect = "native"
 
 [E05]
 title = "Cost first in, first out"
-expect = "workaround"
+expect = "native"
 
 [E06]
 title = "Moving average cost, where each row needs the one before"
-expect = "open"
+expect = "native"
 
 [E07]
 title = "Months in columns to rows, and back"
@@ -281,6 +281,14 @@ expect = "native"
 [E14]
 title = "A forecast or a score from a model in Python"
 expect = "gap"
+
+[E15]
+title = "An amount split over rows, with no cent lost"
+expect = "native"
+
+[E16]
+title = "Tax on an amount, exact to the cent"
+expect = "wrong"
 
 [F01]
 title = "Checks of columns, relations and types"

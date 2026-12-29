@@ -1,0 +1,42 @@
+# An invoice is paid when it is at most 2% above the order and no more than one piece is missing. The third order has no box yet.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+boxes = "data/boxes.csv"
+invoices = "data/invoices.csv"
+'''
+model = '''
+SELECT i.id, i.total <= 1.02 * o.pieces * o.price AND o.pieces - coalesce(b.pieces, 0) <= 1 AS is_paid
+FROM invoices i
+JOIN orders o ON o.id = i.id
+LEFT JOIN boxes b ON b.id = i.id
+'''
+right = [
+  ["1", "true"],
+  ["2", "false"],
+  ["3", "false"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/orders.csv" = '''
+id,pieces,price
+1,10,10
+2,10,10
+3,10,10
+'''
+"data/boxes.csv" = '''
+id,pieces
+1,9
+2,10
+'''
+"data/invoices.csv" = '''
+id,total
+1,102
+2,103
+3,100
+'''

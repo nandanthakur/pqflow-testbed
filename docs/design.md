@@ -203,16 +203,18 @@ nobody knows until it is built.
 | E02 | Credit shared over several campaigns | native | open |
 | E03 | Membership revenue bridge | native | open |
 | E04 | Revenue earned per day, exact to the cent | native | open |
-| E05 | Cost first in, first out | workaround: overlap of running totals | open |
-| E06 | Moving average cost, where each row needs the one before | open: only `WITH RECURSIVE` | - |
+| E05 | Cost first in, first out | native: number the pieces as they came and as they went | tried |
+| E06 | Moving average cost, where each row needs the one before | native: `WITH RECURSIVE`; 50,000 movements of 400 items take about a second | tried |
 | E07 | Months in columns to rows, and back | workaround: `UNION ALL` and `FILTER`; `PIVOT` and `UNPIVOT` aren't there | tried |
 | E08 | A purchase path in order (view, cart, pay) | workaround: windows; `MATCH_RECOGNIZE` isn't there | tried |
 | E09 | The latest three orders of each customer | workaround: `ROW_NUMBER`; a joined subquery with `LIMIT` fails | tried |
 | E10 | Medians and percentiles, cohorts, segments | native | tried |
 | E11 | The nearest shop | workaround: the formula by hand | tried |
-| E12 | Runs of days without stock | native | open |
-| E13 | Matching with tolerances | native | open |
+| E12 | Runs of days without stock | native | tried |
+| E13 | Matching with tolerances | native | tried |
 | E14 | A forecast or a score from a model in Python | gap; proposed not to do in issue 277 | docs |
+| E15 | An amount split over rows, with no cent lost | native: round the sum so far, not each share | tried |
+| E16 | Tax on an amount, exact to the cent | **wrong**: `1.19` is a `DOUBLE`, so 2.50 with 19% tax is 2.97 instead of 2.98 | tried |
 
 ### F. Quality
 

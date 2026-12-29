@@ -1,0 +1,29 @@
+# One euro of freight for three lines that cost the same. Each share rounded on its own makes 99 cents, so round the sum so far.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+lines = "data/lines.csv"
+'''
+model = '''
+SELECT id, CAST(round(euro * until / total, 2) - round(euro * (until - amount) / total, 2) AS DECIMAL(4, 2)) AS freight
+FROM (
+  SELECT id, amount, CAST(1 AS DECIMAL(4, 2)) AS euro, sum(amount) OVER (ORDER BY id) AS until, sum(amount) OVER () AS total FROM lines
+) l
+'''
+right = [
+  ["1", "0.33"],
+  ["2", "0.34"],
+  ["3", "0.33"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/lines.csv" = '''
+id,amount
+1,10
+2,10
+3,10
+'''

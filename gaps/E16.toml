@@ -1,0 +1,24 @@
+# 19% tax on 2.50 makes 2.975, which is 2.98. The amount is a DECIMAL, but pqflow reads 1.19 as a DOUBLE, so the product is
+# 2.9749999999999996. In Postgres and DuckDB a number with a point is exact.
+# The detour casts the rate too. Nothing says where that was forgotten.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+'''
+model = "SELECT CAST(round(CAST(2.50 AS DECIMAL(10, 2)) * 1.19, 2) AS DECIMAL(10, 2)) AS with_tax"
+right = [["2.98"]]
+wrong = [["2.97"]]
+
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+'''
+model = '''
+SELECT CAST(round(CAST(2.50 AS DECIMAL(10, 2)) * CAST(1.19 AS DECIMAL(4, 2)), 2) AS DECIMAL(10, 2)) AS with_tax
+'''
+right = [["2.98"]]

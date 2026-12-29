@@ -2,7 +2,7 @@
 
 Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3e7bcbd6f9fcf03e0d0c`. Don't edit it.
 
-48 of 89 requirements are measured: 7 wrong, 10 gap, 14 workaround, 17 native.
+54 of 91 requirements are measured: 8 wrong, 10 gap, 14 workaround, 22 native.
 
 ## Wrong, without an error
 
@@ -14,6 +14,7 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | C05 | A change that arrives after a newer one | [['1', 'Berlin', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-03-01 00:00:00'], ['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL']] instead of [['1', 'Berlin', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-02-01 00:00:00'], ['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL'], ['1', 'Munich', '2026-02-01 00:00:00', '2026-02-01 00:00:00', '2026-03-01 00:00:00']] | [yes](gaps/C05.toml) | nandanthakur/pqflow#329 |
 | D02 | A daily picture of stock, when the source has only today's | [['2026-01-02', 'A', '3']] instead of [['2026-01-01', 'A', '5'], ['2026-01-02', 'A', '3']] | [yes](gaps/D02.toml) | nandanthakur/pqflow#325 |
 | D09 | Reports that depend on today's date | [['1', 'false']] instead of [['1', 'true']] | [yes](gaps/D09.toml) | nandanthakur/pqflow#328 |
+| E16 | Tax on an amount, exact to the cent | [['2.97']] instead of [['2.98']] | [yes](gaps/E16.toml) | - |
 | F07 | A misspelled part of `pqflow.toml` is an error | no error | - | nandanthakur/pqflow#327 |
 
 ## Gaps
@@ -69,7 +70,12 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | D01 | Facts with the dimension as it was then | the right rows | - | - |
 | D03 | One row per order that fills up (ordered, sent, delivered) | the right rows | - | - |
 | D07 | A closed month that never changes, corrections in the next | the right rows | - | - |
+| E05 | Cost first in, first out | the right rows | - | - |
+| E06 | Moving average cost, where each row needs the one before | the right rows | - | - |
 | E10 | Medians and percentiles, cohorts, segments | the right rows | - | - |
+| E12 | Runs of days without stock | the right rows | - | - |
+| E13 | Matching with tolerances | the right rows | - | - |
+| E15 | An amount split over rows, with no cent lost | the right rows | - | - |
 | F02 | Systems have to agree, within a tolerance | an error, as it should be | - | - |
 
 ## Not measured yet
@@ -95,10 +101,6 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | E02 | Credit shared over several campaigns | native |
 | E03 | Membership revenue bridge | native |
 | E04 | Revenue earned per day, exact to the cent | native |
-| E05 | Cost first in, first out | workaround |
-| E06 | Moving average cost, where each row needs the one before | open |
-| E12 | Runs of days without stock | native |
-| E13 | Matching with tolerances | native |
 | E14 | A forecast or a score from a model in Python | gap |
 | F01 | Checks of columns, relations and types | native |
 | F04 | Far fewer rows than on other days | gap |

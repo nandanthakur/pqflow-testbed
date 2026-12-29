@@ -1,0 +1,35 @@
+# In days in a row, the day less its number is always the same.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+stock = "data/stock.csv"
+'''
+model = '''
+SELECT item, min(day) AS first_day, count(*) AS days
+FROM (
+  SELECT item, day, day - CAST(row_number() OVER (PARTITION BY item ORDER BY day) AS INT) AS run FROM stock WHERE pieces = 0
+) empty
+GROUP BY item, run
+'''
+right = [
+  ["A", "2026-02-27", "3"],
+  ["A", "2026-03-03", "1"],
+  ["B", "2026-03-01", "1"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/stock.csv" = '''
+item,day,pieces
+A,2026-02-26,4
+A,2026-02-27,0
+A,2026-02-28,0
+A,2026-03-01,0
+A,2026-03-02,7
+A,2026-03-03,0
+B,2026-02-28,1
+B,2026-03-01,0
+'''
