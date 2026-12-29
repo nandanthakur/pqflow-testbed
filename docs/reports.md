@@ -111,6 +111,26 @@ first that fits:
 
 `booked twice` and `digits swapped` are guesses from the numbers. The generator knows which mistakes were really made, and `./testbed run` compares.
 
+## Earned revenue
+
+A membership is paid at the start and earned day by day. Until then the money is **deferred**: the company owes it in membership.
+
+**`fct_earned_revenue`**: one row per `document` (an invoice or a refund of billing) and day that it is for, also days to come.
+
+| What | Rule |
+|---|---|
+| Days | From `first_day` to the last day of the period, all alike. An invoice says from when it is: after an upgrade that is the day the upgrade counts from |
+| A refund | It takes back what the days that are left would have earned, so it is spread over them, below zero. Billing doesn't say from when. After a downgrade it is the day that the change counts from, else the day of the refund, in Berlin |
+| `euros` | At the rate of the day on which the document was made, also for the days after it. No cent gets lost: the sum so far is rounded, half a cent away from zero, and a day has the difference to the day before |
+| Dated back | What is for days before the document was made counts on the day it was made. So **no day that is over changes** |
+
+A monthly membership that is cancelled isn't refunded, and is earned to the end of its period.
+
+**`rep_deferred_revenue`**: one row per day, up to the last day with a payment. `deferred` is all that was `billed` and `refunded` (below zero) so far, less
+all that was `earned`.
+
+**`rep_revenue_to_come`**: one row per month, with what the days after that will earn if nobody changes or leaves. Together it is what is `deferred` now.
+
 ## Goods
 
 **What a piece costs.** What the order to the supplier says, in euros at the rate of the day on which the box came, rounded to four decimals. A higher

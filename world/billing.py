@@ -68,6 +68,7 @@ class Billing:
     invoices: dict[str, Invoice] = field(default_factory=dict)
     refunds: dict[str, Refund] = field(default_factory=dict)
     about: dict[str, int] = field(default_factory=dict)  # the customer of a membership, which billing doesn't know
+    refunded_from: dict[str, date] = field(default_factory=dict)  # by refund, which day it counts from. Billing doesn't say
     last_invoice: dict[str, Invoice] = field(default_factory=dict)  # by membership, for a whole period
 
     def work(self, days: list[date], now: State) -> None:
@@ -130,7 +131,7 @@ class Billing:
         if difference > 0:
             self.charge(membership, difference, since, invoice.period_end, created_at)
         elif difference < 0:
-            self.refund(invoice, -difference, "downgrade", created_at)
+            self.refund(invoice, -difference, "downgrade", since, created_at)
 
     def leave(self, rng: random.Random, membership: Membership, day: date) -> None:
         """Who paid for a year gets the rest back."""
@@ -139,10 +140,11 @@ class Billing:
         invoice = self.last_invoice[membership.id]
         rest = part(PLANS[membership.plan][0], day, invoice)
         if membership.plan.endswith("yearly") and rest > 0:
-            self.refund(invoice, rest, "cancelled", ended_at)
+            self.refund(invoice, rest, "cancelled", day, ended_at)
 
-    def refund(self, invoice: Invoice, cents: int, reason: str, created_at: datetime) -> None:
+    def refund(self, invoice: Invoice, cents: int, reason: str, since: date, created_at: datetime) -> None:
         key = f"re_{len(self.refunds) + 1:05}"
+        self.refunded_from[key] = since
         self.refunds[key] = Refund(key, invoice.id, cents, reason, created_at)
 
     def right(self) -> dict[str, list[tuple]]:
