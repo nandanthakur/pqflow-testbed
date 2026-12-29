@@ -17,6 +17,7 @@ from world import company, store
 from world.answers import Rows, as_rows, revenue_per_day
 from world.bank import Bank
 from world.crm import Crm
+from world.databases import Databases, connected, urls
 from world.files import Files
 from world.s3 import REGION, Bucket
 
@@ -26,6 +27,7 @@ SERVER = "postgres://postgres@postgres:5432"
 S3_HOST = "s3:9000"
 SEED, LAST_DAY = 1, 1
 SHOWN = 5
+CREATE_VIEWS = ["python", "create_views.py"]
 PREPARE = ["python", "prepare.py", "../.work/incoming", "../.work/prepared"]
 # pqflow can see whether files have changed, but not a database, SQLite included, or a web server.
 READS_FILES = {
@@ -64,8 +66,8 @@ def execute(environment: dict[str, str], day: int, *command: str) -> None:
 def from_parquet(model: str) -> Rows:
     """What pqflow wrote, read by DuckDB."""
     folder = WORK / "out" / model
-    # A partitioned model is a folder with one for each value, whose name has the last column.
-    path = f"{folder}/*/*.parquet" if folder.is_dir() else f"{folder}.parquet"
+    # A model that grows is a folder. With partitions it has one for each value, whose name has the last column.
+    path = f"{folder}/**/*.parquet" if folder.is_dir() else f"{folder}.parquet"
     query = "SELECT * FROM read_parquet(?, hive_partitioning = ?)"
     return duckdb.connect().execute(query, [path, folder.is_dir()]).fetchall()
 
@@ -103,7 +105,7 @@ def has_skipped(expected: set[str]) -> bool:
     return skipped == expected
 
 
-def play(crm: Crm, bank: Bank, bucket: Bucket) -> bool:
+def play(crm: Crm, bank: Bank, bucket: Bucket, databases: Databases) -> bool:
     environment = {
         "STORE_URL": f"{SERVER}/store?sslmode=disable",
         "REPORTS_URL": f"{SERVER}/reports?sslmode=disable",
@@ -116,7 +118,7 @@ def play(crm: Crm, bank: Bank, bucket: Bucket) -> bool:
         "AWS_REGION": REGION,
         "AWS_ENDPOINT": f"http://{bucket.host}",
         "AWS_ALLOW_HTTP": "true",
-    }
+    } | urls(os.environ["MSSQL_PASSWORD"])
     with psycopg.connect(f"{SERVER}/postgres", autocommit=True) as server:
         server.execute("CREATE DATABASE store")
         server.execute("CREATE DATABASE reports")
@@ -129,18 +131,21 @@ def play(crm: Crm, bank: Bank, bucket: Bucket) -> bool:
         before = None
         for day, now in enumerate(company.days(SEED, LAST_DAY)):
             changed = store.load(connection, before, now)
+            changed |= databases.work(day, company.dates(day), before, now)
             crm.contacts, crm.sent = now.contacts, 0
             # The carrier has what was paid by the evening before.
             new = files.arrive(company.dates(day), before or now)
             bank.file = files.rates
             print(f"Day {day}: " + ", ".join(f"{count} {table}" for table, count in changed.items()))
             report = as_rows(revenue_per_day(now))
+            if before is None:
+                execute(environment, day, *CREATE_VIEWS)
             execute(environment, day, *PREPARE)
             execute(environment, day, "pqflow", "run", "--test", "--results", "../.work/results.json")
             print(f"    the CRM sent {crm.sent} of {len(now.contacts)} contacts")
             good &= has_skipped(set() if day == 0 else READS_FILES - new)
             execute(environment, day, "pqflow", "test")
-            for model, rows in files.right.items():
+            for model, rows in (files.right | databases.right()).items():
                 good &= is_right(model, rows, from_parquet(model))
             good &= is_right("rep_revenue_per_day", report, from_parquet("rep_revenue_per_day"))
             good &= is_right("published", report, from_postgres())
@@ -162,8 +167,8 @@ def main() -> int:
     started = time.monotonic()
     bucket = Bucket(S3_HOST, "halden", os.environ["S3_KEY"], os.environ["S3_SECRET"])
     try:
-        with Crm(port=8080) as crm, Bank(port=8081) as bank:
-            good = play(crm, bank, bucket)
+        with Crm(port=8080) as crm, Bank(port=8081) as bank, connected(SEED) as databases:
+            good = play(crm, bank, bucket, databases)
     except Failed as error:
         print(f"  ✗ {error}")
         good = False

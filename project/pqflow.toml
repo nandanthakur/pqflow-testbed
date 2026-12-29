@@ -3,11 +3,24 @@ output_dir = "../.work/out"
 [connections]
 store = { type = "postgres", connection = "${STORE_URL}" }
 reports = { type = "postgres", connection = "${REPORTS_URL}" }
+warehouse = { type = "mysql", connection = "${WAREHOUSE_URL}" }
+finance = { type = "mssql", connection = "${FINANCE_URL}" }
+catalogue = { type = "mongodb", connection = "${CATALOGUE_URL}" }
 
 [sources]
 store_customers = { connection = "store", table = "customers" }
 store_orders = { connection = "store", table = "orders" }
 store_order_lines = { connection = "store", table = "order_lines" }
+
+warehouse_stock = { connection = "warehouse", table = "stock" }
+warehouse_movements = { connection = "warehouse", table = "movements" }
+warehouse_receipts = { connection = "warehouse", table = "receipts" }
+
+finance_accounts = { connection = "finance", table = "accounts" }
+finance_cost_centres = { connection = "finance", table = "cost_centres" }
+finance_postings = { connection = "finance", table = "postings" }
+finance_purchase_orders = { connection = "finance", table = "purchase_orders" }
+finance_supplier_invoices = { connection = "finance", table = "supplier_invoices" }
 
 # Each line is one text column, as "~" is in none of them: the lines of a till's file differ in length, and those of the
 # carrier have fixed widths.
@@ -20,6 +33,17 @@ shops = { type = "sqlite", connection = "../.work/incoming/shops.db", table = "s
 
 # A folder per day, dt=2026-07-01, with what the tracker received on it.
 clicks = { path = "s3://halden/clicks/", format = "json", compression = "gzip" }
+
+# Views that create_views.py makes. The columns are declared: a field that is in no document of a sample would be missing.
+[sources.catalogue_products]
+connection = "catalogue"
+table = "products_flat"
+columns = { _id = "text", name_de = "text", name_en = "text", category = "text[]", weight = "text", discontinued = "boolean" }
+
+[sources.catalogue_variants]
+connection = "catalogue"
+table = "variants_flat"
+columns = { product_id = "text", sku = "text", ean = "text", price = "decimal(10, 2)", colour = "text", size = "text" }
 
 [sources.crm_contacts]
 type = "http_api"
@@ -80,3 +104,45 @@ euros = ["not_null"]
 [tests.stg_clicks]
 event_id = ["not_null", "unique"]
 occurred_at = ["not_null"]
+
+[tests.stg_products]
+product_id = ["not_null", "unique"]
+name_de = ["not_null"]
+grams = ["not_null"]
+
+[tests.stg_product_variants]
+sku = ["not_null", "unique"]
+ean = ["not_null", "unique"]
+product_id = ["not_null", { relationships = { table = "stg_products", column = "product_id" } }]
+
+[tests.stg_stock]
+ean = ["not_null", "unique", { relationships = { table = "stg_product_variants", column = "ean" } }]
+
+[tests.stg_stock_movements]
+movement_id = ["not_null", "unique"]
+ean = ["not_null", { relationships = { table = "stg_product_variants", column = "ean" } }]
+kind = ["not_null", { accepted_values = ["receive", "ship", "return"] }]
+
+[tests.stg_receipts]
+receipt_id = ["not_null", "unique"]
+purchase_order = ["not_null", { relationships = { table = "stg_purchase_orders", column = "purchase_order" } }]
+
+[tests.stg_accounts]
+account = ["not_null", "unique"]
+parent = [{ relationships = { table = "stg_accounts", column = "account" } }]
+
+[tests.stg_cost_centres]
+cost_centre = ["not_null", "unique"]
+
+[tests.stg_postings]
+posting_id = ["not_null", "unique"]
+account = ["not_null", { relationships = { table = "stg_accounts", column = "account" } }]
+cost_centre = [{ relationships = { table = "stg_cost_centres", column = "cost_centre" } }]
+
+[tests.stg_purchase_orders]
+purchase_order = ["not_null", "unique"]
+
+[tests.stg_supplier_invoices]
+invoice = ["not_null", "unique"]
+purchase_order = ["not_null", { relationships = { table = "stg_purchase_orders", column = "purchase_order" } }]
+status = ["not_null", { accepted_values = ["open", "paid"] }]
