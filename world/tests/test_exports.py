@@ -43,4 +43,6 @@ class TheCrm(unittest.TestCase):
         days = [[(10, "new"), (20, "best")], [(10, "loyal"), (20, "best")], [(10, "loyal"), (20, "best")]]
         self.assertEqual([segments.see(day, state, persons, rows) for day, rows in enumerate(days)], [2, 1, 0])
         self.assertEqual(segments.now, {1: "loyal", 2: "best"})
+        segments.forget([1])
+        self.assertEqual(segments.now, {2: "best"})
         self.assertEqual(segments.changes, [(1, "new", 0), (2, "best", 0), (1, "loyal", 1)])

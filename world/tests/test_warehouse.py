@@ -5,7 +5,7 @@ from decimal import Decimal
 
 from world.catalogue import ean
 from world.company import Line, Order, State
-from world.warehouse import Warehouse
+from world.warehouse import TWICE_ON, Warehouse
 
 DAYS = [date(2026, 5, 1) + timedelta(days=n) for n in range(60)]
 
@@ -48,3 +48,18 @@ class TheWarehouse(unittest.TestCase):
         for day in DAYS:
             other.work([day], paid(200))
         self.assertEqual(other.right(), self.warehouse.right())
+
+    def test_a_box_that_was_noted_twice_is_there_once_the_day_after(self):
+        numbers, stocks = [], []
+        for day in (TWICE_ON - timedelta(days=1), TWICE_ON, TWICE_ON + timedelta(days=1)):
+            self.warehouse.work([day], State({}, {}, {}, {}))
+            numbers.append([movement.id for movement in self.warehouse.movements])
+            stocks.append(dict(self.warehouse.stock))
+        *_, box, again = numbers[1]
+        self.assertEqual(again, box + 1)
+        self.assertNotIn(again, numbers[2])
+        self.assertEqual(len(numbers[2]), len(set(numbers[2])))
+        moved = Counter()
+        for movement in self.warehouse.movements:
+            moved[movement.item] += movement.quantity
+        self.assertEqual(moved, stocks[2])

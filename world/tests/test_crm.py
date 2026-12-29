@@ -72,6 +72,14 @@ class Api(unittest.TestCase):
         rows = self.get(self.token(), updated_since=since)["data"]
         self.assertEqual([row["id"] for row in rows], [PAGE + 9, PAGE + 10])
 
+    def test_says_of_a_deleted_contact_only_that_it_is_gone(self):
+        del self.crm.contacts[1]
+        self.crm.segments = {1: ("loyal", "2026-01-01"), 2: ("best", "2026-01-01")}
+        self.crm.delete([1], START + timedelta(days=1))
+        self.assertEqual(list(self.crm.segments), [2])
+        rows = self.get(self.token(), updated_since="2026-01-02T00:00:00Z")["data"]
+        self.assertEqual(rows, [{"id": 1, "deleted": True, "updated_at": "2026-01-02T00:00:00Z"}])
+
     def test_refuses_a_wrong_login_and_a_token_that_ran_out(self):
         self.assert_refused(self.token, "wrong")
         self.assert_refused(self.get, "made-up")

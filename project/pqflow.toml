@@ -73,6 +73,7 @@ email = { type = "text", from = "/properties/email" }
 segment = { type = "text", from = "/properties/segment" }
 name = { type = "text", from = "/properties/full_name" }
 phone = { type = "text", from = "/properties/phone" }
+deleted = "boolean"
 updated_at = "timestamp"
 
 [sources.billing_memberships]
@@ -286,8 +287,9 @@ segment = ["not_null", { accepted_values = ["no order", "best", "new", "at risk"
 [tests.export_orders]
 order_id = ["not_null", "unique"]
 
+# A contact can be gone, and what it was told about them stays.
 [tests.crm_segments]
-contact_id = ["not_null", { relationships = { table = "stg_crm_contacts", column = "contact_id" } }]
+contact_id = ["not_null"]
 segment = ["not_null"]
 
 [tests.rep_budget]

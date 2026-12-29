@@ -98,7 +98,7 @@ class Finance:
     postings: list[Posting] = field(default_factory=list)
     orders: dict[str, PurchaseOrder] = field(default_factory=dict)
     invoices: dict[str, Invoice] = field(default_factory=dict)
-    received: int = 0
+    received: int = 0  # the number of the newest receipt that has an invoice
     mistakes: dict[date, str] = field(default_factory=dict)  # in the sales of a day
 
     def work(self, days: list[date], payments: list[Payment], billing: Billing, warehouse: Warehouse) -> None:
@@ -106,9 +106,12 @@ class Finance:
         for purchase in warehouse.purchases[len(self.orders) :]:
             self.orders[purchase.number] = self.priced(purchase)
         receipts = defaultdict(list)
-        for receipt in warehouse.receipts[self.received :]:
-            receipts[receipt.received_at.date()].append(receipt)
-        self.received = len(warehouse.receipts)
+        for receipt in warehouse.receipts:
+            of_day = receipts[receipt.received_at.date()]
+            # A box that was noted twice has one invoice.
+            if receipt.id > self.received and receipt.purchase_order not in {other.purchase_order for other in of_day}:
+                of_day.append(receipt)
+        self.received = warehouse.receipts[-1].id
         due = defaultdict(list)
         for invoice in self.invoices.values():
             due[invoice.due_on].append(invoice.number)

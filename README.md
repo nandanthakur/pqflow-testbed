@@ -4,7 +4,7 @@ A made-up company, Halden Outdoor, whose whole ETL runs on [pqflow](https://gith
 pqflow can't do yet. [gaps.md](gaps.md) has the results, and [docs/design.md](docs/design.md) the plan. So far there are
 the small cases for single requirements, and a part of the company: its store, its CRM,
 its warehouse, finance and catalogue, billing and support, everything that arrives as a file and the click stream in S3, with
-76 models, 14 of them reports, and it goes on to a Postgres and a ClickHouse database, files in S3 and the CRM.
+79 models, 14 of them reports, and it goes on to a Postgres and a ClickHouse database, files in S3 and the CRM.
 
 You need Docker and nothing else:
 
@@ -28,7 +28,7 @@ To see what your own build of pqflow changes, build its image in a checkout of p
 
 ## The company
 
-`./testbed run` starts the servers, plays the days, checks the reports after each, and removes the servers. Run one at a
+`./testbed run` starts the servers, plays nine days (`--days 2` stops after two), checks the reports after each, and removes the servers. Run one at a
 time: a second one takes the servers away from the first. The first run builds MinIO from its source, which takes some
 minutes and needs the internet: there are no images of it any more. It also starts SQL Server, for which you accept Microsoft's licence.
 
@@ -44,6 +44,7 @@ minutes and needs the internet: there are no images of it any more. It also star
 | `world/billing.py`, `world/support.py` | two more web APIs on `world/web.py`: memberships like Stripe's, and tickets whose messages come one ticket at a time |
 | `world/files.py` | lets them arrive day by day, and knows the right rows of their staging models |
 | `world/answers.py` | the right answers for the report, by the rules in [docs/reports.md](docs/reports.md) |
+| `world/erasure.py` | takes two people out of every system, and knows the words by which they could still be found |
 | `world/identity.py` | which records are the same person, by those rules and in truth |
 | `world/payments.py` | what customers paid the store, and what they got back |
 | `world/money.py` | the right facts about orders, payments and the ledger, and the two reports on them |
@@ -62,8 +63,23 @@ minutes and needs the internet: there are no images of it any more. It also star
 | `world/dimensions.py` | the right history of customers and products, the tree of accounts, the calendar and the daily rates |
 | `project/` | the pqflow project. `prepare.py` runs before pqflow and converts what it can't read yet; each part names its requirement. `create_views.py` makes the views in MongoDB, `fetch_messages.py` gets the messages of support |
 | `check/play.py` | plays the days and compares |
+| `check/changes/` | the models that the company has to change on a day, as on day 5 |
 
-`.work/` has what pqflow wrote and printed, until the next run.
+`.work/` has what pqflow wrote and printed, until the next run, and `.project/` the copy of the project that it ran.
+
+What is special about a day, after the 18 months before it:
+
+| Day | |
+|---|---|
+| 1, a Wednesday | nothing. The till in Hamburg was offline, so its file lacks a receipt |
+| 2 | The clicks of an evening come two days late. Two files of the tills come again, one as it was and one complete |
+| 3 | A customer orders, moves to another country, and orders again |
+| 4 | Somebody new orders, and the CRM hears of them on day 5 |
+| 5 | The clicks have new fields. The store renames a column, the run fails, and two models are changed |
+| 6 | Three lines of the tills can't be read. One of them comes again on day 7 |
+| 7 | Finance books a rent into June, which is closed |
+| 8 | An order is paid back after 45 days. The bank corrects a rate in June and one in July. The warehouse notes a box twice |
+| 9 | Two people are erased. The warehouse deletes the second box |
 
 ## A case
 

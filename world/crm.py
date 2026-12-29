@@ -2,6 +2,7 @@
 
 import json
 import secrets
+from collections.abc import Iterable
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
@@ -16,7 +17,7 @@ MOST_SEGMENTS = 1000  # in one request
 
 
 class Crm:
-    """`contacts` is what it holds; `sent` counts the contacts that it gave out.
+    """`contacts` is what it holds, and `deleted` when it deleted others; `sent` counts the contacts that it gave out.
 
     `segments` is what it was told about them, and `received` counts how often. It is busy once when `is_busy` is set.
     Writing needs a token that doesn't run out.
@@ -24,6 +25,7 @@ class Crm:
 
     def __init__(self, port: int = 0) -> None:
         self.contacts: dict[int, Contact] = {}
+        self.deleted: dict[int, datetime] = {}
         self.sent = 0
         self.client_id, self.client_secret = "halden-etl", secrets.token_hex(16)
         self.tokens: dict[str, int] = {}
@@ -71,6 +73,12 @@ class Crm:
         self.server.shutdown()
         self.server.server_close()
 
+    def delete(self, contacts: Iterable[int], at: datetime) -> None:
+        """With what it was told about them."""
+        for number in contacts:
+            self.deleted[number] = at
+            self.segments.pop(number, None)
+
     def log_in(self, form: dict[str, str]) -> tuple[int, dict]:
         login = (form.get("grant_type"), form.get("client_id"), form.get("client_secret"))
         if login != ("client_credentials", self.client_id, self.client_secret):
@@ -101,11 +109,14 @@ class Crm:
         self.tokens[token] -= 1
         since = datetime.fromisoformat(query["updated_since"]) if "updated_since" in query else None
         after = int(query.get("after", 0))
-        found = [c for n, c in sorted(self.contacts.items()) if n > after and (since is None or c.updated_at >= since)]
+        rows = [(n, c.updated_at, as_json(c)) for n, c in self.contacts.items()]
+        rows += [(n, at, {"id": n, "deleted": True, "updated_at": as_text(at)}) for n, at in self.deleted.items()]
+        rows.sort(key=lambda row: row[0])
+        found = [(n, row) for n, at, row in rows if n > after and (since is None or at >= since)]
         rows = found[:PAGE]
         self.sent += len(rows)
-        more = str(rows[-1].id) if len(found) > PAGE else None
-        return 200, {"data": [as_json(contact) for contact in rows], "paging": {"after": more}}
+        more = str(rows[-1][0]) if len(found) > PAGE else None
+        return 200, {"data": [row for _, row in rows], "paging": {"after": more}}
 
 
 def as_json(contact: Contact) -> dict:
@@ -117,5 +128,9 @@ def as_json(contact: Contact) -> dict:
             "full_name": contact.name,
             "phone": contact.phone,
         },
-        "updated_at": contact.updated_at.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "updated_at": as_text(contact.updated_at),
     }
+
+
+def as_text(utc: datetime) -> str:
+    return utc.strftime("%Y-%m-%dT%H:%M:%SZ")

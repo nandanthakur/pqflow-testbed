@@ -2,6 +2,7 @@
 
 import csv
 import io
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from world.company import State
@@ -47,6 +48,10 @@ class Segments:
 
     now: dict[int, str] = field(default_factory=dict)
     changes: list[tuple] = field(default_factory=list)
+
+    def forget(self, contacts: Iterable[int]) -> None:
+        """The CRM has deleted them. What it was told before stays in the changes."""
+        self.now = {contact: segment for contact, segment in self.now.items() if contact not in contacts}
 
     def see(self, day: int, state: State, persons: dict[int, int], customers: list[tuple]) -> int:
         """`customers` has the right rows of rep_customers. Returns how many contacts have another segment than before."""

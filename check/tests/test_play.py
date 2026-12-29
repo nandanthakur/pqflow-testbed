@@ -37,6 +37,7 @@ class Contacts(unittest.TestCase):
 
         self.assertEqual(new_contacts(None, state(1, 2)), 2)
         self.assertEqual(new_contacts(state(1, 2, 0), state(1, 2, 5)), 2)
+        self.assertEqual(new_contacts(state(1, 2, 0), state(1, 2), [START + timedelta(hours=5)]), 2)
 
 
 class Outputs(unittest.TestCase):

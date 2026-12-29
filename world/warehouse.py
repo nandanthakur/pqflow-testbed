@@ -2,7 +2,7 @@
 
 import random
 from collections import defaultdict
-from dataclasses import astuple, dataclass, field
+from dataclasses import astuple, dataclass, field, replace
 from datetime import date, datetime, time, timedelta
 
 from pymysql.connections import Connection
@@ -22,6 +22,8 @@ TABLES = [
       quantity int NOT NULL, received_at timestamp NOT NULL
     )""",
 ]
+# On this day somebody notes a box twice, and on the next the warehouse deletes the second one.
+TWICE_ON = date(2026, 7, 8)
 LOW = 10  # with fewer in stock, more are ordered
 
 
@@ -62,6 +64,7 @@ class Warehouse:
     receipts: list[Receipt] = field(default_factory=list)
     purchases: list[Purchase] = field(default_factory=list)
     coming: dict[str, tuple[date, Purchase]] = field(default_factory=dict)
+    deleted: int = 0  # movements, and as many receipts. Their numbers are never used again
 
     def work(self, days: list[date], paid: State) -> None:
         """Receive, ship and take back on these days, for the parcels that the carrier moves on them."""
@@ -77,6 +80,8 @@ class Warehouse:
                         parcels[day].append((event, order.id))
         for day in days:
             rng = random.Random(f"{self.seed} warehouse {day}")
+            if day == TWICE_ON + timedelta(days=1):
+                self.delete_the_second_box()
             if not self.purchases:
                 for sku in SKUS:
                     self.receive(rng, self.buy(ean(sku), rng.randrange(30, 80), day), day)
@@ -98,6 +103,19 @@ class Warehouse:
                 if quantity < LOW and item not in self.coming:
                     due = day + timedelta(days=rng.randint(3, 14))
                     self.coming[item] = (due, self.buy(item, rng.randrange(20, 60), day))
+            if day == TWICE_ON:
+                self.note_again(self.receipts[-1])
+
+    def note_again(self, box: Receipt) -> None:
+        self.receipts.append(replace(box, id=box.id + 1))
+        self.move(box.item, "receive", box.quantity, None, box.received_at)
+
+    def delete_the_second_box(self) -> None:
+        """Nothing has been taken out of it, as it was the last thing of its day."""
+        self.receipts.pop()
+        movement = self.movements.pop()
+        self.stock[movement.item] -= movement.quantity
+        self.deleted += 1
 
     def buy(self, item: str, quantity: int, day: date) -> Purchase:
         purchase = Purchase(f"PO-{len(self.purchases) + 1:06}", item, quantity, day)
@@ -109,11 +127,11 @@ class Warehouse:
         is_short = rng.random() < 0.03 if is_short is None else is_short
         quantity = purchase.quantity - (rng.randint(1, 3) if is_short else 0)
         at = in_utc(datetime.combine(day, time(6, rng.randrange(60)), BERLIN))
-        self.receipts.append(Receipt(len(self.receipts) + 1, purchase.number, purchase.item, quantity, at))
+        self.receipts.append(Receipt(len(self.receipts) + self.deleted + 1, purchase.number, purchase.item, quantity, at))
         self.move(purchase.item, "receive", quantity, None, at)
 
     def move(self, item: str, kind: str, quantity: int, order_id: int | None, at: datetime) -> None:
-        self.movements.append(Movement(len(self.movements) + 1, item, kind, quantity, order_id, at))
+        self.movements.append(Movement(len(self.movements) + self.deleted + 1, item, kind, quantity, order_id, at))
         self.stock[item] += quantity
 
     def right(self) -> dict[str, list[tuple]]:
@@ -132,12 +150,14 @@ def create(connection: Connection) -> None:
 
 
 def load(connection: Connection, warehouse: Warehouse) -> dict[str, int]:
-    """Add what is new. An item that is out of stock has no row: it is deleted."""
+    """Add what is new, and delete what is gone. An item that is out of stock has no row."""
     added = {}
     with connection.cursor() as cursor:
         for table, rows in (("movements", warehouse.movements), ("receipts", warehouse.receipts)):
-            cursor.execute(f"SELECT count(*) FROM {table}")
-            new = [astuple(row) for row in rows[cursor.fetchone()[0] :]]
+            cursor.execute(f"SELECT id FROM {table}")
+            there, now = {number for (number,) in cursor.fetchall()}, {row.id for row in rows}
+            cursor.executemany(f"DELETE FROM {table} WHERE id = %s", sorted(there - now))
+            new = [astuple(row) for row in rows if row.id not in there]
             places = ", ".join(["%s"] * len(new[0])) if new else ""
             cursor.executemany(f"INSERT INTO {table} VALUES ({places})", new)
             added[table] = len(new)

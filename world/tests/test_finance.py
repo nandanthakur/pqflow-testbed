@@ -8,7 +8,7 @@ from world.company import Line, Order, State
 from world.finance import DAYS_TO_PAY, Finance, booking_day
 from world.office import CORRECTED_ON, Rates
 from world.payments import Payment
-from world.warehouse import Warehouse
+from world.warehouse import TWICE_ON, Warehouse
 
 JUNE = [date(2026, 6, 1) + timedelta(days=n) for n in range(30)]
 FIRST_OF_JULY = date(2026, 7, 1)
@@ -83,6 +83,16 @@ class Memberships(unittest.TestCase):
         self.assertEqual({p.booked_on for p in booked}, {friday})
         self.assertNotEqual(booked[1].amount, 0)
         self.assertEqual(sum(p.amount for p in booked), round(99 / rates.per_euro(friday, "CHF"), 2))
+
+
+class ABoxNotedTwice(unittest.TestCase):
+    def test_has_one_invoice(self):
+        warehouse, finance = Warehouse(1), Finance(1, Rates(1))
+        warehouse.work([TWICE_ON], State({}, {}, {}, {}))
+        finance.work([TWICE_ON], [], Billing(1), warehouse)
+        self.assertEqual(len(warehouse.receipts), len(warehouse.purchases) + 1)
+        documents = Counter(posting.document for posting in finance.postings)
+        self.assertEqual({documents[number] for number in finance.invoices}, {2})
 
 
 class Mistakes(unittest.TestCase):

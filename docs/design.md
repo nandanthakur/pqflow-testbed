@@ -77,6 +77,9 @@ Day 0 is 18 months of history. Then each day changes the sources, and pqflow run
 | 9 | two people ask to be erased; the warehouse deletes rows | deletes everywhere, also in copies |
 | 10 | the run is killed halfway, the billing API is down, two schedules overlap | recovery |
 
+Much of this happens a little every day: customers move, old orders are paid back, clicks come late. On its day it is made
+sure of, where it is hardest.
+
 After each day:
 
 1. `pqflow run --test`, then `pqflow test`.

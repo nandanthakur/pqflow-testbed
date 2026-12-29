@@ -9,6 +9,7 @@ import sys
 import time
 from bisect import bisect_right
 from collections import Counter
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -16,7 +17,7 @@ import duckdb
 import psycopg
 
 from world import (
-    clickhouse, company, customers, earned, exports, goods, identity, members, money, planning,
+    clickhouse, company, customers, earned, erasure, exports, goods, identity, members, money, planning,
     service, shelves, store, support, visits,
 )
 from world.answers import Rows, as_rows, revenue_per_day
@@ -25,6 +26,7 @@ from world.billing import Billing, BillingApi
 from world.crm import Crm
 from world.dimensions import ALWAYS, Dimensions
 from world.databases import Databases, connected, urls
+from world.erasure import Erased
 from world.files import OF_TILLS, Files
 from world.office import Rate, Rates
 from world.payments import Payments
@@ -38,7 +40,7 @@ PROJECT = ROOT / ".project"  # a copy, as the company changes its project while 
 CHANGES = ROOT / "check" / "changes"  # the files that it writes anew, in a folder for each such day
 SERVER = "postgres://postgres@postgres:5432"
 S3_HOST = "s3:9000"
-SEED, LAST_DAY = 1, 8
+SEED, LAST_DAY = 1, 9
 SHOWN = 5
 # The models that are copied to the dashboards, and their tables.
 DASHBOARDS = {
@@ -184,12 +186,34 @@ def is_count(what: str, right: int, found: int) -> bool:
     return found == right
 
 
-def new_contacts(before: company.State | None, now: company.State) -> int:
+def new_contacts(before: company.State | None, now: company.State, deleted: Iterable[datetime] = ()) -> int:
     """How many the CRM has to send: on the first day all, and then those since the newest change that pqflow knows."""
     if before is None:
         return len(now.contacts)
     newest = max(contact.updated_at for contact in before.contacts.values())
-    return sum(contact.updated_at >= newest for contact in now.contacts.values())
+    changes = [*(contact.updated_at for contact in now.contacts.values()), *deleted]
+    return sum(changed_at >= newest for changed_at in changes)
+
+
+def nothing_is_left(erased: Erased) -> bool:
+    """Whether no address and no phone of the people who were erased is in any file that pqflow wrote, or in the dashboards."""
+    connection, found = duckdb.connect(), []
+    tables = [(str(path.relative_to(WORK)), path) for path in sorted((WORK / "out").rglob("*.parquet"))]
+    for table in DASHBOARDS.values():
+        path = WORK / f"dashboards-{table}.parquet"
+        path.write_bytes(clickhouse.table(table))
+        tables.append((f"dashboards: {table}", path))
+    for name, path in tables:
+        columns = connection.execute("DESCRIBE SELECT * FROM read_parquet(?)", [str(path)]).fetchall()
+        for column in [column for column, kind, *_ in columns if kind == "VARCHAR"]:
+            texts = connection.execute(f'SELECT DISTINCT "{column}" FROM read_parquet(?)', [str(path)]).fetchall()
+            if any(text and erasure.has_word(text, erased.words) for (text,) in texts):
+                found.append(f"{name}: {column}")
+    people = f"{len(erased.words)} addresses and phones of {erasure.PEOPLE} people"
+    print(f"  {'✗' if found else '✓'} erased: {people}, looked for in {len(tables)} files and tables")
+    for place in found:
+        print(f"      still in {place}")
+    return not found
 
 
 def finds_the_persons(true: dict[int, int]) -> bool:
@@ -251,7 +275,7 @@ def play(
     bucket.create()
     clickhouse.create()
     dimensions, segments, starts = Dimensions(), exports.Segments(), []
-    states, payments, rates = company.days(SEED, last), Payments(SEED), databases.rates
+    states, payments, rates, erased = company.days(SEED, last), Payments(SEED), databases.rates, None
     files = Files(WORK / "incoming", bucket.put, SEED, rates, list(states[-1].orders.values()))
     good = True
     # Nothing is prepared: the loader's temporary table has other columns each time.
@@ -263,6 +287,14 @@ def play(
             paid = payments.work(company.dates(day), before, now)
             billing.billing.work(company.dates(day), now)
             desk.tickets, desk.requests = support.tickets(SEED, day), 0
+            if today == erasure.ERASED_ON:
+                erased = erasure.choose(SEED, now, billing.billing, desk.tickets)
+                crm.delete(erased.contacts, erased.at.replace(tzinfo=timezone.utc))
+                segments.forget(erased.contacts)
+            if erased:
+                now = erasure.from_store_and_crm(now, erased)
+                erasure.from_billing(billing.billing, erased)
+                desk.tickets = erasure.from_support(desk.tickets, erased)
             if today == store.RENAMED_ON:
                 store.rename(connection)
             changed = store.load(connection, before, now, paid)
@@ -295,7 +327,7 @@ def play(
             billing.requests = 0
             execute(environment, day, *RUN)
             print(f"    billing was asked {billing.requests} times")
-            good &= is_count("contacts that the CRM sent", new_contacts(known, now), crm.sent)
+            good &= is_count("contacts that the CRM sent", new_contacts(known, now, crm.deleted.values()), crm.sent)
             good &= has_skipped(set() if day == 0 else READS_FILES - new)
             execute(environment, day, "pqflow", "test")
             right = files.right | databases.right() | billing.billing.right() | support.right(desk.tickets)
@@ -321,6 +353,8 @@ def play(
             good &= is_right("rep_revenue_per_day", report, from_parquet("rep_revenue_per_day"))
             good &= is_right("published", report, from_postgres())
             good &= destinations_are_right(right, bucket, crm, segments, changed)
+            if erased:
+                good &= nothing_is_left(erased)
             crm.received = 0
             traffic.read.clear()
             # A scheduler that runs twice must not count anything twice, or build again what hasn't changed.

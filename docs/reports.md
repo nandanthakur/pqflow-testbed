@@ -267,6 +267,16 @@ set by hand and which `rep_revenue_per_day` goes by.
 
 The CRM may get a change twice, after a run that failed, and then goes by `changed_at`.
 
+## Who asks to be erased
+
+Nothing that pqflow writes or publishes may have their email address or phone after the next run, nor their name with one of their numbers.
+
+| Where | What happens |
+|---|---|
+| store, billing, support | They keep the row and its number, as the money and the answers still count, and change the name, the address and the phone. Each row gets others, so that they aren't one person any more. In the store the customer is deleted too, and has no postcode |
+| CRM | It deletes the contact, and `stg_crm_contacts` does too. `crm_segments` keeps the number and what the CRM was told |
+| `customer_history` | It has no name, address or phone, **on purpose**: what a history has can't be taken out of it (D08). It keeps the country and the postcode of a number that nobody can look up any more, and so do the orders and the files for the tax adviser |
+
 ## Goods
 
 **What a piece costs.** What the order to the supplier says, in euros at the rate of the day on which the box came, rounded to four decimals. A higher
@@ -347,7 +357,7 @@ without a zone.
 | Model | A row is | Rules |
 |---|---|---|
 | `stg_stock` | an item that is in stock | an item that is out of stock has no row |
-| `stg_stock_movements` | something that came in (`receive`, `return`) or went out (`ship`) | what went out has a quantity below zero. They add up to the stock |
+| `stg_stock_movements` | something that came in (`receive`, `return`) or went out (`ship`) | what went out has a quantity below zero. They add up to the stock. One that the warehouse deletes, as it was noted by mistake, goes away here too |
 | `stg_receipts` | a box from a supplier | it can have fewer than were ordered |
 | `stg_accounts` | an account | `parent` is the account above it, and NULL at the top. The branches differ in depth |
 | `stg_cost_centres` | a cost centre | - |
