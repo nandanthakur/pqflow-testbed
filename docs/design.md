@@ -1,0 +1,353 @@
+# Testbed: a whole company's ETL, to find pqflow's gaps
+
+Status: approved on 29 December 2026. The plan of step 1 is in [plans/](plans/2026-12-29-step-1-gaps.md).
+
+## Problem
+
+The tests of pqflow each check one feature on a few rows. No test asks whether a company could run all its reporting
+on it. The gaps we know come from reading the documentation ([issue 277](https://github.com/nandanthakur/pqflow/issues/277)),
+not from trying to do the work.
+
+## Goal
+
+A made-up company with real problems: several systems that disagree, messy files, changes that arrive late, and
+reports that finance has to sign. The project does what the company needs, **also where pqflow can't do it**, and
+reports for each requirement which of these is true:
+
+| Result | Meaning |
+|---|---|
+| `native` | the obvious way works, and the numbers are right |
+| `workaround` | the numbers are right, but only with a detour, which is written down |
+| `gap` | pqflow can't do it, and says so with an error |
+| `wrong` | pqflow finishes without an error, and the numbers are wrong. **The most important finding** |
+
+**Done when** one command builds the company, plays ten days of business, checks every number against an answer that
+pqflow had no part in, and writes `gaps.md`.
+
+## Decisions to review
+
+| Decision | Choice | Why, and what else was possible |
+|---|---|---|
+| Where | a repository of its own, `pqflow-testbed` | It uses pqflow as any other company would: the published image and the documentation, nothing internal. pqflow's CI and rules stay as they are. The price: a pull request that closes a gap can't change its entry here at the same time |
+| Who sees it | public, as pqflow is | Users can see what pqflow can't do yet, and how it was measured |
+| Which pqflow | a container image, pinned in one file | See [Which pqflow is tested](#which-pqflow-is-tested) |
+| Company | Halden Outdoor, a shop with a web store, shops, a warehouse and a paid membership | One company that needs stock, money, marketing and subscriptions. TPC-DI, the known benchmark, is a broker with files only: no database, API or publishing |
+| Data | generated from a seed, with planted faults | Public data sets have no known right answers, and don't change from day to day |
+| Right answers | computed by the generator in plain Python from its own list of events, and compared with DuckDB | Checking pqflow with pqflow would hide its mistakes |
+| Unsupported needs | each is a tiny project of its own in `gaps/` | One model that can't be planned would stop the main project |
+| Language of the tools | Python, only inside a container of the testbed | It has clients for all the servers. pqflow itself gets no dependency |
+
+## The company's systems
+
+| System | Kind | Holds | Planted problems |
+|---|---|---|---|
+| Web store | Postgres | customers, orders, lines, payments | soft deletes, updates in place, guest orders, local times without a zone |
+| Warehouse | MySQL | stock, movements, shipments, purchase receipts | rows deleted for real, only today's stock, other product codes |
+| Finance (ERP) | SQL Server | ledger, supplier invoices, accounts, cost centres | an account tree of uneven depth, late postings into a closed month |
+| Catalogue | MongoDB | products with variants, attributes, categories | nested lists of objects, fields that come and go, no reliable change time |
+| CRM | web API with OAuth | contacts, companies, consent | the same person three times, merges, erasure requests |
+| Billing | web API, cursor pages | memberships, invoices, refunds | amounts in cents, plan changes dated back |
+| Support | web API | tickets, and messages per ticket | one request per ticket, rate limits |
+| Click stream | JSON files in S3 | page views and campaign tags | events up to three days late, delivered twice, new fields |
+| Tills | CSV files per shop and day | sales | postcodes with leading zeros, `1.234,56`, Latin-1, a totals row at the end |
+| Carriers | fixed-width and XML files | tracking, freight bills | several record types in a file |
+| Planning | Excel | budget and targets by month | one column per month |
+| Exchange rates | CSV over HTTP | daily rates | none at weekends, one corrected later |
+| Shop register | SQLite | shops, opening hours, position | - |
+
+Results go to Postgres (reports), ClickHouse (product analytics), files in S3 (auditors) and the CRM's API (segments).
+
+Oracle, Cassandra, Flight SQL, ODBC, ADBC, Google Cloud and Azure are left out: their suites cover them, and Docker here
+has 8 GB for everything. Google Sheets needs a real account, so Excel stands in for it.
+
+## Ten days of business
+
+Day 0 is 18 months of history. Then each day changes the sources, and pqflow runs again.
+
+| Day | What happens | What it tests |
+|---|---|---|
+| 1 | a normal day | incremental runs, and models that should be skipped |
+| 2 | clicks two days late; yesterday's till file comes again | late and repeated data |
+| 3 | customers move; a product changes category | history (SCD type 2) |
+| 4 | an order for a customer that the CRM sends only on day 5 | a dimension that arrives late |
+| 5 | clicks have new fields; a column of the store is renamed | changing schemas |
+| 6 | 2% of the till rows are bad | whether the other 98% arrive |
+| 7 | the month closes; then a posting for the closed month | adjustments instead of rewriting |
+| 8 | a refund for an order 45 days old; a corrected exchange rate | late facts, restated numbers |
+| 9 | two people ask to be erased; the warehouse deletes rows | deletes everywhere, also in copies |
+| 10 | the run is killed halfway, the billing API is down, two schedules overlap | recovery |
+
+After each day:
+
+1. `pqflow run --test`, then `pqflow test`.
+2. Every report is compared with the right answers.
+3. Untouched models must have been skipped.
+
+After day 10 a second, empty output is built from scratch. **It must equal the one that grew day by day**, except for
+history that the sources no longer have. This one check finds most mistakes of incremental models.
+
+## The models
+
+About 70 models in four folders, with 5 to 8 steps between a source and a report.
+
+| Folder | About | Examples |
+|---|---|---|
+| `staging/` | 28 | one per table or file: names, types, UTC, no duplicates |
+| `conformed/` | 14 | `customer_identity` (the same person in five systems), `dim_customer` and `dim_product` with history, `dim_account` (tree), `dim_date` (4-4-5 calendar), `fx_daily` |
+| `facts/` | 14 | order lines, payments, stock movements, daily stock, the life of an order, sessions, ledger, membership changes |
+| `reports/` | 14 | see below |
+
+| Report | The hard part |
+|---|---|
+| Net revenue per day, in euros | returns, discounts split over lines to the cent, rates of the day |
+| Ledger against store against billing | three systems have to agree, and each difference needs a reason |
+| Gross margin | cost of goods first in, first out, with freight |
+| Recognised and deferred revenue | a yearly membership is earned per day; upgrades and refunds |
+| Membership revenue bridge | opening + new + expansion - contraction - churn = closing |
+| Marketing return | sessions, then credit shared over several campaigns |
+| Supplier invoices to block | order, receipt and invoice compared, with tolerances |
+| Stock-outs and slow stock | runs of days without stock |
+| Service level | working hours per country, holidays |
+| Customer 360 and segments | recency, frequency, value; sent back to the CRM |
+| Budget against actuals | a sheet with a column per month against daily facts |
+
+## Requirements
+
+What a real project needs, with what we expected on 29 December 2026. `requirements.toml` was made from these tables and is
+the list that counts from then on; `gaps.md` has the measured results.
+
+How we know it: **tried** on the released image 0.4.1 on 29 December 2026; **docs** of `main` at `5f49c35`; **open**:
+nobody knows until it is built.
+
+### A. Extract
+
+| ID | Requirement | Expected | How we know |
+|---|---|---|---|
+| A01 | Join tables of several databases in one model | native | docs |
+| A02 | Web APIs with pages and OAuth | native | docs |
+| A03 | Only new rows of a web API | native; not where the time is inside a filter text | docs |
+| A04 | One request per parent row, such as the messages of each ticket | gap | not in the docs |
+| A05 | GraphQL with pages | gap | docs |
+| A06 | Lists of objects from MongoDB as rows | gap: they arrive as JSON text, which SQL here can't take apart. A view in MongoDB helps | docs, tried |
+| A07 | Declare the column types of a CSV file | **wrong**: `00123` becomes `123`, and money becomes `DOUBLE` | tried |
+| A08 | A text that first appears after row 1,000 of a number column | workaround: the model fails, unless the header is read as a row, which makes all columns text | tried |
+| A09 | Numbers and dates as `1.234,56` and `31.12.2026` | workaround: read as text, convert in SQL | tried |
+| A10 | Files that aren't UTF-8 | gap | tried |
+| A11 | Lines before the header, totals at the end, rows of uneven length | gap | tried |
+| A12 | Fixed-width files with several record types | workaround: one text column, then `substr` | tried |
+| A13 | XML | gap; proposed not to do in issue 277 | docs, tried |
+| A14 | A JSON file that is one array, or a field with changing types | gap | tried |
+| A15 | Excel | native | docs |
+| A16 | Columns that come and go between files | native | docs |
+| A17 | The file name as a column, to know the shop and the day | gap | tried |
+| A18 | Files from SFTP | gap | not in the docs |
+| A19 | A change log with several, unordered changes per key | open: changes older than the newest one may be lost | docs |
+
+### B. Clean and match
+
+| ID | Requirement | Expected | How we know |
+|---|---|---|---|
+| B01 | Keep the newest of several copies | native: `QUALIFY` | tried |
+| B02 | Normalise phone numbers and email addresses | native | tried |
+| B03 | Compare names without accents (`Müller`, `Muller`) | workaround: `translate` with a list of accents; no `unaccent` or `normalize` | tried |
+| B04 | Similar names | workaround: `levenshtein` is there; `soundex` and Jaro-Winkler aren't | tried |
+| B05 | Groups of matches (A = B, B = C) | native: `WITH RECURSIVE`; its cost on many rows is unknown | tried |
+| B06 | The best value of each field, by trust in the system | native | tried |
+| B07 | Small lookup tables kept with the project | workaround: a CSV source | tried |
+| B08 | Local times to UTC, also in the hour that happens twice | native: `AT TIME ZONE`; of the hour that comes twice it takes the later one, as Postgres does | tried |
+| B09 | The last known rate for a weekend | native: `ASOF JOIN` | tried |
+| B10 | Bad rows aside, good rows on | gap: [issue 320](https://github.com/nandanthakur/pqflow/issues/320) | docs |
+| B11 | Pseudonyms with a secret key | gap: `sha256` but no HMAC, and `--vars` are stored in the state file | tried, docs |
+| B12 | Mark and mask personal data | gap: "Later" in issue 277 | docs |
+| B13 | One rule used by many models | gap: no macros or functions | tried |
+| B14 | Keys made from a hash | native | tried |
+| B15 | Whole-number keys that stay the same | gap: a model can't read its own last output | tried |
+
+### C. Dimensions
+
+| ID | Requirement | Expected | How we know |
+|---|---|---|---|
+| C01 | History when the source has a change time | native: `keep_history` | docs |
+| C02 | History when it has none, by comparing values | gap | tried |
+| C03 | Some columns with history, others without | workaround: two models | docs |
+| C04 | A placeholder for a customer that comes later | open | - |
+| C05 | A change that arrives after a newer one | **wrong**: rows older than the newest are not read | tried |
+| C06 | Trees of uneven depth | native: `WITH RECURSIVE` | tried |
+| C07 | Several categories per product, with weights | native | open |
+| C08 | Calendar with 4-4-5 months and holidays | native | tried |
+
+### D. Facts over time
+
+| ID | Requirement | Expected | How we know |
+|---|---|---|---|
+| D01 | Facts with the dimension as it was then | native | docs |
+| D02 | A daily picture of stock, when the source has only today's | **wrong**: a changed variable rebuilds the model whole, and the earlier days are lost | tried |
+| D03 | One row per order that fills up (ordered, sent, delivered) | open | - |
+| D04 | Late rows within some days | native: `lookback` | docs |
+| D05 | Late rows within weeks | native: `refresh` | docs |
+| D06 | Late rows **and** merging by key | gap: `unique_key` excludes `lookback` and `refresh` | tried |
+| D07 | A closed month that never changes, corrections in the next | open | - |
+| D08 | Erase a person everywhere, also in history, snapshots and published copies | gap: history is kept on purpose | docs |
+| D09 | Reports that depend on today's date | **wrong**: a model with `now()` is skipped as up to date | tried |
+| D10 | Run again for some past days only | open: a variable rebuilds the model whole | docs |
+
+### E. Business rules
+
+| ID | Requirement | Expected | How we know |
+|---|---|---|---|
+| E01 | Sessions from clicks | native | open |
+| E02 | Credit shared over several campaigns | native | open |
+| E03 | Membership revenue bridge | native | open |
+| E04 | Revenue earned per day, exact to the cent | native | open |
+| E05 | Cost first in, first out | workaround: overlap of running totals | open |
+| E06 | Moving average cost, where each row needs the one before | open: only `WITH RECURSIVE` | - |
+| E07 | Months in columns to rows, and back | workaround: `UNION ALL` and `FILTER`; `PIVOT` and `UNPIVOT` aren't there | tried |
+| E08 | A purchase path in order (view, cart, pay) | workaround: windows; `MATCH_RECOGNIZE` isn't there | tried |
+| E09 | The latest three orders of each customer | workaround: `ROW_NUMBER`; a joined subquery with `LIMIT` fails | tried |
+| E10 | Medians and percentiles, cohorts, segments | native | tried |
+| E11 | The nearest shop | workaround: the formula by hand | tried |
+| E12 | Runs of days without stock | native | open |
+| E13 | Matching with tolerances | native | open |
+| E14 | A forecast or a score from a model in Python | gap; proposed not to do in issue 277 | docs |
+
+### F. Quality
+
+| ID | Requirement | Expected | How we know |
+|---|---|---|---|
+| F01 | Checks of columns, relations and types | native | docs |
+| F02 | Systems have to agree, within a tolerance | native: tests in SQL | docs |
+| F03 | Fail only when more than 1% is bad | workaround: a test in SQL | docs |
+| F04 | Far fewer rows than on other days | gap: no history of runs | docs |
+| F05 | Bad data never replaces the output | gap: the Parquet file is replaced before it is tested | docs |
+| F06 | The run and the load time in each row | gap for the run; the time by `now()` | not in the docs |
+| F07 | A misspelled part of `pqflow.toml` is an error | **wrong**: `[seeds]` and `[hooks]` are ignored without a message | tried |
+
+### G. Load and operate
+
+| ID | Requirement | Expected | How we know |
+|---|---|---|---|
+| G01 | Only changed and deleted rows to a database and an API | native | docs |
+| G02 | One model to two destinations | workaround: a second model | docs |
+| G03 | Several tables that change together | gap | docs |
+| G04 | One file per country, or an Excel file | gap | docs |
+| G05 | Lists and structs to a database | gap: cast them first | docs |
+| G06 | Go on after a crash | native | docs |
+| G07 | Two schedules at the same time | gap: one run per output folder | docs |
+| G08 | Billing is down, and other reports still arrive | open: nothing new starts after a failure | docs |
+| G09 | Alerts and a history of runs | gap: "Later" in issue 277 | docs |
+| G10 | Descriptions and owners of tables | gap: "Later" in issue 277 | docs |
+| G11 | Something before or after a run, such as a grant | gap | not in the docs |
+| G12 | Undo a run in object storage | gap: snapshots are local | docs |
+| G13 | Joins larger than memory | gap: the build side has to fit | docs |
+
+Change capture from a database log and streaming are out: issue 277 proposes not to do them. A19 tests a change log
+that something else has written to files.
+
+## How a requirement is measured
+
+`requirements.toml` is the only list:
+
+```toml
+[D09]
+title = "Reports that depend on today's date"
+expect = "wrong"
+issue = ""                      # such as nandanthakur/pqflow#320
+```
+
+- **`native` and `workaround`** are proven by such a case too, or by the main project: the report equals the right answer.
+- **`gap` and `wrong`** have a case in `gaps/<ID>.toml`, a small project in one file, written the way a user would write it first, with the right
+  answer and the message or the wrong value that is expected.
+- **With the pinned pqflow, a result that differs from `expect` fails the command**, in both directions. So a gap that was
+  closed is noticed, and so is something that stopped working.
+- `gaps.md` is made from this: the wrong ones first, then gaps by the number of reports that need them, then detours by
+  the lines of SQL they cost.
+
+## Which pqflow is tested
+
+The testbed never builds pqflow. It runs an image, which has all the connectors that the company needs:
+
+| Image | For |
+|---|---|
+| `ghcr.io/nandanthakur/pqflow:<commit>` | the default, pinned in `pqflow-version`. pqflow publishes one when a change of its program reaches `main` |
+| `ghcr.io/nandanthakur/pqflow:v0.4.1` | a release |
+| `pqflow-dev-program:latest` | work that isn't merged: `docker build -t pqflow-dev-program:latest .` in a checkout of pqflow |
+
+- `./testbed run --pqflow <image>` takes another image than the pinned one. It then **reports** what differs from
+  `requirements.toml`, and doesn't fail for it. That answers "does my branch close D06, and does it break anything?".
+- **Raising the pin is a pull request of its own**, with the entries that changed. Its diff says what a new pqflow
+  brought.
+- A weekly run in CI tries `latest` and shows the difference.
+
+## Layout
+
+```
+pqflow-testbed/
+  README.md             how to run it, and how to add a requirement
+  testbed               the one command, a shell script that needs only Docker
+  compose.yml           the servers, with a memory limit for each
+  pqflow-version        the pinned image
+  requirements.toml
+  world/                generator, right answers, loader for the servers, the three web APIs; its Dockerfile
+  project/              pqflow.toml, models/, data_tests/
+  gaps/<ID>.toml        one small project per gap
+  check/                plays the days, compares
+  gaps.md               the result, committed, so that its history shows the progress
+  docs/                 this plan, and the rules of each report in words
+```
+
+`./testbed run` starts the servers, plays the days and removes everything; `./testbed gaps` runs only the small
+projects, most of which need no server. Generated data is never committed.
+
+Two sizes: `small`, some 300,000 rows, for every run, and `large`, some 50 million clicks, by hand, for memory and time.
+
+## Steps
+
+Each is one pull request, and useful even if the next never comes. Gaps come early, as they are cheap and tell the most.
+
+| | Builds | Done when |
+|---|---|---|
+| 1 | **The repository** with `./testbed gaps`, the pinned image, and **the small projects** for all gaps that need only files, `requirements.toml`, the comparison, a first `gaps.md` | every "tried" row above is measured with an image of `main` |
+| 2 | **One thin line through everything**: store and CRM, 6 models, one report, published to Postgres; right answers; days 0 and 1; `./testbed run` | the report equals the right answer on both days |
+| 3 | **All systems** with their planted problems, and `staging/` | every source is read, or its gap is measured |
+| 4 | **`conformed/`**: identity, history, trees, rates | matches are compared with the true persons: how many were missed, how many wrong |
+| 5 | **Money**: orders, stock, ledger, first in first out, earned revenue | the three systems agree to the cent |
+| 6 | **Growth**: sessions, campaigns, membership, segments, and all destinations | all reports are right on day 0 |
+| 7 | **Days 1 to 10**, failures included, and the comparison with a build from scratch | every requirement has a measured result |
+| 8 | **`large`**, and the weekly run in CI | time and memory of each model are in `gaps.md` |
+
+After step 1, and again after step 7, we go through `gaps.md` together: which gaps become issues, in which order, and
+which stay as they are. Issues go to pqflow's repository, and none is opened before that.
+
+## Risks
+
+- **Memory.** Postgres, MySQL, SQL Server, MongoDB, ClickHouse and MinIO run together in 8 GB. Each gets a limit. If that
+  isn't enough, ClickHouse starts only for its publish.
+- **Time can't be moved.** `freshness` and the `every` of `refresh` go by the real clock, so ten days in ten minutes can't
+  test them. They get small projects of their own, and what stays untested is listed in `gaps.md`.
+- **The right answers can be wrong too.** Each rule is written down in words before it is written twice, and a difference
+  is a question, not yet a bug of pqflow.
+- **The two repositories can drift apart.** A change of pqflow is only seen here once the pin is raised. The weekly run
+  shows it within days, but nothing here can stop a merge there.
+- **A gap is a regression test only here.** When pqflow closes one, its own tests need a case too.
+- **Size.** Steps 3 to 6 are most of the work. Each can be cut to fewer reports without changing the rest.
+
+## Not part of this
+
+- Closing any gap. That is work of its own, after the review.
+- A dashboard, a scheduler, or a comparison with dbt or other tools.
+
+## Where the requirements come from
+
+- [Kimball Group, "Subsystems of ETL Revisited"](https://www.kimballgroup.com/2007/10/subsystems-of-etl-revisited/): the
+  34 parts of an ETL system. Sections B to G follow it: error events, deduplication, trees, bridge tables, late data.
+- [TPC-DI, the paper of its authors](http://www.vldb.org/pvldb/vol7/p1367-poess.pdf): XML, files with several record types,
+  one historical load and then daily ones.
+- [A warehouse design for a SaaS company](https://datadank.com/data-engineering/system-design/cloud-data-warehouse-platform/):
+  the revenue bridge, billing to the cent, closed months, waiting only for the source that is late.
+- [An example of matching CRM and ERP customers](https://github.com/Hakian14/crm-erp-etl-pipeline): groups of matches, the best
+  value per field, quarantine.
+- [Erasure in data pipelines](https://thedatagovernor.com/gdpr-right-to-erasure/): copies and backups count too.
+- [Issue 277](https://github.com/nandanthakur/pqflow/issues/277), pqflow's own list.
+
+The company's reports, the planted faults and the requirements without a source here are Claude's general knowledge of such
+projects, not a survey. If you know a real one, its list is worth more than this one.
