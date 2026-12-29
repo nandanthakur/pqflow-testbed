@@ -317,7 +317,8 @@ say the time in Berlin.
 
 | Model | A row is | Rules |
 |---|---|---|
-| `stg_till_sales` | a line of a receipt | A file can come again, and then the new one counts. The lines above the header, the header and the total aren't sales. `1.234,56` is 1234.56. What was brought back has a quantity and an amount below zero. A postcode is text (`01067`), and NULL when the customer didn't say |
+| `stg_till_sales` | a line of a receipt that can be read | A file can come again, and then the new one counts. The lines above the header, the header and the total aren't sales. `1.234,56` is 1234.56. What was brought back has a quantity and an amount below zero. A postcode is text (`01067`), and NULL when the customer didn't say |
+| `rejected_till_sales` | a line of a receipt that can't be read | with its `text` as it is in the file and the `reason`, the first of `time`, `quantity` and `amount` that isn't one. It is in no report until the shop sends the file again. A test fails when it is more than one line in twenty on a day |
 | `stg_shops` | a shop | - |
 | `stg_shipments` | a parcel that the carrier picked up | the records with `S` |
 | `stg_shipment_events` | something that happened to a parcel | the records with `E`. `PUP` is picked up, `DLV` delivered, `RET` brought back |
@@ -326,7 +327,7 @@ say the time in Berlin.
 | `stg_clicks` | a page that a visitor opened | Once, also when the tracker sent it twice: the copy that was received first counts. Late ones are there too. The path has no address and no tags. The campaign is on the first page of a visit only, and NULL without one. `device` is NULL before March 2026. `day` is the date of `occurred_at` in UTC |
 | `stg_exchange_rates` | a currency on a day | units for one euro. No row for a weekend |
 
-Two more things have to agree: the lines of each till file with the total at its end, and the records of the carrier with the
+Two more things have to agree: the lines of each till file with the total at its end, if none of them was rejected, and the records of the carrier with the
 numbers at the end of its files.
 
 ## What is in the warehouse, in finance and in the catalogue

@@ -25,7 +25,7 @@ from world.billing import Billing, BillingApi
 from world.crm import Crm
 from world.dimensions import ALWAYS, Dimensions
 from world.databases import Databases, connected, urls
-from world.files import Files
+from world.files import OF_TILLS, Files
 from world.office import Rate
 from world.payments import Payments
 from world.s3 import REGION, Bucket
@@ -38,7 +38,7 @@ PROJECT = ROOT / ".project"  # a copy, as the company changes its project while 
 CHANGES = ROOT / "check" / "changes"  # the files that it writes anew, in a folder for each such day
 SERVER = "postgres://postgres@postgres:5432"
 S3_HOST = "s3:9000"
-SEED, LAST_DAY = 1, 5
+SEED, LAST_DAY = 1, 7
 SHOWN = 5
 # The models that are copied to the dashboards, and their tables.
 DASHBOARDS = {
@@ -55,7 +55,7 @@ RUN = ["pqflow", "run", "--test", "--results", "../.work/results.json"]
 PREPARE = ["python", "prepare.py", "../.work/incoming", "../.work/prepared"]
 # pqflow can see whether files have changed, but not a database, SQLite included, or a web server.
 READS_FILES = {
-    "stg_till_sales",
+    *OF_TILLS,
     "stg_shipments",
     "stg_shipment_events",
     "stg_freight_charges",

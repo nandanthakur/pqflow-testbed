@@ -4,7 +4,9 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
-from world.tills import AS_BEFORE, OFFLINE, OFFLINE_DAY, Sale, as_file, deliver, german
+from world.tills import (
+    AS_BEFORE, BAD, BAD_DAY, CORRECTED, OFFLINE, OFFLINE_DAY, Sale, as_file, deliver, german, with_a_mistake,
+)
 
 NOON = datetime(2026, 7, 1, 10)  # in UTC; 12:00 in Berlin
 
@@ -36,7 +38,7 @@ class Tills(unittest.TestCase):
             files = sorted(Path(folder).glob("KOE/*"))
             self.assertEqual([file.name for file in files], ["2026-07-04.csv"])
             self.assertIn(b"K\xf6ln", files[0].read_bytes())
-        self.assertEqual({row.sold_at.date() for file in found.values() for row in file}, {date(2026, 7, 4)})
+        self.assertEqual({row.sold_at.date() for file in found.values() for row in file.sales}, {date(2026, 7, 4)})
 
 
 class FilesThatComeAgain(unittest.TestCase):
@@ -53,5 +55,25 @@ class FilesThatComeAgain(unittest.TestCase):
         again = {shop for shop, day in second if day == OFFLINE_DAY}
         self.assertEqual(again, {OFFLINE, AS_BEFORE})
         self.assertEqual(before[f"{AS_BEFORE} {OFFLINE_DAY}"], after[f"{AS_BEFORE} {OFFLINE_DAY}"])
-        whole, short = (len(found[OFFLINE, OFFLINE_DAY]) for found in (second, first))
+        whole, short = (len(found[OFFLINE, OFFLINE_DAY].sales) for found in (second, first))
         self.assertGreater(whole, short)
+
+    def test_a_bad_line_is_put_aside_until_the_file_comes_again(self):
+        first, before = self.arrive(BAD_DAY)
+        rejected = {shop: [row.reason for row in file.rejected] for (shop, _), file in first.items() if file.rejected}
+        self.assertEqual(rejected, {shop: [reason] for shop, reason in BAD.items()})
+        for (shop, day), file in first.items():
+            lines = before[f"{shop} {day}"].decode("latin-1").splitlines()
+            self.assertEqual(len(lines), 4 + len(file.sales) + len(file.rejected))
+            self.assertTrue(all(row.text in lines for row in file.rejected))
+        second, _ = self.arrive(BAD_DAY + timedelta(days=1))
+        self.assertEqual({shop for shop, day in second if day == BAD_DAY}, {CORRECTED})
+        old, new = first[CORRECTED, BAD_DAY], second[CORRECTED, BAD_DAY]
+        self.assertEqual((new.sales[1:], new.rejected), (old.sales, []))
+
+    def test_a_mistake_changes_one_cell(self):
+        line = "7;1;12:00;HO-0001;Kocher;1;1.234,50;01067"
+        self.assertEqual(
+            [with_a_mistake(line, reason) for reason in ("amount", "time", "quantity")],
+            [line.replace("4,50", "4,5O"), line.replace("12:00", "25:61"), line.replace(";1;1.234", ";;1.234")],
+        )

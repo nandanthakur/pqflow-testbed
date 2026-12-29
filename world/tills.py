@@ -9,11 +9,16 @@ from pathlib import Path
 from world.company import BERLIN
 from world.office import SHOPS
 
+HEADERS = 3  # lines before the first sale
 NAMES = ["Zelt Größe L", 'Schlafsack "Fjäll"', "Kocher", "Rucksack 40 l", "Stirnlampe", "Wanderstöcke"]
 # On this day a till was offline, and its last receipt is missing in the file. The next day both files come again, one
 # as it was and one complete.
 OFFLINE_DAY = date(2026, 7, 1)
 OFFLINE, AS_BEFORE = "HAM", "BER"
+# On this day somebody opened three files in an editor. One of them is corrected on the next.
+BAD_DAY = date(2026, 7, 6)
+BAD = {"BER": "amount", "HAM": "time", "KOE": "quantity"}
+CORRECTED = "BER"
 POSTCODES = ["01067", "04109", "20095", "50667", "80331", "99084"]
 
 
@@ -48,7 +53,25 @@ def sales(seed: int, shop: str, day: date) -> list[Sale]:
     return found
 
 
-def deliver(folder: Path, seed: int, days: list[date]) -> dict[tuple[str, date], list[Sale]]:
+@dataclass(frozen=True)
+class Rejected:
+    """A line that has something in it that can't be read."""
+
+    shop_id: str
+    day: date
+    reason: str
+    text: str
+
+
+@dataclass(frozen=True)
+class Content:
+    """What a file says, line by line."""
+
+    sales: list[Sale]
+    rejected: list[Rejected]
+
+
+def deliver(folder: Path, seed: int, days: list[date]) -> dict[tuple[str, date], Content]:
     """Write a file for each shop and day, but not for Sundays, and those that come again. Returns what is in them."""
     delivered = {}
     for shop in SHOPS:
@@ -58,8 +81,15 @@ def deliver(folder: Path, seed: int, days: list[date]) -> dict[tuple[str, date],
                 rows = sales(seed, shop.id, of_day)
                 if (shop.id, of_day, day) == (OFFLINE, OFFLINE_DAY, OFFLINE_DAY):
                     rows = [row for row in rows if row.receipt != rows[-1].receipt]
-                (folder / shop.id / f"{of_day}.csv").write_bytes(as_file(shop.name, of_day, rows).encode("latin-1"))
-                delivered[shop.id, of_day] = rows
+                lines = as_file(shop.name, of_day, rows).splitlines()
+                rejected = []
+                if of_day == day == BAD_DAY and shop.id in BAD:
+                    reason = BAD[shop.id]
+                    lines[HEADERS] = with_a_mistake(lines[HEADERS], reason)
+                    rows, rejected = rows[1:], [Rejected(shop.id, of_day, reason, lines[HEADERS])]
+                text = "".join(f"{line}\n" for line in lines)
+                (folder / shop.id / f"{of_day}.csv").write_bytes(text.encode("latin-1"))
+                delivered[shop.id, of_day] = Content(rows, rejected)
     return delivered
 
 
@@ -68,7 +98,22 @@ def arriving(shop: str, day: date) -> list[date]:
     again = []
     if day == OFFLINE_DAY + timedelta(days=1) and shop in (OFFLINE, AS_BEFORE):
         again = [OFFLINE_DAY]
+    if day == BAD_DAY + timedelta(days=1) and shop == CORRECTED:
+        again = [BAD_DAY]
     return again + ([day] if day.weekday() != 6 else [])
+
+
+def with_a_mistake(line: str, reason: str) -> str:
+    """A letter O for a zero, a time that no clock shows, or nothing."""
+    cells = line.split(";")
+    match reason:
+        case "amount":
+            cells[6] = f"{cells[6][:-1]}O"
+        case "time":
+            cells[2] = "25:61"
+        case "quantity":
+            cells[5] = ""
+    return ";".join(cells)
 
 
 def as_file(shop: str, day: date, rows: list[Sale]) -> str:

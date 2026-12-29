@@ -305,6 +305,9 @@ kind = ["not_null"]
 [tests.stg_till_sales]
 shop_id = ["not_null", { relationships = { table = "stg_shops", column = "shop_id" } }]
 
+[tests.rejected_till_sales]
+shop_id = ["not_null", { relationships = { table = "stg_shops", column = "shop_id" } }]
+
 [tests.stg_shops]
 shop_id = ["not_null", "unique"]
 
