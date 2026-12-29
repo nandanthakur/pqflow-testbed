@@ -221,6 +221,11 @@ average_cost = ["not_null"]
 [tests.fct_daily_stock]
 quantity = [{ range = { min = 0 } }]
 
+[tests.fct_earned_revenue]
+document = ["not_null"]
+first_day = ["not_null"]
+euros = ["not_null"]
+
 [tests.rep_supplier_invoices]
 invoice = ["not_null", "unique"]
 
