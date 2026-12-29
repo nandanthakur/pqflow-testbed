@@ -56,3 +56,18 @@ without a zone.
 | `stg_supplier_invoices` | an invoice of a supplier | as it is now: `open`, and `paid` once it is due |
 | `stg_products` | a product | the weight is in grams, whether it was typed as `300 g` or as `2.5`, which means kilograms. The categories are joined with ` > `, the widest first. Without a word about it, a product is on sale |
 | `stg_product_variants` | an item | `ean` is the code on its box, a text with a zero in front, and the only name that the warehouse knows |
+
+## What billing and support say
+
+Again a row for each thing that they have, times in UTC without a zone, and amounts in whole units of the currency, not in cents.
+
+| Model | A row is | Rules |
+|---|---|---|
+| `stg_memberships` | a membership | as it is now. `ended_at` is NULL while it is `active` |
+| `stg_plan_changes` | a change to another plan | `effective_at` is when it counts from, which can be days before `created_at` |
+| `stg_membership_invoices` | a charge | for a period, or for the rest of one after an upgrade. `period_end` is the first day after it |
+| `stg_refunds` | money paid back | for the rest of a period, after a downgrade or when a yearly membership ends. A membership never gets back more than it paid |
+| `stg_tickets` | a ticket | as it is now: `open` when the customer waits, `pending` when support does, `solved` |
+| `stg_ticket_messages` | a message | its text as it was written, with its line breaks |
+
+`created` is `created_at` in seconds since 1970, as billing has it. pqflow asks for new rows by it.
