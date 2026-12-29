@@ -1,10 +1,11 @@
-"""Everything that arrives as a file or from the bank, day after day, and what the staging models should make of it."""
+"""Everything that arrives as a file, in S3 or from the bank, day after day, and what the staging models should make of it."""
 
+from collections.abc import Callable
 from dataclasses import astuple, dataclass, field
 from datetime import date
 from pathlib import Path
 
-from world import carrier, office, tills
+from world import carrier, clicks, office, tills
 from world.company import State
 
 
@@ -13,6 +14,7 @@ class Files:
     """`right` has the rows of each staging model so far. Files that have arrived never change."""
 
     folder: Path
+    put: Callable[[str, bytes], None]  # a file into the bucket
     seed: int
     right: dict[str, list[tuple]] = field(default_factory=dict)
     rates: bytes = b""
@@ -32,6 +34,7 @@ class Files:
             "stg_shipments": from_carrier.shipments,
             "stg_shipment_events": from_carrier.events,
             "stg_freight_charges": from_carrier.charges,
+            "stg_clicks": clicks.deliver(self.put, self.seed, days),
             "stg_exchange_rates": office.rates(self.seed, days),
         }
         for model, rows in new.items():

@@ -18,15 +18,24 @@ from world.answers import Rows, as_rows, revenue_per_day
 from world.bank import Bank
 from world.crm import Crm
 from world.files import Files
+from world.s3 import REGION, Bucket
 
 ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / ".work"
 SERVER = "postgres://postgres@postgres:5432"
+S3_HOST = "s3:9000"
 SEED, LAST_DAY = 1, 1
 SHOWN = 5
 PREPARE = ["python", "prepare.py", "../.work/incoming", "../.work/prepared"]
 # pqflow can see whether files have changed, but not a database, SQLite included, or a web server.
-READS_FILES = {"stg_till_sales", "stg_shipments", "stg_shipment_events", "stg_freight_charges", "stg_budget"}
+READS_FILES = {
+    "stg_till_sales",
+    "stg_shipments",
+    "stg_shipment_events",
+    "stg_freight_charges",
+    "stg_budget",
+    "stg_clicks",
+}
 
 
 class Failed(Exception):
@@ -54,8 +63,11 @@ def execute(environment: dict[str, str], day: int, *command: str) -> None:
 
 def from_parquet(model: str) -> Rows:
     """What pqflow wrote, read by DuckDB."""
-    path = str(WORK / "out" / f"{model}.parquet")
-    return duckdb.connect().execute("SELECT * FROM read_parquet(?)", [path]).fetchall()
+    folder = WORK / "out" / model
+    # A partitioned model is a folder with one for each value, whose name has the last column.
+    path = f"{folder}/*/*.parquet" if folder.is_dir() else f"{folder}.parquet"
+    query = "SELECT * FROM read_parquet(?, hive_partitioning = ?)"
+    return duckdb.connect().execute(query, [path, folder.is_dir()]).fetchall()
 
 
 def from_postgres() -> Rows:
@@ -91,7 +103,7 @@ def has_skipped(expected: set[str]) -> bool:
     return skipped == expected
 
 
-def play(crm: Crm, bank: Bank) -> bool:
+def play(crm: Crm, bank: Bank, bucket: Bucket) -> bool:
     environment = {
         "STORE_URL": f"{SERVER}/store?sslmode=disable",
         "REPORTS_URL": f"{SERVER}/reports?sslmode=disable",
@@ -99,11 +111,17 @@ def play(crm: Crm, bank: Bank) -> bool:
         "CRM_CLIENT_ID": crm.client_id,
         "CRM_CLIENT_SECRET": crm.client_secret,
         "RATES_URL": bank.url,
+        "AWS_ACCESS_KEY_ID": bucket.key,
+        "AWS_SECRET_ACCESS_KEY": bucket.secret,
+        "AWS_REGION": REGION,
+        "AWS_ENDPOINT": f"http://{bucket.host}",
+        "AWS_ALLOW_HTTP": "true",
     }
     with psycopg.connect(f"{SERVER}/postgres", autocommit=True) as server:
         server.execute("CREATE DATABASE store")
         server.execute("CREATE DATABASE reports")
-    files = Files(WORK / "incoming", SEED)
+    bucket.create()
+    files = Files(WORK / "incoming", bucket.put, SEED)
     good = True
     # Nothing is prepared: the loader's temporary table has other columns each time.
     with psycopg.connect(f"{SERVER}/store", autocommit=True, prepare_threshold=None) as connection:
@@ -142,9 +160,10 @@ def main() -> int:
     shutil.rmtree(WORK, ignore_errors=True)
     WORK.mkdir()
     started = time.monotonic()
+    bucket = Bucket(S3_HOST, "halden", os.environ["S3_KEY"], os.environ["S3_SECRET"])
     try:
         with Crm(port=8080) as crm, Bank(port=8081) as bank:
-            good = play(crm, bank)
+            good = play(crm, bank, bucket)
     except Failed as error:
         print(f"  ✗ {error}")
         good = False

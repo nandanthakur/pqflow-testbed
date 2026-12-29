@@ -18,6 +18,9 @@ budget = { path = "../.work/incoming/budget.xlsx", sheet = "Budget 2026" }
 exchange_rates = { path = "${RATES_URL}", format = "csv" }
 shops = { type = "sqlite", connection = "../.work/incoming/shops.db", table = "shops" }
 
+# A folder per day, dt=2026-07-01, with what the tracker received on it.
+clicks = { path = "s3://halden/clicks/", format = "json", compression = "gzip" }
+
 [sources.crm_contacts]
 type = "http_api"
 url = "${CRM_URL}/contacts"
@@ -73,3 +76,7 @@ code = ["not_null", { accepted_values = ["PUP", "DLV", "RET"] }]
 [tests.stg_freight_charges]
 tracking = ["not_null", { relationships = { table = "stg_shipments", column = "tracking" } }]
 euros = ["not_null"]
+
+[tests.stg_clicks]
+event_id = ["not_null", "unique"]
+occurred_at = ["not_null"]
