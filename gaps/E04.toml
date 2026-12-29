@@ -1,0 +1,35 @@
+# Ten euros for three days are 3.33, 3.34 and 3.33: the sum so far is rounded, not each day. After the first day the customer
+# leaves and gets 6.67 back. Spread over the two days that are left, it takes back exactly what they would have earned.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+documents = "data/documents.csv"
+'''
+model = '''
+WITH spread AS (
+  SELECT
+    id, first_day, amount, period_end - first_day AS days,
+    CAST(unnest(generate_series(first_day, period_end - 1, INTERVAL '1 day')) AS DATE) AS day
+  FROM (SELECT id, first_day, period_end, CAST(amount AS DECIMAL(6, 2)) AS amount FROM documents) d
+), earned AS (
+  SELECT day, round(amount * (day - first_day + 1) / days, 2) - round(amount * (day - first_day) / days, 2) AS euros
+  FROM spread
+)
+SELECT day, CAST(sum(euros) AS DECIMAL(6, 2)) AS euros FROM earned GROUP BY day
+'''
+right = [
+  ["2026-06-01", "3.33"],
+  ["2026-06-02", "0.00"],
+  ["2026-06-03", "0.00"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/documents.csv" = '''
+id,first_day,period_end,amount
+invoice,2026-06-01,2026-06-04,10.00
+refund,2026-06-02,2026-06-04,-6.67
+'''

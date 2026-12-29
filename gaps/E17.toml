@@ -1,0 +1,48 @@
+# What was paid and what was earned, one below the other: each part fills one column and puts a 0 into the other. In the second
+# part the 0 gets the name of the first part's column, `euros`, and collides with the real `euros` beside it.
+# The detour gives the columns of the second part the names of the first.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+paid = "data/paid.csv"
+earned = "data/earned.csv"
+'''
+model = "SELECT day, euros, 0 AS earned FROM paid UNION ALL SELECT day, 0, euros FROM earned"
+right = [["1", "30", "0"], ["2", "0", "10"]]
+error = "Schema contains qualified field name earned.euros and unqualified field name euros which would be ambiguous"
+
+[[obvious.day]]
+[obvious.day.files]
+"data/paid.csv" = '''
+day,euros
+1,30
+'''
+"data/earned.csv" = '''
+day,euros
+2,10
+'''
+
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+paid = "data/paid.csv"
+earned = "data/earned.csv"
+'''
+model = "SELECT day, euros, 0 AS earned FROM paid UNION ALL SELECT day, 0 AS euros, euros AS earned FROM earned"
+right = [["1", "30", "0"], ["2", "0", "10"]]
+
+[[detour.day]]
+[detour.day.files]
+"data/paid.csv" = '''
+day,euros
+1,30
+'''
+"data/earned.csv" = '''
+day,euros
+2,10
+'''

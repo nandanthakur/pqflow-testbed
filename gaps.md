@@ -2,7 +2,7 @@
 
 Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3e7bcbd6f9fcf03e0d0c`. Don't edit it.
 
-54 of 91 requirements are measured: 8 wrong, 10 gap, 14 workaround, 22 native.
+56 of 92 requirements are measured: 8 wrong, 10 gap, 15 workaround, 23 native.
 
 ## Wrong, without an error
 
@@ -49,6 +49,7 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | E08 | A purchase path in order (view, cart, pay) | Unsupported ast node MatchRecognize | [yes](gaps/E08.toml) | - |
 | E09 | The latest three orders of each customer | OuterReferenceColumn | [yes](gaps/E09.toml) | - |
 | E11 | The nearest shop | Invalid function 'st_distance' | [yes](gaps/E11.toml) | - |
+| E17 | Amounts of two models below each other, each in a column of its own | Schema contains qualified field name earned.euros and unqualified field name euros which would be ambiguous | [yes](gaps/E17.toml) | - |
 | F03 | Fail only when more than 1% is bad | error_if | [yes](gaps/F03.toml) | - |
 
 ## Works
@@ -70,6 +71,7 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | D01 | Facts with the dimension as it was then | the right rows | - | - |
 | D03 | One row per order that fills up (ordered, sent, delivered) | the right rows | - | - |
 | D07 | A closed month that never changes, corrections in the next | the right rows | - | - |
+| E04 | Revenue earned per day, exact to the cent | the right rows | - | - |
 | E05 | Cost first in, first out | the right rows | - | - |
 | E06 | Moving average cost, where each row needs the one before | the right rows | - | - |
 | E10 | Medians and percentiles, cohorts, segments | the right rows | - | - |
@@ -100,7 +102,6 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | E01 | Sessions from clicks | native |
 | E02 | Credit shared over several campaigns | native |
 | E03 | Membership revenue bridge | native |
-| E04 | Revenue earned per day, exact to the cent | native |
 | E14 | A forecast or a score from a model in Python | gap |
 | F01 | Checks of columns, relations and types | native |
 | F04 | Far fewer rows than on other days | gap |

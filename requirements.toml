@@ -291,6 +291,10 @@ title = "Tax on an amount, exact to the cent"
 expect = "wrong"
 issue = "nandanthakur/pqflow#334"
 
+[E17]
+title = "Amounts of two models below each other, each in a column of its own"
+expect = "workaround"
+
 [F01]
 title = "Checks of columns, relations and types"
 expect = "native"
