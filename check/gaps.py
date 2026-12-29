@@ -20,6 +20,15 @@ def measure_file(path: Path) -> Outcome:
         return Outcome("broken", f"{type(error).__name__}: {error}")
 
 
+def by_the_run(requirements: dict) -> dict[str, Outcome]:
+    """Those that need the company's servers. `./testbed run` fails when these models aren't as expected."""
+    return {
+        i: Outcome(wanted["expect"], f"`./testbed run` checks it with {', '.join(wanted['by'])}")
+        for i, wanted in requirements.items()
+        if "by" in wanted
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="./testbed gaps")
     parser.add_argument("ids", nargs="*", help="only these requirements, such as A07")
@@ -32,6 +41,8 @@ def main() -> int:
     unknown = sorted((set(options.ids) - set(paths)) | (set(paths) - set(requirements)))
     if unknown:
         parser.error(f"no case or no requirement: {', '.join(unknown)}")
+    if both := sorted(set(paths) & set(by_the_run(requirements))):
+        parser.error(f"a case and `by`: {', '.join(both)}")
     chosen = {i: path for i, path in paths.items() if not options.ids or i in options.ids}
 
     with ThreadPoolExecutor(PARALLEL) as pool:
@@ -49,7 +60,7 @@ def main() -> int:
 
     broken = any(outcome.result == "broken" for outcome in outcomes.values())
     if options.pinned and not options.ids and not broken:
-        (ROOT / "gaps.md").write_text(render(options.image, requirements, outcomes), encoding="utf-8")
+        (ROOT / "gaps.md").write_text(render(options.image, requirements, outcomes | by_the_run(requirements)), encoding="utf-8")
     return 1 if options.pinned and different else 0
 
 

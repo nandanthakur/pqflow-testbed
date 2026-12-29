@@ -19,6 +19,7 @@ class Files:
     orders: Iterable[Order] = ()  # all until the last day, for the visits that lead to them
     right: dict[str, list[tuple]] = field(default_factory=dict)
     rates: bytes = b""
+    clicks: int = 0  # files in the bucket, one for each day
 
     def arrive(self, days: list[date], state: State) -> set[str]:
         """Write the files of these days. Returns the models for which there is something new."""
@@ -38,6 +39,7 @@ class Files:
             "stg_clicks": clicks.deliver(self.put, self.seed, days, self.orders),
             "stg_exchange_rates": office.rates(self.seed, days),
         }
+        self.clicks += len(days)
         for model, rows in new.items():
             self.right.setdefault(model, []).extend(astuple(row) for row in rows)
         self.rates = office.rates_as_csv([office.Rate(*row) for row in self.right["stg_exchange_rates"]])

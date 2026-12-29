@@ -2,7 +2,7 @@
 
 Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3e7bcbd6f9fcf03e0d0c`. Don't edit it.
 
-90 of 96 requirements are measured: 12 wrong, 18 gap, 26 workaround, 34 native.
+94 of 96 requirements are measured: 12 wrong, 19 gap, 26 workaround, 37 native.
 
 ## Wrong, without an error
 
@@ -33,6 +33,7 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | A14 | A JSON file that is one array, or a field with changing types | Expected JSON record to be an object | - | - |
 | A17 | The file name as a column, to know the shop and the day | No field named filename | - | - |
 | A18 | Files from SFTP | unsupported location 'sftp:// | - | - |
+| A21 | Download only the new files of a folder in object storage | `./testbed run` checks it with stg_clicks | - | nandanthakur/pqflow#331 |
 | B11 | Pseudonyms with a secret key | Invalid function 'hmac' | - | - |
 | B12 | Mark and mask personal data | unknown field `personal` | - | - |
 | B13 | One rule used by many models | only supports a single SQL statement | - | - |
@@ -80,6 +81,9 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | ID | Requirement | What happens | Detour | Issue |
 |---|---|---|---|---|
 | A01 | Join tables of several databases in one model | the right rows | - | - |
+| A02 | Web APIs with pages and OAuth | `./testbed run` checks it with stg_crm_contacts | - | - |
+| A03 | Only new rows of a web API | `./testbed run` checks it with stg_crm_contacts | - | - |
+| A15 | Excel | `./testbed run` checks it with stg_budget | - | - |
 | A16 | Columns that come and go between files | the right rows | - | - |
 | B01 | Keep the newest of several copies | the right rows | - | - |
 | B02 | Normalise phone numbers and email addresses | the right rows | - | - |
@@ -118,9 +122,5 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 
 | ID | Requirement | Expected |
 |---|---|---|
-| A02 | Web APIs with pages and OAuth | native |
-| A03 | Only new rows of a web API | native |
-| A15 | Excel | native |
-| A21 | Download only the new files of a folder in object storage | gap |
 | G06 | Go on after a crash | native |
 | G07 | Two schedules at the same time | gap |

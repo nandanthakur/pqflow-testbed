@@ -30,6 +30,7 @@ from world.office import Rate
 from world.payments import Payments
 from world.s3 import REGION, Bucket
 from world.support import SupportApi
+from world.traffic import Traffic
 
 ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / ".work"
@@ -157,6 +158,19 @@ def is_right(where: str, right: Rows, found: Rows) -> bool:
     return not wrong
 
 
+def is_count(what: str, right: int, found: int) -> bool:
+    print(f"  {'✓' if found == right else '✗'} {what}: {found:,}" + ("" if found == right else f", right is {right:,}"))
+    return found == right
+
+
+def new_contacts(before: company.State | None, now: company.State) -> int:
+    """How many the CRM has to send: on the first day all, and then those since the newest change that pqflow knows."""
+    if before is None:
+        return len(now.contacts)
+    newest = max(contact.updated_at for contact in before.contacts.values())
+    return sum(contact.updated_at >= newest for contact in now.contacts.values())
+
+
 def finds_the_persons(true: dict[int, int]) -> bool:
     """How well the rules do, also when the model follows them. The generator knows who everybody is."""
     score = identity.score(true, {record: person for record, _, person in from_parquet("customer_identity")})
@@ -176,7 +190,9 @@ def has_skipped(expected: set[str]) -> bool:
     return skipped == expected
 
 
-def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bucket, databases: Databases) -> bool:
+def play(
+    crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bucket, traffic: Traffic, databases: Databases
+) -> bool:
     environment = {
         "STORE_URL": f"{SERVER}/store?sslmode=disable",
         "REPORTS_URL": f"{SERVER}/reports?sslmode=disable",
@@ -193,7 +209,7 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
         "AWS_ACCESS_KEY_ID": bucket.key,
         "AWS_SECRET_ACCESS_KEY": bucket.secret,
         "AWS_REGION": REGION,
-        "AWS_ENDPOINT": f"http://{bucket.host}",
+        "AWS_ENDPOINT": traffic.url,
         "AWS_ALLOW_HTTP": "true",
     } | urls(os.environ["MSSQL_PASSWORD"])
     with psycopg.connect(f"{SERVER}/postgres", autocommit=True) as server:
@@ -233,7 +249,8 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
             print(f"    support was asked {desk.requests} times for {len(desk.tickets)} tickets")
             billing.requests = 0
             execute(environment, day, "pqflow", "run", "--test", "--results", "../.work/results.json")
-            print(f"    the CRM sent {crm.sent} of {len(now.contacts)} contacts, billing was asked {billing.requests} times")
+            print(f"    billing was asked {billing.requests} times")
+            good &= is_count("contacts that the CRM sent", new_contacts(before, now), crm.sent)
             # Every day somebody writes to support.
             good &= has_skipped(set() if day == 0 else READS_FILES - new - {"stg_ticket_messages"})
             execute(environment, day, "pqflow", "test")
@@ -261,11 +278,14 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
             good &= is_right("published", report, from_postgres())
             good &= destinations_are_right(right, bucket, crm, segments, changed)
             crm.received = 0
+            traffic.read.clear()
             # A scheduler that runs twice must not count anything twice, or build again what hasn't changed.
             execute(environment, day, *PREPARE)
             execute(environment, day, *FETCH)
             execute(environment, day, "pqflow", "run", "--results", "../.work/results.json")
             good &= has_skipped(READS_FILES)
+            # A21, issue 331: nothing is new, and pqflow gets every file of the clicks all the same.
+            good &= is_count("files of clicks read again", files.clicks, traffic.files("halden/clicks"))
             good &= is_right("published, after a second run", report, from_postgres())
             good &= destinations_are_right(right, bucket, crm, segments, 0)
             before = now
@@ -286,9 +306,10 @@ def main() -> int:
             Bank(port=8081) as bank,
             BillingApi(Billing(SEED), port=8082) as billing,
             SupportApi(port=8083) as desk,
+            Traffic(S3_HOST, port=8084) as traffic,
             connected(SEED) as databases,
         ):
-            good = play(crm, bank, billing, desk, bucket, databases)
+            good = play(crm, bank, billing, desk, bucket, traffic, databases)
     except Failed as error:
         print(f"  ✗ {error}")
         good = False
