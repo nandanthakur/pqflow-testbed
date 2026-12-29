@@ -4,7 +4,7 @@ A made-up company, Halden Outdoor, whose whole ETL runs on [pqflow](https://gith
 pqflow can't do yet. [gaps.md](gaps.md) has the results, and [docs/design.md](docs/design.md) the plan. So far there are
 the small cases for single requirements, and a part of the company: its store, its CRM,
 its warehouse, finance and catalogue, billing and support, everything that arrives as a file and the click stream in S3, with
-69 models, 14 of them reports.
+76 models, 14 of them reports, and it goes on to a Postgres and a ClickHouse database, files in S3 and the CRM.
 
 You need Docker and nothing else:
 
@@ -56,6 +56,8 @@ minutes and needs the internet: there are no images of it any more. It also star
 | `world/service.py` | the right working hours until an answer, hour by hour, and the service level |
 | `world/planning.py` | the right budget against what happened |
 | `world/shelves.py` | the right slow stock, and which items matter |
+| `world/exports.py` | the right files of orders, and which segments the CRM has to know |
+| `world/clickhouse.py` | reads what pqflow published for the dashboards |
 | `world/dimensions.py` | the right history of customers and products, the tree of accounts, the calendar and the daily rates |
 | `project/` | the pqflow project. `prepare.py` runs before pqflow and converts what it can't read yet; each part names its requirement. `create_views.py` makes the views in MongoDB, `fetch_messages.py` gets the messages of support |
 | `check/play.py` | plays the days and compares |
@@ -75,6 +77,9 @@ way around it, if there is one. The model is always called `report`.
 | `wrong` | the rows that it has today, when it finishes without an error |
 | `must_fail` | `true` when an error of the last command is the right result |
 | `[[obvious.day]]` | `files` to write and `commands` to run (`run` if there are none), one day after another. `wait` is in seconds |
+
+A case that publishes has a `query` too, which reads the result instead of the model `report`: from files below `exports/`, or from
+the SQLite database that `database` names. `may_fail = true` in a day goes on after an error.
 
 A file is a text, or a table with `text`, `line` (repeated `times` times, with `{n}` as its number), `tail`, `encoding` and
 `hours_old`, which dates it back.
