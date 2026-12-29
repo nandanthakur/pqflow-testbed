@@ -1,0 +1,37 @@
+# From what members paid in May to what they pay in June: one stays, one takes a dearer plan, one leaves and one comes.
+# 30 + 10 (new) + 5 (more) - 10 (left) = 35.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+members = "data/members.csv"
+'''
+model = '''
+WITH pairs AS (
+  SELECT coalesce(o.euros, 0) AS opening, coalesce(c.euros, 0) AS closing
+  FROM (SELECT * FROM members WHERE month = 5) o
+  FULL JOIN (SELECT * FROM members WHERE month = 6) c ON c.member = o.member
+)
+SELECT
+  sum(opening) AS opening,
+  sum(closing) FILTER (WHERE opening = 0) AS new,
+  sum(closing - opening) FILTER (WHERE opening > 0 AND closing > 0) AS more,
+  sum(-opening) FILTER (WHERE closing = 0) AS churn,
+  sum(closing) AS closing
+FROM pairs
+'''
+right = [["30", "10", "5", "-10", "35"]]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/members.csv" = '''
+month,member,euros
+5,anna,10
+5,ben,10
+5,carla,10
+6,anna,10
+6,ben,15
+6,dora,10
+'''

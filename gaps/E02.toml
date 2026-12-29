@@ -1,0 +1,35 @@
+# Four visits by a campaign led to an order of 10.01 euros. The first and the last have 40% each, and the two between share 20%:
+# as whole numbers 4, 1, 1 and 4 of 10. The sums so far are 4.00, 5.01 (5.005), 6.01 (6.006) and 10.01.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+touches = "data/touches.csv"
+'''
+model = '''
+WITH weighted AS (
+  SELECT *, CASE WHEN touch IN (1, count(*) OVER ()) THEN 2 * (count(*) OVER () - 2) ELSE 1 END AS weight FROM touches
+), summed AS (
+  SELECT *, CAST(10.01 AS DECIMAL(6, 2)) AS euros, sum(weight) OVER (ORDER BY touch) AS until, sum(weight) OVER () AS whole FROM weighted
+)
+SELECT campaign, CAST(round(euros * until / whole, 2) - round(euros * (until - weight) / whole, 2) AS DECIMAL(6, 2)) AS euros
+FROM summed
+'''
+right = [
+  ["alps", "4.00"],
+  ["news", "1.01"],
+  ["sale", "4.00"],
+  ["tents", "1.00"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/touches.csv" = '''
+touch,campaign
+1,alps
+2,news
+3,tents
+4,sale
+'''

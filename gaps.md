@@ -2,7 +2,7 @@
 
 Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3e7bcbd6f9fcf03e0d0c`. Don't edit it.
 
-56 of 92 requirements are measured: 8 wrong, 10 gap, 15 workaround, 23 native.
+59 of 92 requirements are measured: 8 wrong, 10 gap, 15 workaround, 26 native.
 
 ## Wrong, without an error
 
@@ -71,6 +71,9 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | D01 | Facts with the dimension as it was then | the right rows | - | - |
 | D03 | One row per order that fills up (ordered, sent, delivered) | the right rows | - | - |
 | D07 | A closed month that never changes, corrections in the next | the right rows | - | - |
+| E01 | Sessions from clicks | the right rows | - | - |
+| E02 | Credit shared over several campaigns | the right rows | - | - |
+| E03 | Membership revenue bridge | the right rows | - | - |
 | E04 | Revenue earned per day, exact to the cent | the right rows | - | - |
 | E05 | Cost first in, first out | the right rows | - | - |
 | E06 | Moving average cost, where each row needs the one before | the right rows | - | - |
@@ -99,9 +102,6 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | D05 | Late rows within weeks | native |
 | D08 | Erase a person everywhere, also in history, snapshots and published copies | gap |
 | D10 | Run again for some past days only | open |
-| E01 | Sessions from clicks | native |
-| E02 | Credit shared over several campaigns | native |
-| E03 | Membership revenue bridge | native |
 | E14 | A forecast or a score from a model in Python | gap |
 | F01 | Checks of columns, relations and types | native |
 | F04 | Far fewer rows than on other days | gap |

@@ -199,9 +199,9 @@ nobody knows until it is built.
 
 | ID | Requirement | Expected | How we know |
 |---|---|---|---|
-| E01 | Sessions from clicks | native | open |
-| E02 | Credit shared over several campaigns | native | open |
-| E03 | Membership revenue bridge | native | open |
+| E01 | Sessions from clicks | native: mark where a visit begins, and add up the marks | tried |
+| E02 | Credit shared over several campaigns | native: weights in whole numbers, and round the sum so far | tried |
+| E03 | Membership revenue bridge | native: a full join of each month with the one before | tried |
 | E04 | Revenue earned per day, exact to the cent | native: a row per day with `generate_series`, and round the sum so far | tried |
 | E05 | Cost first in, first out | native: number the pieces as they came and as they went | tried |
 | E06 | Moving average cost, where each row needs the one before | native: `WITH RECURSIVE`; 50,000 movements of 400 items take about a second | tried |
@@ -319,7 +319,7 @@ Each is one pull request, and useful even if the next never comes. Gaps come ear
 | 3 | **All systems** with their planted problems, and `staging/`, in four parts: files, the click stream in S3, the three databases, the two other APIs | every source is read, or its gap is measured |
 | 4 | **`conformed/`**, in two parts: identity; then history, trees, the calendar and rates | matches are compared with the true persons: how many were missed, how many wrong |
 | 5 | **Money**, in three parts: sales, and three systems that have to agree; goods, their cost and their suppliers; earned revenue | the three systems agree to the cent |
-| 6 | **Growth**: sessions, campaigns, membership, segments, and all destinations | all reports are right on day 0 |
+| 6 | **Growth**, in three parts: visits, campaigns and the membership bridge; customers, service and budget; all destinations | all reports are right on day 0 |
 | 7 | **Days 1 to 10**, failures included, and the comparison with a build from scratch | every requirement has a measured result |
 | 8 | **`large`**, and the weekly run in CI | time and memory of each model are in `gaps.md` |
 

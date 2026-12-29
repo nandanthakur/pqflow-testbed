@@ -1,0 +1,35 @@
+# A visit ends after more than 30 minutes without a click. Between 10:00 and 10:30 there are exactly 30, so that is one visit.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+clicks = "data/clicks.csv"
+'''
+model = '''
+WITH marked AS (
+  SELECT
+    *,
+    CASE WHEN at <= lag(at) OVER (PARTITION BY visitor ORDER BY at) + INTERVAL '30 minutes' THEN 0 ELSE 1 END AS begins
+  FROM clicks
+), numbered AS (
+  SELECT *, sum(begins) OVER (PARTITION BY visitor ORDER BY at) AS visit FROM marked
+)
+SELECT visitor, visit, count(*) AS pages FROM numbered GROUP BY visitor, visit
+'''
+right = [
+  ["a", "1", "2"],
+  ["a", "2", "1"],
+  ["b", "1", "1"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/clicks.csv" = '''
+visitor,at
+a,2026-06-01T10:00:00
+a,2026-06-01T10:30:00
+a,2026-06-01T11:00:01
+b,2026-06-01T10:10:00
+'''
