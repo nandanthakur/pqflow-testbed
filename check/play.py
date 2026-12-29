@@ -15,7 +15,7 @@ from pathlib import Path
 import duckdb
 import psycopg
 
-from world import company, earned, goods, identity, members, money, store, support, visits
+from world import company, customers, earned, goods, identity, members, money, planning, service, shelves, store, support, visits
 from world.answers import Rows, as_rows, revenue_per_day
 from world.bank import Bank
 from world.billing import Billing, BillingApi
@@ -207,6 +207,8 @@ def play(crm: Crm, bank: Bank, billing: BillingApi, desk: SupportApi, bucket: Bu
             right |= earned.right(today, billing.billing)
             right |= visits.right(now, payments, right["stg_clicks"], right["stg_ad_costs"])
             right |= members.right(today, billing.billing)
+            right |= service.right(today, now, desk.tickets, persons)
+            right |= customers.right(today, persons, right) | planning.right(today, right) | shelves.right(right)
             for model, rows in right.items():
                 found = from_parquet(model)
                 good &= is_right(model, rows, with_days(found, starts) if model == "dim_product" else found)

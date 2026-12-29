@@ -244,6 +244,20 @@ order_id = ["not_null", { relationships = { table = "fct_orders", column = "orde
 membership_id = ["not_null", { relationships = { table = "stg_memberships", column = "membership_id" } }]
 closing = ["not_null"]
 
+[tests.fct_answers]
+message_id = ["not_null", "unique", { relationships = { table = "stg_ticket_messages", column = "message_id" } }]
+minutes = ["not_null", { range = { min = 0 } }]
+
+[tests.rep_customers]
+person_id = ["not_null", "unique"]
+segment = ["not_null", { accepted_values = ["no order", "best", "new", "at risk", "asleep", "loyal", "occasional"] }]
+
+[tests.rep_budget]
+budget = ["not_null"]
+
+[tests.rep_slow_stock]
+ean = ["not_null", "unique"]
+
 [tests.rep_supplier_invoices]
 invoice = ["not_null", "unique"]
 
