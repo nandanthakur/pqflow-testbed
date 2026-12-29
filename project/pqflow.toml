@@ -9,6 +9,15 @@ store_customers = { connection = "store", table = "customers" }
 store_orders = { connection = "store", table = "orders" }
 store_order_lines = { connection = "store", table = "order_lines" }
 
+# Each line is one text column, as "~" is in none of them: the lines of a till's file differ in length, and those of the
+# carrier have fixed widths.
+till_lines = { path = "../.work/prepared/tills", format = "csv", has_header = false, delimiter = "~" }
+carrier_lines = { path = "../.work/prepared/tracking", format = "csv", has_header = false, delimiter = "~" }
+carrier_charges = { path = "../.work/prepared/bills", format = "csv" }
+budget = { path = "../.work/incoming/budget.xlsx", sheet = "Budget 2026" }
+exchange_rates = { path = "${RATES_URL}", format = "csv" }
+shops = { type = "sqlite", connection = "../.work/incoming/shops.db", table = "shops" }
+
 [sources.crm_contacts]
 type = "http_api"
 url = "${CRM_URL}/contacts"
@@ -46,3 +55,21 @@ contact_id = ["not_null", "unique"]
 
 [tests.dim_customer]
 customer_id = ["not_null", "unique"]
+
+[tests.stg_till_sales]
+shop_id = ["not_null", { relationships = { table = "stg_shops", column = "shop_id" } }]
+
+[tests.stg_shops]
+shop_id = ["not_null", "unique"]
+
+[tests.stg_shipments]
+tracking = ["not_null", "unique"]
+order_id = ["not_null", { relationships = { table = "stg_store_orders", column = "order_id" } }]
+
+[tests.stg_shipment_events]
+tracking = ["not_null", { relationships = { table = "stg_shipments", column = "tracking" } }]
+code = ["not_null", { accepted_values = ["PUP", "DLV", "RET"] }]
+
+[tests.stg_freight_charges]
+tracking = ["not_null", { relationships = { table = "stg_shipments", column = "tracking" } }]
+euros = ["not_null"]

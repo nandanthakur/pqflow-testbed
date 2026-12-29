@@ -1,36 +1,44 @@
-"""Play the days: change the systems, run pqflow, and compare its reports with the right answers."""
+"""Play the days: change the systems, run pqflow, and compare its models with the right answers."""
 
 import argparse
+import json
 import os
 import shutil
 import subprocess
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 import duckdb
 import psycopg
 
 from world import company, store
-from world.answers import Revenue, revenue_per_day
+from world.answers import Rows, as_rows, revenue_per_day
+from world.bank import Bank
 from world.crm import Crm
+from world.files import Files
 
 ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / ".work"
 SERVER = "postgres://postgres@postgres:5432"
 SEED, LAST_DAY = 1, 1
 SHOWN = 5
+PREPARE = ["python", "prepare.py", "../.work/incoming", "../.work/prepared"]
+# pqflow can see whether files have changed, but not a database, SQLite included, or a web server.
+READS_FILES = {"stg_till_sales", "stg_shipments", "stg_shipment_events", "stg_freight_charges", "stg_budget"}
 
 
 class Failed(Exception):
-    """pqflow ended with an error."""
+    """pqflow, or the program before it, ended with an error."""
 
 
-def pqflow(environment: dict[str, str], day: int, *command: str) -> None:
+def execute(environment: dict[str, str], day: int, *command: str) -> None:
     """Run it. What it prints goes to .work/, and only an error is shown."""
     started = time.monotonic()
     done = subprocess.run(
-        ["pqflow", "-p", str(ROOT / "project"), *command],
+        command,
+        cwd=ROOT / "project",
         env=os.environ | environment,
         stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT,
@@ -38,62 +46,64 @@ def pqflow(environment: dict[str, str], day: int, *command: str) -> None:
     )
     name = " ".join(command)
     with (WORK / f"day-{day}.log").open("a", encoding="utf-8") as log:
-        log.write(f"$ pqflow {name}\n{done.stdout}\n")
+        log.write(f"$ {name}\n{done.stdout}\n")
     if done.returncode != 0:
-        raise Failed(f"pqflow {name}:\n{done.stdout}")
-    print(f"  ✓ pqflow {name}  {time.monotonic() - started:.1f}s")
+        raise Failed(f"{name}:\n{done.stdout}")
+    print(f"  ✓ {name}  {time.monotonic() - started:.1f}s")
 
 
-def from_parquet() -> Revenue:
+def from_parquet(model: str) -> Rows:
     """What pqflow wrote, read by DuckDB."""
-    path = str(WORK / "out" / "rep_revenue_per_day.parquet")
-    rows = duckdb.connect().execute("SELECT day, segment, orders, revenue FROM read_parquet(?)", [path])
-    return as_report(rows.fetchall())
+    path = str(WORK / "out" / f"{model}.parquet")
+    return duckdb.connect().execute("SELECT * FROM read_parquet(?)", [path]).fetchall()
 
 
-def from_postgres() -> Revenue:
+def from_postgres() -> Rows:
     """What pqflow published."""
     with psycopg.connect(f"{SERVER}/reports") as connection:
-        rows = connection.execute("SELECT day, segment, orders, revenue FROM revenue_per_day")
-        return as_report(rows.fetchall())
+        return connection.execute("SELECT day, segment, orders, revenue FROM revenue_per_day").fetchall()
 
 
-def as_report(rows: list[tuple]) -> Revenue:
-    report = {(day, segment): (orders, revenue) for day, segment, orders, revenue in rows}
-    if len(report) != len(rows):
-        raise Failed(f"the report has {len(rows) - len(report)} rows whose day and segment it has already")
-    return report
+def differences(right: Rows, found: Rows) -> list[str]:
+    """Each row that is missing or too many, also when it is there but not as often as it should be."""
+    wanted, there = Counter(right), Counter(found)
+    lines = [("missing", row) for row in (wanted - there).elements()]
+    lines += [("too many", row) for row in (there - wanted).elements()]
+    lines.sort(key=lambda line: (str(line[1]), line[0]))
+    return [f"{what}: {', '.join(map(str, row))}" for what, row in lines]
 
 
-def differences(right: Revenue, found: Revenue) -> list[str]:
-    keys = sorted(key for key in right.keys() | found.keys() if right.get(key) != found.get(key))
-    return [f"{day} {segment}: {text(found.get((day, segment)))}, right is {text(right.get((day, segment)))}"
-            for day, segment in keys]
-
-
-def text(value: tuple | None) -> str:
-    return "no row" if value is None else f"{value[0]} orders, {value[1]} euros"
-
-
-def is_right(where: str, right: Revenue, found: Revenue) -> bool:
+def is_right(where: str, right: Rows, found: Rows) -> bool:
     wrong = differences(right, found)
-    print(f"  {'✗' if wrong else '✓'} {where}: {len(right)} rows, {len(wrong)} different")
+    print(f"  {'✗' if wrong else '✓'} {where}: {len(right):,} rows, {len(wrong)} different")
     for line in wrong[:SHOWN]:
         print(f"      {line}")
     return not wrong
 
 
-def play(crm: Crm) -> bool:
+def has_skipped(expected: set[str]) -> bool:
+    """Whether the last run left out exactly the models whose files are the same as before."""
+    models = json.loads((WORK / "results.json").read_text(encoding="utf-8"))["models"]
+    skipped = {model["name"] for model in models if model["status"] == "skipped"}
+    print(f"  {'✓' if skipped == expected else '✗'} skipped: {', '.join(sorted(skipped)) or 'nothing'}")
+    if skipped != expected:
+        print(f"      right is: {', '.join(sorted(expected)) or 'nothing'}")
+    return skipped == expected
+
+
+def play(crm: Crm, bank: Bank) -> bool:
     environment = {
         "STORE_URL": f"{SERVER}/store?sslmode=disable",
         "REPORTS_URL": f"{SERVER}/reports?sslmode=disable",
         "CRM_URL": crm.url,
         "CRM_CLIENT_ID": crm.client_id,
         "CRM_CLIENT_SECRET": crm.client_secret,
+        "RATES_URL": bank.url,
     }
     with psycopg.connect(f"{SERVER}/postgres", autocommit=True) as server:
         server.execute("CREATE DATABASE store")
         server.execute("CREATE DATABASE reports")
+    files = Files(WORK / "incoming", SEED)
     good = True
     # Nothing is prepared: the loader's temporary table has other columns each time.
     with psycopg.connect(f"{SERVER}/store", autocommit=True, prepare_threshold=None) as connection:
@@ -102,34 +112,43 @@ def play(crm: Crm) -> bool:
         for day, now in enumerate(company.days(SEED, LAST_DAY)):
             changed = store.load(connection, before, now)
             crm.contacts, crm.sent = now.contacts, 0
+            # The carrier has what was paid by the evening before.
+            new = files.arrive(company.dates(day), before or now)
+            bank.file = files.rates
             print(f"Day {day}: " + ", ".join(f"{count} {table}" for table, count in changed.items()))
-            right = revenue_per_day(now)
-            pqflow(environment, day, "run", "--test")
+            report = as_rows(revenue_per_day(now))
+            execute(environment, day, *PREPARE)
+            execute(environment, day, "pqflow", "run", "--test", "--results", "../.work/results.json")
             print(f"    the CRM sent {crm.sent} of {len(now.contacts)} contacts")
-            pqflow(environment, day, "test")
-            good &= is_right("the report", right, from_parquet())
-            good &= is_right("published", right, from_postgres())
-            # A scheduler that runs twice must not count anything twice.
-            pqflow(environment, day, "run")
-            good &= is_right("published, after a second run", right, from_postgres())
+            good &= has_skipped(set() if day == 0 else READS_FILES - new)
+            execute(environment, day, "pqflow", "test")
+            for model, rows in files.right.items():
+                good &= is_right(model, rows, from_parquet(model))
+            good &= is_right("rep_revenue_per_day", report, from_parquet("rep_revenue_per_day"))
+            good &= is_right("published", report, from_postgres())
+            # A scheduler that runs twice must not count anything twice, or build again what hasn't changed.
+            execute(environment, day, *PREPARE)
+            execute(environment, day, "pqflow", "run", "--results", "../.work/results.json")
+            good &= has_skipped(READS_FILES)
+            good &= is_right("published, after a second run", report, from_postgres())
             before = now
     return good
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(prog="./testbed run")
-    parser.add_argument("--pinned", action="store_true", help="fail when a report is wrong")
+    parser.add_argument("--pinned", action="store_true", help="fail when a model is wrong")
     options = parser.parse_args()
     shutil.rmtree(WORK, ignore_errors=True)
     WORK.mkdir()
     started = time.monotonic()
     try:
-        with Crm(port=8080) as crm:
-            good = play(crm)
+        with Crm(port=8080) as crm, Bank(port=8081) as bank:
+            good = play(crm, bank)
     except Failed as error:
         print(f"  ✗ {error}")
         good = False
-    print(f"{'All reports are right' if good else 'Not right'}, after {time.monotonic() - started:.0f}s")
+    print(f"{'Everything is right' if good else 'Not right'}, after {time.monotonic() - started:.0f}s")
     return 1 if options.pinned and not good else 0
 
 

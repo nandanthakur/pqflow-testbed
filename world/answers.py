@@ -11,6 +11,7 @@ from world.company import BERLIN, State
 
 CENT = Decimal("0.01")
 Revenue = dict[tuple[date, str], tuple[int, Decimal]]
+Rows = list[tuple]
 
 
 def segments(state: State) -> dict[int, str]:
@@ -44,3 +45,8 @@ def revenue_per_day(state: State) -> Revenue:
         counts[key] += 1
         euros[key] += amounts[order.id]
     return {key: (counts[key], euros[key]) for key in counts}
+
+
+def as_rows(revenue: Revenue) -> Rows:
+    """In the order of the columns of `rep_revenue_per_day`."""
+    return [(*key, *value) for key, value in revenue.items()]
