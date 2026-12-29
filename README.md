@@ -57,6 +57,7 @@ minutes and needs the internet: there are no images of it any more. It also star
 | `world/planning.py` | the right budget against what happened |
 | `world/shelves.py` | the right slow stock, and which items matter |
 | `world/exports.py` | the right files of orders, and which segments the CRM has to know |
+| `world/traffic.py` | counts the files that pqflow reads from S3 |
 | `world/clickhouse.py` | reads what pqflow published for the dashboards |
 | `world/dimensions.py` | the right history of customers and products, the tree of accounts, the calendar and the daily rates |
 | `project/` | the pqflow project. `prepare.py` runs before pqflow and converts what it can't read yet; each part names its requirement. `create_views.py` makes the views in MongoDB, `fetch_messages.py` gets the messages of support |
@@ -75,7 +76,7 @@ way around it, if there is one. The model is always called `report`.
 | `right` | the rows it should have, as text, in any order. Work them out by hand, never with pqflow |
 | `error` | a part of the message with which pqflow refuses it today |
 | `wrong` | the rows that it has today, when it finishes without an error |
-| `must_fail` | `true` when an error of the last command is the right result |
+| `must_fail` | `true` when an error of the last command is the right result, or a part of that error |
 | `[[obvious.day]]` | `files` to write and `commands` to run (`run` if there are none), one day after another. `wait` is in seconds |
 
 A case that publishes has a `query` too, which reads the result instead of the model `report`: from files below `exports/`, or from
@@ -83,7 +84,11 @@ the SQLite database that `database` names. `may_fail = true` in a day goes on af
 
 A file is a text, or a table with `text`, `line` (repeated `times` times, with `{n}` as its number), `tail`, `encoding` and
 `hours_old`, which dates it back.
-`{in 2 seconds}` in a file becomes that time, in UTC.
+`{in 2 seconds}` in a file becomes that time, in UTC. With `sql` instead, the file is a SQLite database made by these statements.
+`{project}` in a command is the folder of the case.
+
+`[[obvious.web]]` is an answer of a web server, whose address is `{web}` in `config`: `json` for the requests that contain `when`,
+or for all others if there is none. The first one that fits is sent.
 
 | Result | When |
 |---|---|
@@ -92,6 +97,9 @@ A file is a text, or a table with `text`, `line` (repeated `times` times, with `
 | `gap` | it is refused with `error`, and there is no detour |
 | `wrong` | it has the rows of `wrong`, whether there is a detour or not |
 | `broken` | anything else: the case needs a look |
+
+A requirement that needs the company's servers has no case. `by` in `requirements.toml` names the models with which `./testbed run`
+checks it.
 
 ## A new pqflow
 
