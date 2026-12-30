@@ -4,11 +4,12 @@ import json
 import secrets
 from collections.abc import Iterable
 from datetime import datetime
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from threading import Thread
+from http.server import BaseHTTPRequestHandler
+from threading import Event, Thread
 from urllib.parse import parse_qs, urlsplit
 
 from world.company import Contact
+from world.web import Server
 
 PAGE = 500
 # So few that a token runs out while the contacts are read.
@@ -20,7 +21,7 @@ class Crm:
     """`contacts` is what it holds, and `deleted` when it deleted others; `sent` counts the contacts that it gave out.
 
     `segments` is what it was told about them, and `received` counts how often. It is busy once when `is_busy` is set.
-    Writing needs a token that doesn't run out.
+    Writing needs a token that doesn't run out. A segment of a contact that is gone is passed over.
     """
 
     def __init__(self, port: int = 0) -> None:
@@ -32,13 +33,18 @@ class Crm:
         self.write_token = secrets.token_hex(16)
         self.segments: dict[int, tuple[str, str]] = {}  # with the time of the change
         self.received, self.is_busy = 0, False
+        self.answers = Event()  # while it isn't set, the CRM takes segments and doesn't say so
+        self.answers.set()
         crm = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_POST(self) -> None:
                 body = self.rfile.read(int(self.headers.get("Content-Length", 0))).decode()
                 if self.path == "/segments":
-                    self.answer(*crm.take(self.token, json.loads(body)))
+                    status, reply = crm.take(self.token, json.loads(body))
+                    if status == 200:
+                        crm.answers.wait()
+                    self.answer(status, reply)
                     return
                 form = parse_qs(body)
                 self.answer(*crm.log_in({name: values[0] for name, values in form.items()}))
@@ -62,7 +68,7 @@ class Crm:
             def log_message(self, *_: object) -> None:
                 pass
 
-        self.server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        self.server = Server(("127.0.0.1", port), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_port}"
 
     def __enter__(self) -> "Crm":
@@ -98,6 +104,8 @@ class Crm:
             return 429, {"error": "too many requests"}
         self.received += len(rows)
         for row in rows:
+            if row["contact_id"] in self.deleted:
+                continue
             _, known = self.segments.get(row["contact_id"], ("", ""))
             if row["changed_at"] >= known:
                 self.segments[row["contact_id"]] = row["segment"], row["changed_at"]

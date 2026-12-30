@@ -1,8 +1,10 @@
 """The bank's exchange rates: one CSV file on a web server. It runs next to pqflow, as the CRM does."""
 
 from email.utils import formatdate
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from threading import Thread
+
+from world.web import Server
 
 
 class Bank:
@@ -39,7 +41,7 @@ class Bank:
             def log_message(self, *_: object) -> None:
                 pass
 
-        self.server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        self.server = Server(("127.0.0.1", port), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_port}/rates.csv"
 
     def __enter__(self) -> "Bank":

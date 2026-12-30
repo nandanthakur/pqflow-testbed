@@ -186,8 +186,11 @@ class BillingApi(Api):
     def __init__(self, billing: Billing, port: int = 0) -> None:
         super().__init__(port)
         self.billing = billing
+        self.is_down = False
 
     def answer(self, path: str, query: dict[str, str]) -> Answer:
+        if self.is_down:
+            return 503, {"error": "down for maintenance"}
         billing = self.billing
         lists = {
             "/v1/memberships": (billing.memberships, membership_json),

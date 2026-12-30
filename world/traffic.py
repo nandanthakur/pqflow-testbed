@@ -1,10 +1,12 @@
 """Stands between pqflow and the bucket, and counts the files that pqflow reads."""
 
 from http.client import HTTPConnection
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from threading import Lock, Thread
 from typing import Self
 from urllib.parse import unquote, urlsplit
+
+from world.web import Server
 
 
 class Traffic:
@@ -52,7 +54,7 @@ class Traffic:
             def log_message(self, *_: object) -> None:
                 pass
 
-        self.server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        self.server = Server(("127.0.0.1", port), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_port}"
 
     def files(self, folder: str) -> int:

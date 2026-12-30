@@ -2,6 +2,7 @@
 
 import json
 import secrets
+import sys
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Lock, Thread
@@ -9,6 +10,14 @@ from typing import Self
 from urllib.parse import parse_qs, urlsplit
 
 Answer = tuple[int, dict]
+
+
+class Server(ThreadingHTTPServer):
+    """One that doesn't mind when pqflow is killed in the middle of a request."""
+
+    def handle_error(self, request: object, client_address: object) -> None:
+        if not isinstance(sys.exception(), ConnectionError):
+            super().handle_error(request, client_address)
 
 
 class Api:
@@ -42,7 +51,7 @@ class Api:
             def log_message(self, *_: object) -> None:
                 pass
 
-        self.server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        self.server = Server(("127.0.0.1", port), Handler)
         self.url = f"http://127.0.0.1:{self.server.server_port}"
 
     def answer(self, path: str, query: dict[str, str]) -> Answer:

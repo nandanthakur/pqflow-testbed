@@ -2,6 +2,7 @@ import json
 import unittest
 from collections import Counter
 from datetime import datetime, timedelta, timezone
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
@@ -67,6 +68,14 @@ class Memberships(unittest.TestCase):
             since = seconds(datetime(2026, 6, 30))
             recent = get(api, "/v1/invoices", **{"created[gte]": since})["data"]
             self.assertEqual(recent, [row for row in found if row["created"] >= since])
+
+    def test_answers_nothing_while_it_is_down(self):
+        with BillingApi(self.billing) as api:
+            api.is_down = True
+            with self.assertRaises(HTTPError) as caught:
+                get(api, "/v1/refunds")
+            caught.exception.close()
+            self.assertEqual(caught.exception.code, 503)
 
 
 def get(api: BillingApi, path: str, **query: object) -> dict:

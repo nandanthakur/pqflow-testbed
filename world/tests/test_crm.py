@@ -1,6 +1,7 @@
 import json
 import unittest
 from datetime import datetime, timedelta, timezone
+from threading import Thread
 from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -67,6 +68,17 @@ class Api(unittest.TestCase):
         self.tell((1, "new", ""))
         self.assertEqual(self.crm.received, 1)
 
+    def test_can_take_segments_and_not_say_so(self):
+        self.crm.answers.clear()
+        teller = Thread(target=self.tell, args=[(1, "new", "")])
+        teller.start()
+        teller.join(0.2)
+        self.assertTrue(teller.is_alive())
+        self.assertEqual(self.crm.received, 1)
+        self.crm.answers.set()
+        teller.join(5)
+        self.assertFalse(teller.is_alive())
+
     def test_sends_only_what_changed_since_a_time(self):
         since = (START + timedelta(minutes=PAGE + 9)).strftime("%Y-%m-%dT%H:%M:%SZ")
         rows = self.get(self.token(), updated_since=since)["data"]
@@ -76,6 +88,8 @@ class Api(unittest.TestCase):
         del self.crm.contacts[1]
         self.crm.segments = {1: ("loyal", "2026-01-01"), 2: ("best", "2026-01-01")}
         self.crm.delete([1], START + timedelta(days=1))
+        self.assertEqual(list(self.crm.segments), [2])
+        self.tell((1, "best", "2026-01-03"))
         self.assertEqual(list(self.crm.segments), [2])
         rows = self.get(self.token(), updated_since="2026-01-02T00:00:00Z")["data"]
         self.assertEqual(rows, [{"id": 1, "deleted": True, "updated_at": "2026-01-02T00:00:00Z"}])
