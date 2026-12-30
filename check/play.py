@@ -44,6 +44,8 @@ SERVER = "postgres://postgres@postgres:5432"
 S3_HOST = "s3:9000"
 SEED, LAST_DAY = 1, 10
 TROUBLE = 10  # the day on which billing is down, runs are killed, and two start at once
+# What the sources have forgotten, and nobody can build again.
+HISTORIES = ["booking_rates", "customer_history", "product_sightings", "segment_sightings"]
 WITHOUT_BILLING = ["rep_supplier_invoices", "rep_slow_stock", "rep_gross_margin", "rep_stock_outs", "rep_marketing_return"]
 SHOWN = 5
 # The models that are copied to the dashboards, and their tables.
@@ -237,13 +239,46 @@ def nothing_was_torn(seen: list[dict[str, Rows]], now: dict[str, Rows]) -> bool:
     return not torn
 
 
-def from_parquet(model: str) -> Rows:
-    """What pqflow wrote, read by DuckDB."""
-    folder = WORK / "out" / model
+def from_scratch(environment: dict[str, str], day: int) -> bool:
+    """All outputs are lost but the histories, which had a backup. pqflow builds the rest again, and it is the same."""
+    config = PROJECT / "pqflow.toml"
+    text = config.read_text(encoding="utf-8")
+    config.write_text(text.replace('"../.work/out"', '"../.work/again"', 1), encoding="utf-8")
+    for model in HISTORIES:
+        shutil.copytree(WORK / "out" / model, WORK / "again" / model)
+    execute(environment, day, *RUN)
+    models = sorted(path.stem for path in (PROJECT / "models").rglob("*.sql"))
+    different = {model: count for model in models if (count := not_the_same(model))}
+    print(f"  {'✗' if different else '✓'} built from scratch: {len(models)} models, {len(different)} different")
+    for model, count in different.items():
+        print(f"      {model}: {count:,} rows")
+    return not different
+
+
+def not_the_same(model: str) -> int:
+    """How many rows only one of the two outputs has. The last run added to a history, so there only its old rows count."""
+    connection = duckdb.connect()
+    for out in ("out", "again"):
+        query, values = as_query(model, out)
+        connection.execute(f'CREATE TEMP TABLE "{out}" AS {query}', values)
+    if model in HISTORIES:
+        columns = "* EXCLUDE (valid_from, valid_to)"
+        query = f"SELECT count(*) FROM (SELECT {columns} FROM out EXCEPT ALL SELECT {columns} FROM again)"
+    else:
+        query = "SELECT count(*) FROM ((FROM out EXCEPT ALL FROM again) UNION ALL (FROM again EXCEPT ALL FROM out))"
+    return connection.execute(query).fetchone()[0]
+
+
+def as_query(model: str, out: str = "out") -> tuple[str, list]:
+    folder = WORK / out / model
     # A model that grows is a folder. With partitions it has one for each value, whose name has the last column.
     path = f"{folder}/**/*.parquet" if folder.is_dir() else f"{folder}.parquet"
-    query = "SELECT * FROM read_parquet(?, hive_partitioning = ?)"
-    return duckdb.connect().execute(query, [path, folder.is_dir()]).fetchall()
+    return "SELECT * FROM read_parquet(?, hive_partitioning = ?)", [path, folder.is_dir()]
+
+
+def from_parquet(model: str) -> Rows:
+    """What pqflow wrote, read by DuckDB."""
+    return duckdb.connect().execute(*as_query(model)).fetchall()
 
 
 def from_postgres() -> Rows:
@@ -502,6 +537,10 @@ def play(
             good &= is_right("published, after a second run", report, from_postgres())
             good &= destinations_are_right(right, bucket, crm, segments, 0)
             before = now
+        if last == LAST_DAY:
+            crm.received = 0
+            good &= from_scratch(environment, last)
+            good &= destinations_are_right(right, bucket, crm, segments, len(segments.changes))
     return good
 
 

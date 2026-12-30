@@ -243,9 +243,9 @@ nobody knows until it is built.
 | G03 | Several tables that change together | **wrong**: when the second model fails, the first table has already changed. Put both into one table, and make a view of each part | tried |
 | G04 | One file per country, or an Excel file | workaround: a model for each country; no Excel | tried |
 | G05 | Lists and structs to a database | workaround: `array_to_string` | tried |
-| G06 | Go on after a crash | native | docs |
-| G07 | Two schedules at the same time | gap: one run per output folder | docs |
-| G08 | Billing is down, and other reports still arrive | workaround: a run for each report, as nothing new starts after a failure | tried |
+| G06 | Go on after a crash | native. After a publish to a web API that was cut off, all rows are sent again, not only the new ones | tried |
+| G07 | Two schedules at the same time | gap: the second is refused at once and changes nothing. It can't wait for the first: that is up to the scheduler | tried |
+| G08 | Billing is down, and other reports still arrive | workaround: a run for each report, or one for all that have a tag, as nothing new starts after a failure. Without `--test`, which would also run tests that compare them with models of yesterday | tried |
 | G09 | Alerts and a history of runs | workaround for the history: keep the files of `--events`, and read them. The messages are up to the scheduler | tried |
 | G10 | Descriptions and owners of tables | gap: "Later" in issue 277 | tried |
 | G11 | Something before or after a run, such as a grant | gap | tried |

@@ -35,7 +35,8 @@ def render(image: str, requirements: dict, outcomes: dict[str, Outcome]) -> str:
             parts.append(f"| {i} | {cell(wanted['title'])} | {cell(outcome.detail)} | {detour} | {issue} |")
         parts.append("")
     missing = sorted(set(requirements) - set(outcomes))
-    parts.append("## Not measured yet\n")
-    parts.append("| ID | Requirement | Expected |\n|---|---|---|")
-    parts += [f"| {i} | {cell(requirements[i]['title'])} | {requirements[i]['expect']} |" for i in missing]
-    return "\n".join(parts) + "\n"
+    if missing:
+        parts.append("## Not measured yet\n")
+        parts.append("| ID | Requirement | Expected |\n|---|---|---|")
+        parts += [f"| {i} | {cell(requirements[i]['title'])} | {requirements[i]['expect']} |" for i in missing]
+    return "\n".join(parts).rstrip("\n") + "\n"

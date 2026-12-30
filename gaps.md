@@ -2,7 +2,7 @@
 
 Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3e7bcbd6f9fcf03e0d0c`. Don't edit it.
 
-94 of 96 requirements are measured: 12 wrong, 19 gap, 26 workaround, 37 native.
+96 of 96 requirements are measured: 12 wrong, 20 gap, 26 workaround, 38 native.
 
 ## Wrong, without an error
 
@@ -40,6 +40,7 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | B15 | Whole-number keys that stay the same | cycle detected | - | - |
 | D06 | Late rows **and** merging by key | sets both lookback and unique_key | - | - |
 | E14 | A forecast or a score from a model in Python | table 'datafusion.public.scores' not found | - | - |
+| G07 | Two schedules at the same time | `./testbed run` checks it with rep_revenue_per_day | - | - |
 | G10 | Descriptions and owners of tables | unknown field `description` | - | - |
 | G11 | Something before or after a run, such as a grant | unknown field `after` | - | - |
 | G12 | Undo a run in object storage | snapshots are local only | - | - |
@@ -117,10 +118,4 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | F01 | Checks of columns, relations and types | an error, as it should be | - | - |
 | F02 | Systems have to agree, within a tolerance | an error, as it should be | - | - |
 | G01 | Only changed and deleted rows to a database and an API | the right rows | - | - |
-
-## Not measured yet
-
-| ID | Requirement | Expected |
-|---|---|---|
-| G06 | Go on after a crash | native |
-| G07 | Two schedules at the same time | gap |
+| G06 | Go on after a crash | `./testbed run` checks it with stg_clicks, crm_segments | - | - |

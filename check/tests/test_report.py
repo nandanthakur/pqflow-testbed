@@ -26,6 +26,10 @@ class Report(unittest.TestCase):
         self.assertIn("2 of 3 requirements are measured", self.text)
         self.assertIn("| A03 | Later | open |", self.text)
 
+    def test_nothing_is_listed_when_everything_has_a_case(self):
+        text = render("image:1", {"A01": REQUIREMENTS["A01"]}, {"A01": Outcome("native", "fine")})
+        self.assertNotIn("Not measured", text)
+
 
 if __name__ == "__main__":
     unittest.main()

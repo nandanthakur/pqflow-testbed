@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import duckdb
 
-from check.play import BUILT, differences, from_parquet, new_contacts, nothing_was_torn
+from check.play import BUILT, differences, from_parquet, new_contacts, not_the_same, nothing_was_torn
 
 DAY = date(2026, 7, 1)
 START = datetime(2026, 7, 1)
@@ -49,6 +49,23 @@ class Outputs(unittest.TestCase):
             duckdb.execute(f"COPY (SELECT 1 AS id) TO '{out}/parts/day=2026-07-01/a.parquet'")
             self.assertEqual(from_parquet("whole"), [(1, DAY)])
             self.assertEqual(from_parquet("parts"), [(1, DAY)])
+
+    def test_counts_the_rows_that_only_one_of_two_outputs_has(self):
+        with tempfile.TemporaryDirectory() as name, patch("check.play.WORK", Path(name)):
+            for out, numbers in (("out", "1, 2, 2"), ("again", "1, 2, 3")):
+                (Path(name) / out).mkdir()
+                duckdb.execute(f"COPY (SELECT unnest([{numbers}]) AS id) TO '{name}/{out}/a.parquet'")
+                duckdb.execute(f"COPY (SELECT 1 AS id) TO '{name}/{out}/b.parquet'")
+            self.assertEqual((not_the_same("a"), not_the_same("b")), (2, 0))
+
+    def test_a_history_may_have_more_rows_and_another_end(self):
+        with tempfile.TemporaryDirectory() as name, patch("check.play.WORK", Path(name)):
+            row = "SELECT {} AS id, 1 AS valid_from, {} AS valid_to"
+            for out, rows in (("out", [(1, "NULL")]), ("again", [(1, 5), (1, "NULL")])):
+                (Path(name) / out).mkdir()
+                query = " UNION ALL ".join(row.format(*values) for values in rows)
+                duckdb.execute(f"COPY ({query}) TO '{name}/{out}/booking_rates.parquet'")
+            self.assertEqual(not_the_same("booking_rates"), 0)
 
 
 class Killed(unittest.TestCase):

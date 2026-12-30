@@ -28,7 +28,7 @@ To see what your own build of pqflow changes, build its image in a checkout of p
 
 ## The company
 
-`./testbed run` starts the servers, plays nine days (`--days 2` stops after two), checks the reports after each, and removes the servers. Run one at a
+`./testbed run` starts the servers, plays ten days (`--days 2` stops after two), checks the reports after each, and removes the servers. This takes about six minutes. Run one at a
 time: a second one takes the servers away from the first. The first run builds MinIO from its source, which takes some
 minutes and needs the internet: there are no images of it any more. It also starts SQL Server, for which you accept Microsoft's licence.
 
@@ -80,6 +80,9 @@ What is special about a day, after the 18 months before it:
 | 7 | Finance books a rent into June, which is closed |
 | 8 | An order is paid back after 45 days. The bank corrects a rate in June and one in July. The warehouse notes a box twice |
 | 9 | Two people are erased. The warehouse deletes the second box |
+| 10 | Two runs are killed. Then billing is down, and only the reports with the tag `without_billing` arrive. A third run is killed while the CRM gets its segments, and at last two start at once |
+
+After day 10 all outputs are built again from the sources and the four histories, and have to be the same.
 
 ## A case
 

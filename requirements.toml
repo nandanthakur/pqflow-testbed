@@ -362,10 +362,12 @@ expect = "workaround"
 [G06]
 title = "Go on after a crash"
 expect = "native"
+by = ["stg_clicks", "crm_segments"]
 
 [G07]
 title = "Two schedules at the same time"
 expect = "gap"
+by = ["rep_revenue_per_day"]
 
 [G08]
 title = "Billing is down, and other reports still arrive"

@@ -76,7 +76,8 @@ their months 4, 4 and 5. In a year with 53 weeks, such as 2026, the last month h
 Friday without the holidays that the whole country has: `project/seeds/holidays.csv`, for Germany, Austria and Switzerland.
 
 `customer_history`, `product_sightings` and `booking_rates` are what these histories are made from. **They are the only copy** of what the
-sources have forgotten.
+sources have forgotten, together with `segment_sightings`. So these four folders need a backup, and nothing else does: with them, pqflow
+builds all other models again from the sources, and they are the same. `./testbed run` checks that at its end.
 
 ### A corrected rate
 
