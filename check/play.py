@@ -3,15 +3,17 @@
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import time
 from bisect import bisect_right
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import datetime, timezone
 from pathlib import Path
+from threading import Thread
 
 import duckdb
 import psycopg
@@ -40,7 +42,9 @@ PROJECT = ROOT / ".project"  # a copy, as the company changes its project while 
 CHANGES = ROOT / "check" / "changes"  # the files that it writes anew, in a folder for each such day
 SERVER = "postgres://postgres@postgres:5432"
 S3_HOST = "s3:9000"
-SEED, LAST_DAY = 1, 9
+SEED, LAST_DAY = 1, 10
+TROUBLE = 10  # the day on which billing is down, runs are killed, and two start at once
+WITHOUT_BILLING = ["rep_supplier_invoices", "rep_slow_stock", "rep_gross_margin", "rep_stock_outs", "rep_marketing_return"]
 SHOWN = 5
 # The models that are copied to the dashboards, and their tables.
 DASHBOARDS = {
@@ -69,6 +73,10 @@ READS_FILES = {
     "dim_date",
     "fct_sessions",
 }
+
+
+# "✓ stg_shops    6 rows    2.1 KB    13ms  -> ./../.work/out/stg_shops.parquet"
+BUILT = re.compile(r"✓ (\w+) .* -> ")
 
 
 class Failed(Exception):
@@ -112,6 +120,123 @@ def change_the_project(environment: dict[str, str], day: int, published: Rows) -
     return names_it and unharmed, models_with("built")
 
 
+def billing_is_down(environment: dict[str, str], day: int, billing: BillingApi) -> tuple[bool, set[str], dict[str, Rows]]:
+    """The run fails and names billing. The reports that don't need it are built all the same, by their tag.
+
+    Returns whether that is so, the models that were built, and these reports."""
+    billing.is_down = True
+    is_good, output = run(environment, day, *RUN)
+    names_it = not is_good and "billing" in output and "503" in output
+    print(f"  {'✓' if names_it else '✗'} pqflow stops as billing is down, and names it")
+    built = models_with("built")
+    # Without --test: that also runs tests that compare these models with others, which are still those of yesterday.
+    without_tests = [word for word in RUN if word != "--test"]
+    execute(environment, day, *without_tests, "--select", "+tag:without_billing")
+    built |= models_with("built")
+    billing.is_down = False
+    return names_it, built, {model: from_parquet(model) for model in WITHOUT_BILLING}
+
+
+class Started:
+    """pqflow at work, while something else happens. `lines` has what it printed so far."""
+
+    def __init__(self, environment: dict[str, str]) -> None:
+        self.lines: list[str] = []
+        self.process = subprocess.Popen(
+            RUN, cwd=PROJECT, env=os.environ | environment, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True
+        )
+        self.reader = Thread(target=lambda: self.lines.extend(self.process.stdout), daemon=True)
+        self.reader.start()
+
+    def done(self) -> set[str]:
+        return {found[1] for line in list(self.lines) if (found := BUILT.match(line))}
+
+    def wait_until(self, is_time: Callable[[], bool]) -> bool:
+        """Whether it came to that, before pqflow ended and within a minute."""
+        latest = time.monotonic() + 60
+        while self.process.poll() is None and time.monotonic() < latest:
+            if is_time():
+                return True
+            time.sleep(0.001)
+        return False
+
+    def end(self, day: int, how: str) -> int:
+        """Returns the exit code, below zero when it was killed."""
+        code = self.process.wait()
+        self.reader.join()
+        with (WORK / f"day-{day}.log").open("a", encoding="utf-8") as log:
+            log.write(f"$ {' '.join(RUN)}\n{''.join(self.lines)}({how})\n\n")
+        return code
+
+
+def killed(environment: dict[str, str], day: int, when: str, is_time: Callable[[Started], bool]) -> tuple[bool, set[str]]:
+    """Start a run and kill it at that time. Returns whether it came to that, and the models that were done."""
+    started = Started(environment)
+    was_time = started.wait_until(lambda: is_time(started))
+    started.process.kill()
+    was_killed = started.end(day, f"killed {when}") < 0 and was_time
+    print(f"  {'✓' if was_killed else '✗'} killed {when}, with {len(started.done())} models done")
+    return was_killed, started.done()
+
+
+def two_at_once(environment: dict[str, str], day: int) -> bool:
+    """The run of a second schedule starts while the first is at work. It is refused, and the first ends well."""
+    first = Started(environment)
+    first.wait_until(lambda: bool(first.done()))
+    is_good, output = run(environment, day, "pqflow", "run")
+    refused = not is_good and "another pqflow command is using it" in output and first.process.poll() is None
+    print(f"  {'✓' if refused else '✗'} a second run is refused while the first is at work")
+    if first.end(day, "the first of two") != 0:
+        raise Failed(f"{' '.join(RUN)}:\n{''.join(first.lines)}")
+    print("  ✓ the first of the two ends well")
+    return refused
+
+
+def published(bucket: Bucket) -> dict[str, Rows]:
+    """What others see, by place."""
+    places = {"reports": from_postgres()}
+    places |= {f"dashboards: {table}": from_clickhouse(table) for table in DASHBOARDS.values()}
+    paths = map(exports.path, exports.COUNTRIES)
+    places |= {path: exports.from_csv(bucket.get(path)) for path in paths}
+    return {place: sorted(rows, key=str) for place, rows in places.items()}
+
+
+def trouble(
+    environment: dict[str, str], day: int, billing: BillingApi, crm: Crm, bucket: Bucket
+) -> tuple[bool, set[str], dict[str, Rows], list[dict[str, Rows]]]:
+    """Two runs are killed. Then billing is down, and when it is back a third one is killed.
+
+    Returns whether each went as it should, the models that were built, the reports that don't need billing, and what
+    was published before all that and after each run that was killed."""
+    seen, good, built = [published(bucket)], True, set()
+
+    def kill(when: str, is_time: Callable[[Started], bool]) -> None:
+        nonlocal good
+        was_killed, done = killed(environment, day, when, is_time)
+        good &= was_killed
+        built.update(done)
+        seen.append(published(bucket))
+
+    kill("after ten models", lambda run: len(run.done()) >= 10)
+    kill("while the clicks are written", lambda run: (WORK / "out" / ".stg_clicks.staging").exists())
+    names_it, done, early = billing_is_down(environment, day, billing)
+    crm.received = 0
+    crm.answers.clear()
+    kill("when the CRM has taken the segments, before it says so", lambda run: crm.received > 0)
+    crm.answers.set()
+    return good and names_it, built | done, early, seen
+
+
+def nothing_was_torn(seen: list[dict[str, Rows]], now: dict[str, Rows]) -> bool:
+    """Whether each place always had all rows of yesterday or all of today, never a mix."""
+    before, *later = seen
+    torn = sorted({place for places in later for place, rows in places.items() if rows not in (before[place], now[place])})
+    print(f"  {'✗' if torn else '✓'} {len(before)} published tables and files were whole after each run that was killed")
+    for place in torn:
+        print(f"      neither of yesterday nor of today: {place}")
+    return not torn
+
+
 def from_parquet(model: str) -> Rows:
     """What pqflow wrote, read by DuckDB."""
     folder = WORK / "out" / model
@@ -140,8 +265,8 @@ def from_clickhouse(table: str) -> Rows:
     return connection.execute(query, [str(path)]).fetchall()
 
 
-def destinations_are_right(right: dict[str, Rows], bucket: Bucket, crm: Crm, segments: exports.Segments, changed: int) -> bool:
-    """What pqflow published, read where it is, and that the CRM got only what changed."""
+def destinations_are_right(right: dict[str, Rows], bucket: Bucket, crm: Crm, segments: exports.Segments, sent: int) -> bool:
+    """What pqflow published, read where it is, and that the CRM got as many segments as it should."""
     good = True
     for model, table in DASHBOARDS.items():
         good &= is_right(f"dashboards: {table}", right[model], from_clickhouse(table))
@@ -151,8 +276,7 @@ def destinations_are_right(right: dict[str, Rows], bucket: Bucket, crm: Crm, seg
         good &= is_right(path, exports.as_text(right[f"export_orders_{country.lower()}"]), found)
     there = [(contact, segment) for contact, (segment, _) in crm.segments.items()]
     good &= is_right("CRM: segments", list(segments.now.items()), there)
-    print(f"  {'✓' if crm.received == changed else '✗'} CRM: {crm.received:,} segments received, {changed:,} have changed")
-    return good and crm.received == changed
+    return is_count("segments that the CRM received", sent, crm.received) and good
 
 
 def with_days(rows: Rows, starts: list[datetime]) -> Rows:
@@ -317,15 +441,21 @@ def play(
             execute(environment, day, *PREPARE)
             execute(environment, day, *FETCH)
             print(f"    support was asked {desk.requests} times for {len(desk.tickets)} tickets")
-            known = before
+            known, early, seen = before, {}, []
             if (CHANGES / f"day-{day}").exists():
                 is_good, built = change_the_project(environment, day, yesterday)
-                good &= is_good
-                new -= built
-                known = now if "stg_crm_contacts" in built else before
-                crm.sent = 0
-            billing.requests = 0
-            execute(environment, day, *RUN)
+            elif day == TROUBLE:
+                is_good, built, early, seen = trouble(environment, day, billing, crm, bucket)
+            else:
+                is_good, built = True, set()
+            good &= is_good
+            new -= built
+            known = now if "stg_crm_contacts" in built else before
+            crm.sent = crm.received = billing.requests = 0
+            if day == TROUBLE:
+                good &= two_at_once(environment, day)
+            else:
+                execute(environment, day, *RUN)
             print(f"    billing was asked {billing.requests} times")
             good &= is_count("contacts that the CRM sent", new_contacts(known, now, crm.deleted.values()), crm.sent)
             good &= has_skipped(set() if day == 0 else READS_FILES - new)
@@ -352,7 +482,12 @@ def play(
             good &= finds_the_persons(identity.truth(SEED, now, billing.billing, desk.tickets))
             good &= is_right("rep_revenue_per_day", report, from_parquet("rep_revenue_per_day"))
             good &= is_right("published", report, from_postgres())
-            good &= destinations_are_right(right, bucket, crm, segments, changed)
+            # After a publish that was cut off, pqflow sends all of them and not only those that are new.
+            good &= destinations_are_right(right, bucket, crm, segments, len(segments.changes) if seen else changed)
+            for model, rows in early.items():
+                good &= is_right(f"{model}, while billing was down", right[model], rows)
+            if seen:
+                good &= nothing_was_torn(seen, published(bucket))
             if erased:
                 good &= nothing_is_left(erased)
             crm.received = 0

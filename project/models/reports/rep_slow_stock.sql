@@ -1,3 +1,4 @@
+-- pqflow: tags=without_billing
 -- How long the stock of each item lasts when it sells as in the last 90 days, and how much the item matters: those that bring 80% of
 -- the revenue are A, the next 15% are B.
 WITH last_day AS (

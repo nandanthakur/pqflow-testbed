@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import duckdb
 
-from check.play import differences, from_parquet, new_contacts
+from check.play import BUILT, differences, from_parquet, new_contacts, nothing_was_torn
 
 DAY = date(2026, 7, 1)
 START = datetime(2026, 7, 1)
@@ -49,3 +49,19 @@ class Outputs(unittest.TestCase):
             duckdb.execute(f"COPY (SELECT 1 AS id) TO '{out}/parts/day=2026-07-01/a.parquet'")
             self.assertEqual(from_parquet("whole"), [(1, DAY)])
             self.assertEqual(from_parquet("parts"), [(1, DAY)])
+
+
+class Killed(unittest.TestCase):
+    def test_a_place_has_all_of_yesterday_or_all_of_today(self):
+        old, new = [(1, "old"), (2, "old")], [(1, "new"), (2, "new")]
+        self.assertTrue(nothing_was_torn([{"a": old, "b": old}, {"a": old, "b": new}], {"a": new, "b": new}))
+        self.assertFalse(nothing_was_torn([{"a": old}, {"a": [new[0], old[1]]}], {"a": new}))
+
+    def test_knows_a_model_that_is_done_from_a_test_and_a_copy(self):
+        lines = [
+            "✓ stg_shops                              6 rows     2.1 KB     13ms  -> ./../.work/out/stg_shops.parquet",
+            "✓ not_null         booking_rates.per_euro",
+            "→ rep_budget               published 69 rows to budget  20ms",
+            "- stg_plans                up to date",
+        ]
+        self.assertEqual([found[1] for line in lines if (found := BUILT.match(line))], ["stg_shops"])

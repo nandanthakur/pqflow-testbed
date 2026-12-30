@@ -1,3 +1,4 @@
+-- pqflow: tags=without_billing
 -- By month and category of today. A line counts when it is sent. Money paid back and goods that came back count when that happens.
 WITH refunds AS (
   SELECT order_id, CAST(paid_at AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Berlin' AS DATE) AS day

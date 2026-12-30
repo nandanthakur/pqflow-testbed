@@ -4,7 +4,7 @@
 #   ./testbed gaps [ID...]                    measure the cases in gaps/ with the pinned pqflow, and write gaps.md
 #   ./testbed gaps --pqflow IMAGE [ID...]     the same with another pqflow: show what differs, change nothing
 #   ./testbed run                             play the company's days with the pinned pqflow, and check its reports
-#   ./testbed run --days N                    only the first N of its nine days
+#   ./testbed run --days N                    only the first N of its ten days
 #   ./testbed run --pqflow IMAGE              the same with another pqflow: show what is wrong, but don't fail for it
 #   ./testbed test                            the tests of the testbed's own code
 set -euo pipefail
