@@ -1,6 +1,6 @@
 # Review after step 7: which gaps to close, and in which order
 
-A proposal of 2026-12-30. No new issue is opened before it is agreed. [gaps.md](../gaps.md) has the measurements: 12 wrong, 20 gaps, 26 detours, 38 that work.
+Agreed on 2026-12-30. [gaps.md](../gaps.md) has the measurements: 12 wrong, 20 gaps, 26 detours, 38 that work.
 
 The order is:
 
@@ -29,9 +29,9 @@ Sizes are as in [the roadmap](https://github.com/nandanthakur/pqflow/issues/277)
 |---|---|---|---|---|
 | 8 | A07, A08 | [326](https://github.com/nandanthakur/pqflow/issues/326) column types of a CSV file | S to M | `00123` becomes `123`, and no SQL can bring it back. 14 needs it too |
 | 9 | C05, A19 | [329](https://github.com/nandanthakur/pqflow/issues/329) late changes in a history | M | the history stays wrong for good |
-| 10 | D08 | **new:** erase a person from a history and its snapshots | M | a legal duty, with no detour. Same code as 9 |
+| 10 | D08 | [336](https://github.com/nandanthakur/pqflow/issues/336) erase a person from a history and its snapshots | M | a legal duty, with no detour. Same code as 9 |
 | 11 | D02 | [325](https://github.com/nandanthakur/pqflow/issues/325) add a day when a variable changes | S | loses days that no source has any more; `now()` is a detour |
-| 12 | F05 | **new:** test a model before its Parquet file is replaced | M | `run --test` protects published tables, but not who reads the files. Documented, so a feature and not a bug |
+| 12 | F05 | [337](https://github.com/nandanthakur/pqflow/issues/337) test a model before its Parquet file is replaced | M | `run --test` protects published tables, but not who reads the files. Documented, so a feature and not a bug |
 
 ## Step 3: fewer programs beside pqflow
 
@@ -76,6 +76,6 @@ Both were seen on days 2 to 10, and tried again in small projects.
 1. **`--full-refresh` changes the past of a `keep_history` model.** If the source has another value under the same `updated_at`, the old one is overwritten: a rate of a closed month went from 0.95 to 0.88. A normal run leaves it alone. [The documentation](https://github.com/nandanthakur/pqflow/blob/main/docs/models.md#keeping-the-history-of-a-row-keep_history) says that such versions are written again, but the warning after a change of the SQL recommends the command without saying that values can change. Proposal: a sentence in 333, no issue of its own.
 2. **A run of some models can fail a test that compares them with others.** `run --test --select +report` rebuilds one side of "orders and payments agree". The other side is from yesterday, so the test fails and the report is held back, although nothing is wrong. In Halden's emergency run it held back 8 models. The way round is a run without `--test`, just when checks matter most. Proposal: decide it in 19.
 
-## What I would open first
+## When the new issues are opened
 
-Only 10 and 12, the wrong results of step 2 that have no issue. The other ten follow when their step begins, so that each is written with what the steps before it taught.
+10 and 12, the wrong results of step 2, were opened with this review. The other ten follow when their step begins, so that each is written with what the steps before it taught.

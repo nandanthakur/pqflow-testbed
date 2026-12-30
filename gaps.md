@@ -14,10 +14,10 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:0f788e2d925586f4329a3
 | A22 | Files that a source doesn't read, such as `.DS_Store`, change nothing | no error | - | nandanthakur/pqflow#332 |
 | C05 | A change that arrives after a newer one | [['1', 'Berlin', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-03-01 00:00:00'], ['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL']] instead of [['1', 'Berlin', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-02-01 00:00:00'], ['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL'], ['1', 'Munich', '2026-02-01 00:00:00', '2026-02-01 00:00:00', '2026-03-01 00:00:00']] | [yes](gaps/C05.toml) | nandanthakur/pqflow#329 |
 | D02 | A daily picture of stock, when the source has only today's | [['2026-01-02', 'A', '3']] instead of [['2026-01-01', 'A', '5'], ['2026-01-02', 'A', '3']] | [yes](gaps/D02.toml) | nandanthakur/pqflow#325 |
-| D08 | Erase a person everywhere, also in history, snapshots and published copies | [['1', 'Anna', 'false', '1', '1', 'NULL'], ['2', 'Ben', 'false', '1', '1', '2']] instead of [['1', 'Anna', 'false', '1', '1', 'NULL']] | - | - |
+| D08 | Erase a person everywhere, also in history, snapshots and published copies | [['1', 'Anna', 'false', '1', '1', 'NULL'], ['2', 'Ben', 'false', '1', '1', '2']] instead of [['1', 'Anna', 'false', '1', '1', 'NULL']] | - | nandanthakur/pqflow#336 |
 | D09 | Reports that depend on today's date | [['1', 'false']] instead of [['1', 'true']] | [yes](gaps/D09.toml) | nandanthakur/pqflow#328 |
 | E16 | Tax on an amount, exact to the cent | [['2.97']] instead of [['2.98']] | [yes](gaps/E16.toml) | nandanthakur/pqflow#334 |
-| F05 | Bad data never replaces the output | [['tent', '100'], ['tent', '900']] instead of [['tent', '100']] | [yes](gaps/F05.toml) | - |
+| F05 | Bad data never replaces the output | [['tent', '100'], ['tent', '900']] instead of [['tent', '100']] | [yes](gaps/F05.toml) | nandanthakur/pqflow#337 |
 | F07 | A misspelled part of `pqflow.toml` is an error | no error | - | nandanthakur/pqflow#327 |
 | G03 | Several tables that change together | [['line', '1'], ['order', '1'], ['order', '2']] instead of [['line', '1'], ['order', '1']] | [yes](gaps/G03.toml) | - |
 

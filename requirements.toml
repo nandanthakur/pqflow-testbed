@@ -222,6 +222,7 @@ expect = "native"
 [D08]
 title = "Erase a person everywhere, also in history, snapshots and published copies"
 expect = "wrong"
+issue = "nandanthakur/pqflow#336"
 
 [D09]
 title = "Reports that depend on today's date"
@@ -329,6 +330,7 @@ expect = "workaround"
 [F05]
 title = "Bad data never replaces the output"
 expect = "wrong"
+issue = "nandanthakur/pqflow#337"
 
 [F06]
 title = "The run and the load time in each row"
