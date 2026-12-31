@@ -3,7 +3,7 @@
 Agreed on 2026-12-30, with pqflow `0f788e2`: 12 wrong, 20 gaps, 26 detours, 38 that work.
 
 **On 2026-12-31, with pqflow `3a198d9`: 1 wrong, 11 gaps, 24 detours, 60 that work.** [gaps.md](../gaps.md) has the measurements.
-Of the 24 points below, 20 are done. Many of them are settings that a project has to turn on. This is left:
+Of the 24 points below, 19 are done. Many of them are settings that a project has to turn on. This is left:
 
 | | Requirement | What is left |
 |---|---|---|
@@ -11,6 +11,7 @@ Of the 24 points below, 20 are done. Many of them are settings that a project ha
 | 6 | E17 | the `UNION` still fails, and the documentation has the detour. [335](https://github.com/nandanthakur/pqflow/issues/335) is open |
 | 9 | A19 | `late` takes only a date or a timestamp, so a log that is ordered by a counter needs the detour. C05 works |
 | 16 | B11, B03, B04 | no functions for HMAC, accents and similar names. A06, JSON in text, works |
+| 19 | finding 2 | `run --keep-going` builds what doesn't read a source that is down (G08), but not with `--test`: a report is still held back by a test that compares it with a model that wasn't built. [362](https://github.com/nandanthakur/pqflow/issues/362) is open |
 
 The rest of this page is as it was agreed.
 
