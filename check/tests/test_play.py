@@ -1,4 +1,5 @@
 import tempfile
+import tomllib
 import unittest
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -8,7 +9,9 @@ from unittest.mock import patch
 
 import duckdb
 
-from check.play import BUILT, differences, from_parquet, new_contacts, not_the_same, nothing_was_torn
+from check.play import new_contacts
+from check.runs import BUILT, differences, from_parquet, not_the_same, nothing_was_torn
+from check.special_days import apply_changes, without_publishing
 
 DAY = date(2026, 7, 1)
 START = datetime(2026, 7, 1)
@@ -42,7 +45,7 @@ class Contacts(unittest.TestCase):
 
 class Outputs(unittest.TestCase):
     def test_reads_a_model_that_is_one_file_and_one_that_is_a_folder_for_each_day(self):
-        with tempfile.TemporaryDirectory() as name, patch("check.play.WORK", Path(name)):
+        with tempfile.TemporaryDirectory() as name, patch("check.runs.WORK", Path(name)):
             out = Path(name) / "out"
             (out / "parts" / "day=2026-07-01").mkdir(parents=True)
             duckdb.execute(f"COPY (SELECT 1 AS id, DATE '2026-07-01' AS day) TO '{out}/whole.parquet'")
@@ -51,7 +54,7 @@ class Outputs(unittest.TestCase):
             self.assertEqual(from_parquet("parts"), [(1, DAY)])
 
     def test_counts_the_rows_that_only_one_of_two_outputs_has(self):
-        with tempfile.TemporaryDirectory() as name, patch("check.play.WORK", Path(name)):
+        with tempfile.TemporaryDirectory() as name, patch("check.runs.WORK", Path(name)):
             for out, numbers in (("out", "1, 2, 2"), ("again", "1, 2, 3")):
                 (Path(name) / out).mkdir()
                 duckdb.execute(f"COPY (SELECT unnest([{numbers}]) AS id) TO '{name}/{out}/a.parquet'")
@@ -59,13 +62,45 @@ class Outputs(unittest.TestCase):
             self.assertEqual((not_the_same("a"), not_the_same("b")), (2, 0))
 
     def test_a_history_may_have_more_rows_and_another_end(self):
-        with tempfile.TemporaryDirectory() as name, patch("check.play.WORK", Path(name)):
+        with tempfile.TemporaryDirectory() as name, patch("check.runs.WORK", Path(name)):
             row = "SELECT {} AS id, 1 AS valid_from, {} AS valid_to"
             for out, rows in (("out", [(1, "NULL")]), ("again", [(1, 5), (1, "NULL")])):
                 (Path(name) / out).mkdir()
                 query = " UNION ALL ".join(row.format(*values) for values in rows)
                 duckdb.execute(f"COPY ({query}) TO '{name}/{out}/booking_rates.parquet'")
             self.assertEqual(not_the_same("booking_rates"), 0)
+
+
+    def test_a_trial_may_have_another_column_and_a_model_another_name(self):
+        with tempfile.TemporaryDirectory() as name, patch("check.runs.WORK", Path(name)):
+            for out, columns in (("out", "1 AS id, 'fine' AS result"), ("trial", "1 AS id, 'slow' AS result, 5 AS more")):
+                (Path(name) / out).mkdir()
+                duckdb.execute(f"COPY (SELECT {columns}) TO '{name}/{out}/a.parquet'")
+                duckdb.execute(f"COPY (SELECT 1 AS id) TO '{name}/{out}/{'old' if out == 'out' else 'new'}.parquet'")
+            self.assertEqual(not_the_same("a", "trial"), 2)
+            self.assertEqual(not_the_same("a", "trial", but={"more"}), 2)
+            self.assertEqual(not_the_same("a", "trial", but={"more", "result"}), 0)
+            self.assertEqual(not_the_same("new", "trial", was="old"), 0)
+
+
+class Changes(unittest.TestCase):
+    def test_new_files_replace_the_old_ones_a_renamed_model_moves_and_settings_are_added(self):
+        with tempfile.TemporaryDirectory() as name, patch("check.special_days.CHANGES", Path(name) / "changes"):
+            changed, project = Path(name) / "changes" / "day-3", Path(name) / "project"
+            for folder in (changed, project):
+                (folder / "models" / "conformed").mkdir(parents=True)
+            (project / "pqflow.toml").write_text('output_dir = "out"\n')
+            (project / "models" / "conformed" / "customer_history.sql").write_text("old")
+            (changed / "pqflow.toml").write_text("[tests.a]\n")
+            (changed / "models" / "conformed" / "customer_versions.sql").write_text("new")
+            apply_changes(3, project)
+            self.assertEqual((project / "pqflow.toml").read_text(), 'output_dir = "out"\n[tests.a]\n')
+            self.assertEqual([path.stem for path in project.rglob("*.sql")], ["customer_versions"])
+
+    def test_a_trial_publishes_nothing_and_writes_to_a_folder_of_its_own(self):
+        text = 'output_dir = "../.work/out"\n[models.a]\npublish = { type = "file" }\n[tests.a]\nid = ["unique"]\n'
+        found = tomllib.loads(without_publishing(text))
+        self.assertEqual(found, {"output_dir": "../.work/trial", "models": {"a": {}}, "tests": {"a": {"id": ["unique"]}}})
 
 
 class Killed(unittest.TestCase):

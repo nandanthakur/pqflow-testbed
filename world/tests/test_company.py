@@ -1,9 +1,11 @@
 import unittest
 from collections import Counter
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 
 from world.company import (
-    BERLIN, DAYS_UNTIL_REFUND, FIRST_DAY, LATE_REFUND_DAY, MOVING_DAY, STRANGER_DAY, days, stranger,
+    BACKFILL_DAY, BERLIN, CORRECTED, DAYS_UNTIL_REFUND, FIRST_DAY, LATE_REFUND_DAY, MOVING_DAY, STRANGER_DAY, as_placed,
+    days, stranger,
 )
 
 
@@ -95,3 +97,21 @@ class Company(unittest.TestCase):
     def test_some_orders_have_another_date_in_utc(self):
         orders = self.second.orders.values()
         self.assertTrue([o for o in orders if o.ordered_at.date() != o.ordered_at.astimezone(BERLIN).date()])
+
+
+class Backfill(unittest.TestCase):
+    def test_guests_of_three_days_in_june_turn_out_to_be_customers_and_nothing_says_when(self):
+        states = days(1, BACKFILL_DAY)
+        before, now = states[-2].orders, states[-1].orders
+        found = {n: order for n, order in now.items() if n in before and before[n].customer_id != order.customer_id}
+        self.assertGreater(len(found), 0)
+        self.assertEqual({order.ordered_at.astimezone(BERLIN).date() for order in found.values()}, set(CORRECTED))
+        for n, order in found.items():
+            self.assertIsNone(before[n].customer_id)
+            self.assertEqual(replace(order, customer_id=None), before[n])
+        left = [o for o in now.values() if o.ordered_at.astimezone(BERLIN).date() in CORRECTED and o.status != "cancelled"]
+        self.assertNotIn(None, {order.customer_id for order in left})
+        # What the tracker saw then stays as it was.
+        placed = as_placed(states)
+        self.assertEqual({placed[n].customer_id for n in found}, {None})
+        self.assertEqual({n: o for n, o in placed.items() if n not in found}, {n: o for n, o in now.items() if n not in found})

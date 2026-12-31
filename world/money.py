@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from decimal import ROUND_HALF_UP, Decimal
 
-from world.answers import CENT, euros, of_orders
+from world.answers import CENT, RELEASED_ON, euros, of_orders
 from world.billing import Billing
 from world.company import BERLIN, State
 from world.dimensions import ALWAYS, Dimensions, accounts
@@ -14,6 +14,7 @@ from world.office import Rates
 from world.payments import Payments, in_utc
 
 KINDS = ["sales", "cancelled", "returned", "memberships", "membership refunds"]
+PAID_BACK = ["cancelled", "returned", "membership refunds"]
 OF_DOCUMENT = dict(zip(["SALES", "CANCEL", "RETURN", "MEMBER", "MREFUND"], KINDS))
 CUSTOMERS_OWE = "1200"  # the account that every sale and every refund goes through
 
@@ -48,7 +49,7 @@ def right(
         "fct_orders": orders(state, payments, events),
         "fct_payments": [tuple(vars(charge).values()) for charge in found],
         "fct_ledger": ledger(finance),
-        "rep_net_revenue_per_day": net_revenue(found),
+        "rep_net_revenue_per_day": net_revenue(found, today),
         "rep_ledger_check": ledger_check(found, finance),
     }
 
@@ -127,11 +128,15 @@ def ledger(finance: Finance) -> list[tuple]:
     return rows
 
 
-def net_revenue(found: list[Charge]) -> list[tuple]:
+def net_revenue(found: list[Charge], today: date) -> list[tuple]:
+    """Since the release there is a column more, with all that was paid back."""
     days = defaultdict(lambda: dict.fromkeys(KINDS, Decimal(0)))
     for charge in found:
         days[charge.day][charge.kind] += charge.euros
-    return [(day, *amounts.values(), sum(amounts.values())) for day, amounts in days.items()]
+    rows = [(day, *amounts.values(), sum(amounts.values())) for day, amounts in days.items()]
+    if today < RELEASED_ON:
+        return rows
+    return [(*row, sum(days[row[0]][kind] for kind in PAID_BACK)) for row in rows]
 
 
 def ledger_check(found: list[Charge], finance: Finance) -> list[tuple]:

@@ -75,7 +75,7 @@ change of the columns that are followed makes a new version. All others are as t
 their months 4, 4 and 5. In a year with 53 weeks, such as 2026, the last month has one more. A workday is Monday to
 Friday without the holidays that the whole country has: `project/seeds/holidays.csv`, for Germany, Austria and Switzerland.
 
-`customer_history`, `product_sightings` and `booking_rates` are what these histories are made from. **They are the only copy** of what the
+`customer_history` (since day 11: `customer_versions`), `product_sightings` and `booking_rates` are what these histories are made from. **They are the only copy** of what the
 sources have forgotten, together with `segment_sightings`. So these four folders need a backup, and nothing else does: with them, pqflow
 builds all other models again from the sources, and they are the same. `./testbed run` checks that at its end.
 
@@ -104,7 +104,8 @@ The `stage` of an order is the first of these that is true: `cancelled`, `return
 An order is paid when it is placed, or never. It is paid back once, in full: when it is cancelled or when the parcel comes back, whichever is first.
 
 **`rep_net_revenue_per_day`**: one row per day with a payment, and a column for each kind of money, in euros. What is paid back counts on the day it is
-paid back, not on that of the order, so a day that is over keeps its number. `net` is their sum.
+paid back, not on that of the order, so a day that is over keeps its number. `net` is their sum. Since the release of 11 July `refunds` has
+all that was paid back: `cancelled`, `returned` and `membership_refunds`.
 
 **`rep_ledger_check`**: the store and billing against the ledger, one row per day and kind of money, up to the last day that finance has
 booked. `in_ledger` is what the documents of that day have on the account 1200. `difference` is `in_ledger` less `in_system`, and has one `reason`, the
@@ -308,7 +309,7 @@ When an order has the same item in two lines, the first movement belongs to the 
 | `sold`, `revenue` | what was sent in the last 90 days, the last one included. What came back isn't taken off |
 | `class` | The items by `revenue`, the best first, and with the same revenue by `ean`. `A` until 80% of all revenue is reached, `B` until 95%, then `C`. The item that reaches the limit still belongs to the better class |
 | `lasts_days` | `quantity` × 90 / `sold`, rounded down. NULL when nothing was sold |
-| `result` | the first that fits: `nothing there`, `does not sell`, `slow` when it lasts more than 120 days, `order soon` when less than 14, `fine` |
+| `result` | the first that fits: `nothing there`, `does not sell`, `slow` when it lasts more than 90 days (120 until the release of 11 July), `order soon` when less than 14, `fine` |
 
 **`rep_gross_margin`**: one row per month and category, as the product has it **today**. `margin` is `revenue` less `cost` and `freight`.
 
@@ -364,7 +365,8 @@ without a zone.
 | `stg_cost_centres` | a cost centre | - |
 | `stg_postings` | one side of a booking | those of a document add up to zero. `booked_on` says to which month it belongs, which can be over when it is posted |
 | `stg_purchase_orders` | an item ordered from a supplier | the cost has four decimals, in the currency of the supplier |
-| `stg_supplier_invoices` | an invoice of a supplier | as it is now: `open`, and `paid` once it is due |
+| `stg_supplier_invoices` | an invoice of a supplier | as it is now: `open`, and `paid` once it is due. Since 13 July not those of Zeltwerk Müller and Nähhaus Süd |
+| `stg_electronic_invoices` | an invoice that these two sent as XML | `quantity` is that of all its lines. `total` is without the tax, as in finance. In the report it is `open`, as none is due before August |
 | `stg_products` | a product | the weight is in grams, whether it was typed as `300 g` or as `2.5`, which means kilograms. The categories are joined with ` > `, the widest first. Without a word about it, a product is on sale |
 | `stg_product_variants` | an item | `ean` is the code on its box, a text with a zero in front, and the only name that the warehouse knows |
 

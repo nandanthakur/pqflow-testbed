@@ -5,7 +5,9 @@ from decimal import Decimal
 
 from world.billing import Billing, Invoice, Refund
 from world.company import Line, Order, State
-from world.finance import DAYS_TO_PAY, Finance, booking_day
+from world.finance import (
+    DAYS_TO_PAY, ELECTRONIC, ELECTRONIC_FROM, SUPPLIERS, Finance, PurchaseOrder, booking_day,
+)
 from world.office import CORRECTED_ON, Rates
 from world.payments import Payment
 from world.warehouse import TWICE_ON, Warehouse
@@ -54,6 +56,22 @@ class TheLedger(unittest.TestCase):
         self.assertEqual(due, FIRST_OF_JULY)
         for invoice in self.finance.invoices.values():
             self.assertEqual(invoice.status, "paid" if invoice.due_on <= due else "open")
+
+
+class ElectronicInvoices(unittest.TestCase):
+    def test_since_the_law_two_suppliers_send_files_and_the_ledger_has_them_all_the_same(self):
+        for day, senders in ((ELECTRONIC_FROM - timedelta(days=1), ()), (ELECTRONIC_FROM, ELECTRONIC)):
+            with self.subTest(day):
+                finance = Finance(1, Rates(1))
+                for number, (supplier, currency) in enumerate(SUPPLIERS):
+                    order = PurchaseOrder(f"PO-{number}", supplier, "0", 1, Decimal(5), currency, day)
+                    finance.orders[order.number] = order
+                    finance.invoice(order.number, day)
+                sent = {invoice.number: finance.orders[invoice.purchase_order].supplier for invoice in finance.electronic()}
+                self.assertEqual(sorted(sent.values()), sorted(senders))
+                typed = {row[0] for row in finance.right()["stg_supplier_invoices"]}
+                self.assertEqual(typed, set(finance.invoices) - set(sent))
+                self.assertEqual({posting.document for posting in finance.postings}, set(finance.invoices))
 
 
 class Memberships(unittest.TestCase):

@@ -1,0 +1,11 @@
+
+# A13: prepare.py makes them of the XML that the law wants.
+[sources.electronic_invoices]
+path = "../.work/prepared/invoices"
+format = "csv"
+
+[tests.stg_electronic_invoices]
+invoice = ["not_null", "unique"]
+purchase_order = ["not_null", { relationships = { table = "stg_purchase_orders", column = "purchase_order" } }]
+total = ["not_null"]
+due_on = ["not_null"]

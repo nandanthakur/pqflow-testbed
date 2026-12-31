@@ -51,6 +51,8 @@ ACCOUNTS = [
 COST_CENTRES = [("WEB", "Web store"), *((shop.id, f"Laden {shop.name}") for shop in SHOPS)]
 SUPPLIERS = [("Zeltwerk Müller", "EUR"), ("Alpin Größ AG", "CHF"), ("Summit Gear Inc.", "USD"), ("Nähhaus Süd", "EUR")]
 DAYS_TO_PAY = 30
+# From this day on, these two send files (see electronic.py), and nobody types their invoices into finance any more.
+ELECTRONIC, ELECTRONIC_FROM = ("Zeltwerk Müller", "Nähhaus Süd"), date(2026, 7, 13)
 CUT = 20  # finance takes what billing has at this hour, so what comes later is booked a day later
 FORGOTTEN_ON = date(2026, 7, 7)  # a rent in francs for the month before, which is closed
 DOCUMENTS = {"sales": "SALES", "cancelled": "CANCEL", "returned": "RETURN"}
@@ -228,6 +230,19 @@ class Finance:
                     Posting(number, document, posted_at, booked_on, account, cost_centre, signed, currency)
                 )
 
+    def electronic(self) -> list[Invoice]:
+        """Those that came as a file. They are booked in the ledger as the others are."""
+        since = ELECTRONIC_FROM + timedelta(days=DAYS_TO_PAY)
+        return [
+            invoice
+            for invoice in self.invoices.values()
+            if invoice.due_on >= since and self.orders[invoice.purchase_order].supplier in ELECTRONIC
+        ]
+
+    def typed_in(self) -> list[Invoice]:
+        files = {invoice.number for invoice in self.electronic()}
+        return [invoice for invoice in self.invoices.values() if invoice.number not in files]
+
     def right(self) -> dict[str, list[tuple]]:
         """The rows of the staging models."""
         return {
@@ -235,7 +250,7 @@ class Finance:
             "stg_cost_centres": COST_CENTRES,
             "stg_postings": [astuple(posting) for posting in self.postings],
             "stg_purchase_orders": [astuple(order) for order in self.orders.values()],
-            "stg_supplier_invoices": [astuple(invoice) for invoice in self.invoices.values()],
+            "stg_supplier_invoices": [astuple(invoice) for invoice in self.typed_in()],
         }
 
 
@@ -263,7 +278,7 @@ def load(connection: pymssql.Connection, finance: Finance) -> dict[str, int]:
         insert(cursor, "purchase_orders", [astuple(order) for order in orders])
         cursor.execute("SELECT number, status FROM supplier_invoices")
         there = dict(cursor.fetchall())
-        invoices = list(finance.invoices.values())
+        invoices = finance.typed_in()
         insert(cursor, "supplier_invoices", [astuple(i) for i in invoices if i.number not in there])
         paid = [i for i in invoices if there.get(i.number, i.status) != i.status]
         for invoice in paid:

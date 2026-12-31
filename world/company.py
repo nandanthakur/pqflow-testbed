@@ -18,7 +18,8 @@ FIRST_DAY = datetime(2026, 7, 1, tzinfo=BERLIN)
 
 CUSTOMERS, ORDERS = 5_000, 20_000
 # What happens once. Every day has late, changed and deleted rows too: these make sure of the cases that are hard.
-MOVING_DAY, STRANGER_DAY, LATE_REFUND_DAY = 3, 4, 8
+MOVING_DAY, STRANGER_DAY, LATE_REFUND_DAY, BACKFILL_DAY = 3, 4, 8, 14
+CORRECTED = [date(2026, 6, day) for day in (10, 11, 12)]  # on BACKFILL_DAY
 DAYS_UNTIL_REFUND = 45
 NEW_CUSTOMERS = 10  # a day
 COUNTRIES = ["DE", "DE", "DE", "AT", "CH", "NL"]
@@ -222,6 +223,8 @@ def next_state(rng: random.Random, seed: int, before: State, number: int) -> Sta
         contacts[contact] = replace(new, email=who.email)
     if number == LATE_REFUND_DAY:
         refund_late(seed, now, start)
+    if number == BACKFILL_DAY:
+        find_the_guests(seed, now)
     return now
 
 
@@ -246,6 +249,26 @@ def refund_late(seed: int, now: State, start: datetime) -> None:
     of_day = [o for o in now.orders.values() if o.status == "paid" and o.ordered_at.astimezone(BERLIN).date() == day]
     order = random.Random(f"{seed} late refund").choice(of_day)
     now.orders[order.id] = replace(order, status="cancelled", updated_at=start + timedelta(hours=11))
+
+
+def find_the_guests(seed: int, now: State) -> None:
+    """For three days the store has saved everybody as a guest who paid with a new button. Somebody puts the customers in with a
+    script, which leaves updated_at as it was."""
+    dice = random.Random(f"{seed} guests")
+    here = [n for n, customer in now.customers.items() if customer.deleted_at is None]
+    for order in list(now.orders.values()):
+        is_guest = order.customer_id is None and order.status != "cancelled"
+        if is_guest and order.ordered_at.astimezone(BERLIN).date() in CORRECTED:
+            now.orders[order.id] = replace(order, customer_id=dice.choice(here))
+
+
+def as_placed(states: list[State]) -> dict[int, Order]:
+    """All orders until the last day, each with the customer whom the store knew at first: what the tracker saw stays so."""
+    first = {}
+    for state in states:
+        for number, order in state.orders.items():
+            first.setdefault(number, order.customer_id)
+    return {number: replace(order, customer_id=first[number]) for number, order in states[-1].orders.items()}
 
 
 def place_order(rng: random.Random, seed: int, now: State, customer: int, at: datetime) -> None:

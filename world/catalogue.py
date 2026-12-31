@@ -111,6 +111,13 @@ def load(database: Database, before: dict[str, Product], now: dict[str, Product]
     return len(changed)
 
 
+def lose(database: Database, now: dict[str, Product]) -> int:
+    """An import breaks off, and only every tenth product is there. `load` puts them back. Returns how many are left."""
+    left = sorted(now)[::10]
+    database.products.delete_many({"_id": {"$nin": left}})
+    return len(left)
+
+
 def right(now: dict[str, Product]) -> dict[str, list[tuple]]:
     """The rows of the staging models."""
     return {

@@ -18,10 +18,11 @@ reports for each requirement which of these is true:
 |---|---|
 | `native` | the obvious way works, and the numbers are right |
 | `workaround` | the numbers are right, but only with a detour, which is written down |
+| `costly` | the numbers are right, but more was built or asked for than needed |
 | `gap` | pqflow can't do it, and says so with an error |
 | `wrong` | pqflow finishes without an error, and the numbers are wrong. **The most important finding** |
 
-**Done when** one command builds the company, plays ten days of business, checks every number against an answer that
+**Done when** one command builds the company, plays fourteen days of business, checks every number against an answer that
 pqflow had no part in, and writes `gaps.md`.
 
 ## Decisions to review
@@ -60,7 +61,7 @@ Results go to Postgres (reports), ClickHouse (product analytics), files in S3 (a
 Oracle, Cassandra, Flight SQL, ODBC, ADBC, Google Cloud and Azure are left out: their suites cover them, and Docker here
 has 8 GB for everything. Google Sheets needs a real account, so Excel stands in for it.
 
-## Ten days of business
+## Fourteen days of business
 
 Day 0 is 18 months of history. Then each day changes the sources, and pqflow runs again.
 
@@ -76,6 +77,10 @@ Day 0 is 18 months of history. Then each day changes the sources, and pqflow run
 | 8 | a refund for an order 45 days old; a corrected exchange rate | late facts, restated numbers |
 | 9 | two people ask to be erased; the warehouse deletes rows | deletes everywhere, also in copies |
 | 10 | the run is killed halfway, the billing API is down, two schedules overlap | recovery |
+| 11 | a report gets a column, another a new rule, a history another name; all tried beside production first | a release: only what was planned changes, and no history is lost |
+| 12 | a tenth of the catalogue; support renames a field | half a delivery: the run says why, and the published tables stay whole |
+| 13 | two suppliers send XML | a new source while everything runs, and what pqflow can't read |
+| 14 | three days of June are corrected, and nothing says so; the run for them is killed | a backfill |
 
 Much of this happens a little every day: customers move, old orders are paid back, clicks come late. On its day it is made
 sure of, where it is hardest.
@@ -87,7 +92,7 @@ After each day:
 3. Untouched models must have been skipped. This is for models that read only files: pqflow can't see whether a database or
    an API has changed, so it builds what reads them on every run.
 
-After day 10 a second, empty output is built from scratch. **It must equal the one that grew day by day**, except for
+After day 14 a second, empty output is built from scratch. **It must equal the one that grew day by day**, except for
 history that the sources no longer have. This one check finds most mistakes of incremental models.
 
 ## The models
@@ -337,7 +342,7 @@ which stay as they are. Issues go to pqflow's repository, and none is opened bef
 
 - **Memory.** Postgres, MySQL, SQL Server, MongoDB, ClickHouse and MinIO run together in 8 GB. Each gets a limit. If that
   isn't enough, ClickHouse starts only for its publish.
-- **Time can't be moved.** `freshness` and the `every` of `refresh` go by the real clock, so ten days in ten minutes can't
+- **Time can't be moved.** `freshness` and the `every` of `refresh` go by the real clock, so fourteen days in ten minutes can't
   test them. They get small projects of their own, and what stays untested is listed in `gaps.md`.
 - **The right answers can be wrong too.** Each rule is written down in words before it is written twice, and a difference
   is a question, not yet a bug of pqflow.

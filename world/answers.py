@@ -12,6 +12,7 @@ from world.company import BERLIN, Line, State
 from world.identity import CRM, STORE
 
 CENT = Decimal("0.01")
+RELEASED_ON = date(2026, 7, 11)  # two reports follow other rules from then on
 Revenue = dict[tuple[date, str], tuple[int, Decimal]]
 Rows = list[tuple]
 

@@ -4,7 +4,7 @@
 #   ./testbed gaps [ID...]                    measure the cases in gaps/ with the pinned pqflow, and write gaps.md
 #   ./testbed gaps --pqflow IMAGE [ID...]     the same with another pqflow: show what differs, change nothing
 #   ./testbed run                             play the company's days with the pinned pqflow, and check its reports
-#   ./testbed run --days N                    only the first N of its ten days
+#   ./testbed run --days N                    only the first N of its fourteen days
 #   ./testbed run --pqflow IMAGE              the same with another pqflow: show what is wrong, but don't fail for it
 #   ./testbed test                            the tests of the testbed's own code
 set -euo pipefail
@@ -38,6 +38,7 @@ in_container() {
   tag="pqflow-testbed:$(printf '%s' "$image" | cksum | cut -d' ' -f1)"
   docker build --quiet --build-arg PQFLOW_IMAGE="$image" --tag "$tag" check > /dev/null
   docker run --rm --network "$network" --env S3_KEY --env S3_SECRET --env MSSQL_PASSWORD \
+    --tmpfs /small:size=1m,mode=1777 \
     --user "$(id -u):$(id -g)" --volume "$PWD:/testbed" "$tag" "$@"
 }
 

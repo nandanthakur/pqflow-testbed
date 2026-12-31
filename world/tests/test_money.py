@@ -4,6 +4,7 @@ from decimal import Decimal
 
 from world.billing import Billing, Invoice
 from world.company import Customer, Line, Order, State
+from world.answers import RELEASED_ON
 from world.dimensions import Dimensions
 from world.finance import Finance
 from world.money import charges, ledger, ledger_check, net_revenue, order_lines, orders
@@ -100,5 +101,6 @@ class Charges(unittest.TestCase):
 
 class NetRevenue(unittest.TestCase):
     def test_what_is_paid_back_counts_on_the_day_it_is_paid_back(self):
-        found = net_revenue(charges(NEXT, paid("sales", "returned"), Billing(1), Rates(1)))
-        self.assertEqual(found, [(DAY, 20, 0, -20, 0, 0, 0)])
+        found = charges(NEXT, paid("sales", "returned"), Billing(1), Rates(1))
+        self.assertEqual(net_revenue(found, NEXT), [(DAY, 20, 0, -20, 0, 0, 0)])
+        self.assertEqual(net_revenue(found, RELEASED_ON), [(DAY, 20, 0, -20, 0, 0, 0, -20)])

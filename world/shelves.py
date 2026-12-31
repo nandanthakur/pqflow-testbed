@@ -1,19 +1,20 @@
 """How long the stock of each item lasts, and how much the item matters, by the rules in docs/reports.md."""
 
 from collections import defaultdict
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 
+from world.answers import RELEASED_ON
 from world.catalogue import ean
 
 WINDOW = 90  # days
-SLOW, SOON = 120, 14
+SLOW, SLOW_BEFORE, SOON = 90, 120, 14  # days: until the release of RELEASED_ON the rule for slow was another
 NOTHING = Decimal("0.00")
 Models = dict[str, list[tuple]]
 
 
-def right(models: Models) -> Models:
-    """`models` has the right rows of the models below this one."""
+def right(models: Models, played: date) -> Models:
+    """`models` has the right rows of the models below this one, and `played` is the day of play."""
     today = max(day for day, *_ in models["fct_daily_stock"])
     first = today - timedelta(days=WINDOW - 1)
     pieces, revenue, last_sold = defaultdict(int), defaultdict(lambda: NOTHING), {}
@@ -31,7 +32,7 @@ def right(models: Models) -> Models:
         days = quantity * WINDOW // sold if sold else None
         rows.append(
             (item, quantity, value, last_sold.get(item), sold, revenue[item])
-            + (classes[item], days, result(quantity, days))
+            + (classes[item], days, result(quantity, days, played))
         )
     return {"rep_slow_stock": rows}
 
@@ -45,9 +46,10 @@ def by_revenue(revenue: dict[str, Decimal]) -> dict[str, str]:
     return classes
 
 
-def result(quantity: int, days: int | None) -> str:
+def result(quantity: int, days: int | None, played: date) -> str:
     if quantity == 0:
         return "nothing there"
     if days is None:
         return "does not sell"
-    return "slow" if days > SLOW else "order soon" if days < SOON else "fine"
+    slow = SLOW if played >= RELEASED_ON else SLOW_BEFORE
+    return "slow" if days > slow else "order soon" if days < SOON else "fine"

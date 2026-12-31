@@ -2,7 +2,7 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
-from world.support import LISTS_IN_A_ROW, SupportApi, tickets
+from world.support import LISTS_IN_A_ROW, NEW_NAME, OLD_NAME, SupportApi, tickets
 
 
 class Support(unittest.TestCase):
@@ -26,6 +26,16 @@ class Support(unittest.TestCase):
         self.addCleanup(api.server.server_close)
         statuses = [api.answer("/tickets", {})[0] for _ in range(LISTS_IN_A_ROW + 2)]
         self.assertEqual(statuses, [200] * LISTS_IN_A_ROW + [429, 200])
+
+    def test_a_new_version_gives_the_status_another_name(self):
+        api = SupportApi()
+        self.addCleanup(api.server.server_close)
+        api.tickets = tickets(1, 0)
+        old = api.page({})["tickets"][0]
+        api.status_name = NEW_NAME
+        new = api.page({})["tickets"][0]
+        self.assertEqual(new.pop(NEW_NAME), old.pop(OLD_NAME))
+        self.assertEqual(new, old)
 
     def test_gives_nothing_without_the_token(self):
         with SupportApi() as api, self.assertRaises(HTTPError) as caught:

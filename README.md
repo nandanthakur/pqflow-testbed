@@ -28,7 +28,7 @@ To see what your own build of pqflow changes, build its image in a checkout of p
 
 ## The company
 
-`./testbed run` starts the servers, plays ten days (`--days 2` stops after two), checks the reports after each, and removes the servers. This takes about six minutes. Run one at a
+`./testbed run` starts the servers, plays fourteen days (`--days 2` stops after two), checks the reports after each, and removes the servers. This takes about nine minutes. Run one at a
 time: a second one takes the servers away from the first. The first run builds MinIO from its source, which takes some
 minutes and needs the internet: there are no images of it any more. It also starts SQL Server, for which you accept Microsoft's licence.
 
@@ -40,6 +40,7 @@ minutes and needs the internet: there are no images of it any more. It also star
 | `world/tills.py`, `world/carrier.py`, `world/office.py`, `world/bank.py` | write the files of the shops, of the carrier and of the office, and serve the exchange rates |
 | `world/clicks.py`, `world/s3.py` | write the click stream, with late and repeated events, and put it into S3 |
 | `world/warehouse.py`, `world/finance.py`, `world/catalogue.py` | what happens in the warehouse (MySQL), in finance (SQL Server) and in the catalogue (MongoDB), and its right rows |
+| `world/electronic.py` | writes the invoices that two suppliers send as XML since day 13 |
 | `world/databases.py` | connects to these three, and changes them day by day |
 | `world/billing.py`, `world/support.py` | two more web APIs on `world/web.py`: memberships like Stripe's, and tickets whose messages come one ticket at a time |
 | `world/files.py` | lets them arrive day by day, and knows the right rows of their staging models |
@@ -63,9 +64,11 @@ minutes and needs the internet: there are no images of it any more. It also star
 | `world/dimensions.py` | the right history of customers and products, the tree of accounts, the calendar and the daily rates |
 | `project/` | the pqflow project. `prepare.py` runs before pqflow and converts what it can't read yet; each part names its requirement. `create_views.py` makes the views in MongoDB, `fetch_messages.py` gets the messages of support |
 | `check/play.py` | plays the days and compares |
-| `check/changes/` | the models that the company has to change on a day, as on day 5 |
+| `check/special_days.py` | what goes wrong or changes on days 5 and 10 to 14, and the checks after the last day |
+| `check/runs.py` | runs pqflow, and reads what it wrote and published |
+| `check/changes/` | the models and settings that the company changes on days 5, 11 and 13 |
 
-`.work/` has what pqflow wrote and printed, until the next run, and `.project/` the copy of the project that it ran.
+`.work/` has what pqflow wrote and printed, until the next run, `.project/` the copy of the project that it ran, and `.trial/` the one that was tried on day 11.
 
 What is special about a day, after the 18 months before it:
 
@@ -81,8 +84,12 @@ What is special about a day, after the 18 months before it:
 | 8 | An order is paid back after 45 days. The bank corrects a rate in June and one in July. The warehouse notes a box twice |
 | 9 | Two people are erased. The warehouse deletes the second box |
 | 10 | Two runs are killed. Then billing is down, and with `--keep-going` all that doesn't need it arrives, tested. A third run is killed while the CRM gets its segments, and at last two start at once |
+| 11 | A release: a report gets a column, another one a new rule, and a history another name. It is first tried on a copy of the outputs, where only the two reports may differ |
+| 12 | Support renames a field, and the catalogue has a tenth of its products. Both runs fail, and say why |
+| 13 | Two suppliers send their invoices as XML |
+| 14 | A script in the store puts in the customers of three days in June, and leaves the time of change as it was. A normal run misses that. All orders are read again, and the first try is killed |
 
-After day 10 all outputs are built again from the sources and the four histories, and have to be the same.
+After day 14 all outputs are built again from the sources and the four histories, and have to be the same.
 
 ## A case
 
@@ -97,18 +104,28 @@ The model is always called `report`.
 | `error` | a part of the message with which pqflow refuses it today |
 | `wrong` | the rows that it has today, when it finishes without an error |
 | `must_fail` | `true` when an error of the last command is the right result, or a part of that error |
+| `built` | the models that the last command has to build. If it builds more, the result is `costly` |
+| `requests` | how many requests are needed, by a part of them, such as `{ "/topics" = 2 }`. If there are more, the result is `costly` |
+| `small_disk` | `true` for a disk of 1 MB |
 | `[[obvious.day]]` | `files` to write and `commands` to run (`run` if there are none), one day after another. `wait` is in seconds |
 
 A case that publishes has a `query` too, which reads the result instead of the model `report`: from files below `exports/`, or from
 the SQLite database that `database` names. `may_fail = true` in a day goes on after an error.
 
+A day can also `copy` folders and `move` files or folders, as in `{ "models/old.sql" = "models/new.sql" }`, and `remove` a list of
+them, in this order and before its `files` are written. A copy keeps the times of its files. With `within = 10` a command that is still running after 10 seconds has failed, with the message
+`still running after 10 seconds`. A command that begins with `pqflow-v0.3.0`, `pqflow-v0.4.0` or `pqflow-v0.4.1` uses that release;
+`check/Dockerfile` has the list.
+
 A file is a text, or a table with `text`, `line` (repeated `times` times, with `{n}` as its number), `tail`, `encoding` and
 `hours_old`, which dates it back.
-`{in 2 seconds}` in a file becomes that time, in UTC. With `sql` instead, the file is a SQLite database made by these statements.
+`{in 2 seconds}` in a file becomes that time, in UTC. With `sql` instead, the file is a SQLite database made by these statements,
+and with `parquet` a Parquet file with the rows of that query, which DuckDB runs.
 `{project}` in a command is the folder of the case.
 
 `[[obvious.web]]` is an answer of a web server, whose address is `{web}` in `config`: `json` for the requests that contain `when`,
-or for all others if there is none. The first one that fits is sent.
+or for all others if there is none. The first one that fits is sent, with its `status` if it isn't 200. With `never = true` nothing
+is sent, and the connection stays open. `{host}` is the address without `http://`, for a database that never answers.
 A request is its path, its JSON and its `Authorization` header, with a space between them.
 
 | Result | When |
@@ -116,6 +133,7 @@ A request is its path, its JSON and its `Authorization` header, with a space bet
 | `native` | the obvious way has the right rows |
 | `workaround` | it is refused, and the detour has them |
 | `gap` | it is refused with `error`, and there is no detour |
+| `costly` | it has the right rows, but took more builds or requests than the case needs |
 | `wrong` | it has the rows of `wrong`, whether there is a detour or not |
 | `broken` | anything else: the case needs a look |
 

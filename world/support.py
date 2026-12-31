@@ -11,6 +11,8 @@ from world.web import Answer, Api
 
 TICKETS = 2  # a day
 PAGE = 100
+RENAMED_ON = date(2026, 7, 12)  # with a new version of support
+OLD_NAME, NEW_NAME = "status", "state"  # of a field of the tickets
 # After so many requests the next one is refused with 429.
 LISTS_IN_A_ROW, MESSAGES_IN_A_ROW = 5, 500
 SUBJECTS = ["Wo ist mein Paket?", "Zelt undicht", "Falsche Größe", "Rechnung fehlt", 'Frage zu "Fjäll"']
@@ -91,11 +93,12 @@ def right(now: dict[int, Ticket]) -> dict[str, list[tuple]]:
 
 
 class SupportApi(Api):
-    """`tickets` is what it holds."""
+    """`tickets` is what it holds, and `status_name` how it calls the status."""
 
     def __init__(self, port: int = 0) -> None:
         super().__init__(port)
         self.tickets: dict[int, Ticket] = {}
+        self.status_name = OLD_NAME
         self.lists = self.of_one_ticket = 0
 
     def answer(self, path: str, query: dict[str, str]) -> Answer:
@@ -118,16 +121,16 @@ class SupportApi(Api):
         since = naive(datetime.fromisoformat(query["updated_since"])) if "updated_since" in query else datetime.min
         found = [ticket for ticket in self.tickets.values() if ticket.updated_at >= since]
         start = (int(query.get("page", 1)) - 1) * PAGE
-        rows = [ticket_json(ticket) for ticket in found[start : start + PAGE]]
+        rows = [ticket_json(ticket, self.status_name) for ticket in found[start : start + PAGE]]
         return {"tickets": rows, "has_more": len(found) > start + PAGE}
 
 
-def ticket_json(ticket: Ticket) -> dict:
+def ticket_json(ticket: Ticket, status_name: str) -> dict:
     return {
         "id": ticket.id,
         "requester": {"email": ticket.email, "name": ticket.name},
         "subject": ticket.subject,
-        "status": ticket.status,
+        status_name: ticket.status,
         "created_at": as_text(ticket.created_at),
         "updated_at": as_text(ticket.updated_at),
     }
