@@ -123,7 +123,7 @@ def change_the_project(environment: dict[str, str], day: int, published: Rows) -
 
 
 def billing_is_down(environment: dict[str, str], day: int, billing: BillingApi) -> tuple[bool, set[str], dict[str, Rows]]:
-    """The run fails and names billing. The reports that don't need it are built all the same, by their tag.
+    """The run fails and names billing. With --keep-going, all that doesn't need it is built and tested.
 
     Returns whether that is so, the models that were built, and these reports."""
     billing.is_down = True
@@ -131,12 +131,24 @@ def billing_is_down(environment: dict[str, str], day: int, billing: BillingApi) 
     names_it = not is_good and "billing" in output and "503" in output
     print(f"  {'✓' if names_it else '✗'} pqflow stops as billing is down, and names it")
     built = models_with("built")
-    # Without --test: that also runs tests that compare these models with others, which are still those of yesterday.
-    without_tests = [word for word in RUN if word != "--test"]
-    execute(environment, day, *without_tests, "--select", "+tag:without_billing")
+    went_on = goes_on_without_billing(environment, day)
     built |= models_with("built")
     billing.is_down = False
-    return names_it, built, {model: from_parquet(model) for model in WITHOUT_BILLING}
+    return names_it and went_on, built, {model: from_parquet(model) for model in WITHOUT_BILLING}
+
+
+def goes_on_without_billing(environment: dict[str, str], day: int) -> bool:
+    """Whether the run still ends with an error, but only models that ask billing failed, and no test did."""
+    is_good, _ = run(environment, day, *RUN, "--keep-going")
+    models = results()["models"]
+    failed = {model["name"]: model["error"] for model in models if model["status"] in ("failed", "tests_failed")}
+    others = {name: error for name, error in failed.items() if "503" not in error}
+    only_billing = not is_good and bool(failed) and not others
+    counts = f"{len(models_with('built'))} built, {len(failed)} failed, {len(models_with('not_run'))} not run"
+    print(f"  {'✓' if only_billing else '✗'} with --keep-going only what needs billing is held back: {counts}")
+    for name, error in others.items():
+        print(f"      {name}: {error}")
+    return only_billing
 
 
 class Started:
@@ -403,10 +415,14 @@ def finds_the_persons(true: dict[int, int]) -> bool:
     return good
 
 
+def results() -> dict:
+    """What pqflow wrote about the last run."""
+    return json.loads((WORK / "results.json").read_text(encoding="utf-8"))
+
+
 def models_with(status: str) -> set[str]:
     """Those of the last run."""
-    models = json.loads((WORK / "results.json").read_text(encoding="utf-8"))["models"]
-    return {model["name"] for model in models if model["status"] == status}
+    return {model["name"] for model in results()["models"] if model["status"] == status}
 
 
 def has_skipped(expected: set[str]) -> bool:

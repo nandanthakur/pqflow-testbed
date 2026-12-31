@@ -80,7 +80,7 @@ What is special about a day, after the 18 months before it:
 | 7 | Finance books a rent into June, which is closed |
 | 8 | An order is paid back after 45 days. The bank corrects a rate in June and one in July. The warehouse notes a box twice |
 | 9 | Two people are erased. The warehouse deletes the second box |
-| 10 | Two runs are killed. Then billing is down, and only the reports with the tag `without_billing` arrive. A third run is killed while the CRM gets its segments, and at last two start at once |
+| 10 | Two runs are killed. Then billing is down, and with `--keep-going` all that doesn't need it arrives, tested. A third run is killed while the CRM gets its segments, and at last two start at once |
 
 After day 10 all outputs are built again from the sources and the four histories, and have to be the same.
 
