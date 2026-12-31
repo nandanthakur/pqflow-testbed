@@ -1,6 +1,18 @@
 # Review after step 7: which gaps to close, and in which order
 
-Agreed on 2026-12-30. [gaps.md](../gaps.md) has the measurements: 12 wrong, 20 gaps, 26 detours, 38 that work.
+Agreed on 2026-12-30, with pqflow `0f788e2`: 12 wrong, 20 gaps, 26 detours, 38 that work.
+
+**On 2026-12-31, with pqflow `3a198d9`: 1 wrong, 11 gaps, 24 detours, 60 that work.** [gaps.md](../gaps.md) has the measurements.
+Of the 24 points below, 20 are done. Many of them are settings that a project has to turn on. This is left:
+
+| | Requirement | What is left |
+|---|---|---|
+| 4 | F07 | a misspelled table gives a warning, but the commands still end well. A later version will refuse it. [327](https://github.com/nandanthakur/pqflow/issues/327) is open |
+| 6 | E17 | the `UNION` still fails, and the documentation has the detour. [335](https://github.com/nandanthakur/pqflow/issues/335) is open |
+| 9 | A19 | `late` takes only a date or a timestamp, so a log that is ordered by a counter needs the detour. C05 works |
+| 16 | B11, B03, B04 | no functions for HMAC, accents and similar names. A06, JSON in text, works |
+
+The rest of this page is as it was agreed.
 
 The order is:
 
