@@ -1,0 +1,56 @@
+# The till sends a file with only its header. The report rewrites its last days, so it loses them, and the run is green.
+# An error is fine: `delete_missing` refuses an empty source too.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+sales = { path = "data/sales.csv", columns = { day = "date", euros = "bigint" } }
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=day
+-- pqflow: partition_by=day
+-- pqflow: lookback="7 days"
+SELECT day, sum(euros) AS euros FROM sales GROUP BY day
+'''
+right = [["5", "2026-01-01"], ["10", "2026-03-01"], ["20", "2026-03-02"]]
+wrong = [["5", "2026-01-01"]]
+
+[[obvious.day]]
+files = { "data/sales.csv" = "day,euros\n2026-01-01,5\n2026-03-01,10\n2026-03-02,20\n" }
+
+[[obvious.day]]
+may_fail = true
+files = { "data/sales.csv" = "day,euros\n" }
+
+# A model before it with a test for the least number of rows. `replace=after_tests` can't be set together with `lookback`.
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+sales = { path = "data/sales.csv", columns = { day = "date", euros = "bigint" } }
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=day
+-- pqflow: partition_by=day
+-- pqflow: lookback="7 days"
+SELECT day, sum(euros) AS euros FROM stg_sales GROUP BY day
+'''
+right = [["5", "2026-01-01"], ["10", "2026-03-01"], ["20", "2026-03-02"]]
+wrong = [["5", "2026-01-01"]]
+
+[[detour.day]]
+commands = [["run", "--test"]]
+[detour.day.files]
+"models/stg_sales.sql" = "SELECT day, euros FROM sales"
+"data_tests/enough.sql" = "SELECT n FROM (SELECT count(*) AS n FROM stg_sales) t WHERE n = 0"
+"data/sales.csv" = "day,euros\n2026-01-01,5\n2026-03-01,10\n2026-03-02,20\n"
+
+[[detour.day]]
+commands = [["run", "--test"]]
+may_fail = true
+files = { "data/sales.csv" = "day,euros\n" }

@@ -88,10 +88,8 @@ SELECT day, count(*) AS visitors, CAST(sum(clicks) AS BIGINT) AS clicks, CAST(su
 class Models:
     """Layers of models. Each adds two of the layer below, so a file that changes reaches one more in each layer."""
 
-    name = "models"
-
-    def __init__(self, wide: int = 100, deep: int = 10) -> None:
-        self.wide, self.deep = wide, deep
+    def __init__(self, wide: int = 100, deep: int = 10, name: str = "models") -> None:
+        self.wide, self.deep, self.name = wide, deep, name
         self.settings = "\n".join(f'file_{n} = "data/{n}.csv"' for n in range(wide))
         self.models = {f"m_0_{n}": f"SELECT id, value FROM file_{n}" for n in range(wide)}
         for layer in range(1, deep):
@@ -237,6 +235,7 @@ HEAD = """# How pqflow does with much of everything
 
 - **clicks**: 50 million in 50 files, one of 50 twice. Three models: once each, by visitor and day, by day.
 - **models**: 1,000 in ten layers. Then one of 100 files changes, which 55 models depend on.
+- **sources**: 400 models, and each reads a small file of its own.
 - **files**: 100,000 small CSV files in one folder. Then 200 more.
 
 """
@@ -250,7 +249,7 @@ def main() -> int:
     parser.add_argument("--write", action="store_true", help="write large.md")
     options = parser.parse_args()
     runs = []
-    for part in (Clicks(), Models(), Files()):
+    for part in (Clicks(), Models(), Models(wide=400, deep=1, name="sources"), Files()):
         with tempfile.TemporaryDirectory() as folder:
             for run in measure(part, Path(folder)):
                 runs.append(run)

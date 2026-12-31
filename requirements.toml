@@ -130,6 +130,14 @@ title = "One request per new row, such as asking a language model for the topic 
 expect = "costly"
 issue = "nandanthakur/pqflow#381"
 
+[A30]
+title = "A decimal that first appears after row 1,000 of a JSON file"
+expect = "wrong"
+
+[A31]
+title = "A field that first appears after row 1,000 of a JSON file"
+expect = "wrong"
+
 [B01]
 title = "Keep the newest of several copies"
 expect = "native"
@@ -299,6 +307,18 @@ issue = "nandanthakur/pqflow#364"
 [D17]
 title = "A backfill that fails on one of its days, and is run again, has no hole"
 expect = "native"
+
+[D18]
+title = "A row without an end is valid until 9999-12-31"
+expect = "workaround"
+
+[D19]
+title = "An empty delivery doesn't delete the last days"
+expect = "wrong"
+
+[D20]
+title = "An erased person is not in the bytes of a published file either"
+expect = "wrong"
 
 [E01]
 title = "Sessions from clicks"

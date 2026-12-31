@@ -6,7 +6,7 @@
 #   ./testbed run                             play the company's days with the pinned pqflow, and check its reports
 #   ./testbed run --days N                    only the first N of its fourteen days
 #   ./testbed run --pqflow IMAGE              the same with another pqflow: show what is wrong, but don't fail for it
-#   ./testbed large                           50 million clicks, 1,000 models and 100,000 files; writes large.md
+#   ./testbed large                           50 million clicks, 1,000 models, 400 sources and 100,000 files; writes large.md
 #   ./testbed large --pqflow IMAGE            the pinned pqflow and then another: their time and memory side by side
 #   ./testbed test                            the tests of the testbed's own code
 set -euo pipefail

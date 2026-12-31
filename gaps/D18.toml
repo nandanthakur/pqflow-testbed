@@ -1,0 +1,31 @@
+# A price without an end is valid "until 9999-12-31", as in most histories. Such a literal has nanoseconds, which end in 2262.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+prices = "data/prices.csv"
+'''
+model = "SELECT id, coalesce(valid_to, TIMESTAMP '9999-12-31') AS valid_to FROM prices"
+right = [["1", "2026-03-01 00:00:00"], ["2", "9999-12-31 00:00:00"]]
+error = "9999-12-31"
+
+[[obvious.day]]
+[obvious.day.files]
+"data/prices.csv" = "id,valid_to\n1,2026-03-01T00:00:00\n2,\n"
+
+# With microseconds.
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+prices = "data/prices.csv"
+'''
+model = "SELECT id, coalesce(CAST(valid_to AS TIMESTAMP(6)), CAST('9999-12-31' AS TIMESTAMP(6))) AS valid_to FROM prices"
+right = [["1", "2026-03-01 00:00:00"], ["2", "9999-12-31 00:00:00"]]
+
+[[detour.day]]
+[detour.day.files]
+"data/prices.csv" = "id,valid_to\n1,2026-03-01T00:00:00\n2,\n"

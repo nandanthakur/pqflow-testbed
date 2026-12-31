@@ -23,6 +23,10 @@ class Large(unittest.TestCase):
         self.assertEqual([run.wrong for run in runs.values()], [0, 0, 0])
         self.assertEqual([run.built for run in runs.values()], [15, 0, 1 + 2 + 3])
 
+    def test_models_that_each_read_a_source_of_their_own_are_a_part_too(self):
+        runs = self.runs(Models(wide=6, deep=1, name="sources"))
+        self.assertEqual([(run.part, run.wrong, run.built) for run in runs.values()], [("sources", 0, 6), ("sources", 0, 0), ("sources", 0, 1)])
+
     def test_small_files_are_all_read(self):
         runs = self.runs(Files(files=300, more=7))
         self.assertEqual([run.wrong for run in runs.values()], [0, 0, 0])
