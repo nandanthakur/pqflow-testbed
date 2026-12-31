@@ -1,6 +1,6 @@
 # What pqflow can and can't do for Halden Outdoor
 
-Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:3a198d9c1d197847f8e3810dd02862a4f005bc0e`. Don't edit it.
+Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:20c8c8407aa41a1ef7287dd1e8caae4ebfb89e72`. Don't edit it.
 
 96 of 96 requirements are measured: 1 wrong, 11 gap, 24 workaround, 60 native.
 
