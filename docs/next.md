@@ -147,7 +147,7 @@ release can't read everything that the project uses today, so it starts with the
 
 ### Step 4: size, and every week
 
-This is step 8 of the design, with what was learned since:
+This is step 8 of the design, with what was learned since. **It is built**, and [large.md](../large.md) has the numbers:
 
 - `./testbed large`: 50 million clicks, 1,000 models and 100,000 small files. It records time and memory of each run in `large.md`, and also
   of a second run where nothing changed, and of one where one day did.
@@ -157,6 +157,8 @@ This is step 8 of the design, with what was learned since:
 ## What it could tell pqflow
 
 A first guess at the order, to be decided again after step 2, as with the [first review](review.md):
+
+Each has an issue in pqflow since 31 December 2026: 364 to 383, linked in [gaps.md](../gaps.md).
 
 | | Requirement | Size | Why |
 |---|---|---|---|

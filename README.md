@@ -91,6 +91,16 @@ What is special about a day, after the 18 months before it:
 
 After day 14 all outputs are built again from the sources and the four histories, and have to be the same.
 
+## Size, and every week
+
+`./testbed large` makes 50 million clicks, 1,000 models and 100,000 small files, and runs each three times: at first, with nothing new, and with one
+day more. [large.md](large.md) has the time and the memory. It takes about three minutes, and needs 8 GB of memory and some GB of disk in Docker. Only wrong rows
+are an error. With `--pqflow IMAGE` the pinned version runs first and then the other, and it shows both side by side.
+The same program twice differed by up to 14% in time and 6% in memory, so less than that means nothing.
+
+Every Monday `.github/workflows/weekly.yml` runs `gaps` and `run` with the newest pqflow. If something differs from what is expected, it opens an issue
+here, or adds to the one that is open. A gap that pqflow has closed is such a difference too.
+
 ## A case
 
 `gaps/<ID>.toml` is a small pqflow project in one file. `[obvious]` is what a user would write first

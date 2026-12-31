@@ -333,7 +333,7 @@ Each is one pull request, and useful even if the next never comes. Gaps come ear
 | 5 | **Money**, in three parts: sales, and three systems that have to agree; goods, their cost and their suppliers; earned revenue | the three systems agree to the cent |
 | 6 | **Growth**, in three parts: visits, campaigns and the membership bridge; customers, service and budget; all destinations | all reports are right on day 0 |
 | 7 | **Days 1 to 10**, in three parts: a result for every requirement that has none; the events of days 2 to 9; the failures of day 10, and the comparison with a build from scratch | every requirement has a measured result |
-| 8 | **`large`**, and the weekly run in CI | time and memory of each model are in `gaps.md` |
+| 8 | **`large`**, and the weekly run in CI | time and memory of each run are in `large.md`, and a weekly run has passed |
 
 After step 1, and again after step 7, we go through `gaps.md` together: which gaps become issues, in which order, and
 which stay as they are. Issues go to pqflow's repository, and none is opened before that.

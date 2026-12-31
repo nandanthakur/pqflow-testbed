@@ -6,6 +6,8 @@
 #   ./testbed run                             play the company's days with the pinned pqflow, and check its reports
 #   ./testbed run --days N                    only the first N of its fourteen days
 #   ./testbed run --pqflow IMAGE              the same with another pqflow: show what is wrong, but don't fail for it
+#   ./testbed large                           50 million clicks, 1,000 models and 100,000 files; writes large.md
+#   ./testbed large --pqflow IMAGE            the pinned pqflow and then another: their time and memory side by side
 #   ./testbed test                            the tests of the testbed's own code
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -69,9 +71,21 @@ case "$command" in
     [[ "$image" != "$pinned" ]] || options+=(--pinned)
     in_container check.play ${options[@]+"${options[@]}"}
     ;;
+  large)
+    if [[ "$image" == "$pinned" ]]; then
+      in_container check.large --image "$image" --write
+    else
+      # One after the other on this machine, as times of two machines say nothing.
+      mkdir -p .work
+      other="$image" image="$pinned"
+      in_container check.large --image "$pinned" --save .work/large.json
+      image="$other"
+      in_container check.large --image "$other" --against .work/large.json
+    fi
+    ;;
   test) in_container unittest discover --start-directory . --top-level-directory . ;;
   *)
-    sed -n '2,9s/^# \{0,1\}//p' "$0" >&2
+    sed -n '2,11s/^# \{0,1\}//p' "$0" >&2
     exit 2
     ;;
 esac

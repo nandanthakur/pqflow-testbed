@@ -1,0 +1,91 @@
+name: weekly
+
+# The cases and the company with the newest pqflow, once a week. What differs from the pinned version goes into one issue:
+# also a gap that pqflow has closed, as then the pin and requirements.toml need an update.
+
+on:
+  schedule:
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+env:
+  PQFLOW: ghcr.io/nandanthakur/pqflow:latest
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        command: [gaps, run]
+    name: ${{ matrix.command }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: ./testbed ${{ matrix.command }}
+        env:
+          COMMAND: ${{ matrix.command }}
+        # With another version than the pinned one, a difference is no error for ./testbed. Here it is one.
+        run: |
+          set -o pipefail
+          docker pull --quiet "$PQFLOW"
+          docker image inspect --format '{{index .RepoDigests 0}}' "$PQFLOW" | tee version.txt
+          ./testbed "$COMMAND" --pqflow "$PQFLOW" 2>&1 | tee output.txt
+          ! grep --quiet '✗' output.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: failed-${{ matrix.command }}
+          path: |
+            version.txt
+            output.txt
+
+  tell:
+    needs: check
+    if: failure()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: The newest pqflow gives other results
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open an issue, or add to the one that is open
+        run: |
+          # Nothing is there when a job broke off before it kept anything.
+          gh run download "$GITHUB_RUN_ID" --pattern 'failed-*' --dir found || mkdir -p found
+          {
+            echo "[This run]($RUN) differs from what is expected of the pinned version."
+            for folder in found/*/; do
+              [[ -e "$folder/output.txt" ]] || continue
+              echo
+              echo "**\`./testbed ${folder:13:-1}\`** with \`$(cat "$folder/version.txt")\`:"
+              echo '```'
+              if grep --quiet '✗' "$folder/output.txt"; then
+                grep --after-context 5 '✗' "$folder/output.txt" | head -60
+              else
+                tail -30 "$folder/output.txt"
+              fi
+              echo '```'
+            done
+          } > body.md
+          number="$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title \
+            --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")"
+          if [[ -n "$number" ]]; then
+            gh issue comment "$number" --body-file body.md
+          else
+            gh issue create --title "$TITLE" --body-file body.md
+          fi
