@@ -1,4 +1,3 @@
--- pqflow: tags=without_billing
 -- What each campaign brought and what it cost, by month. `none` has the visits without a campaign, and the orders that no
 -- campaign led to, so that the revenue is complete.
 WITH worth AS (

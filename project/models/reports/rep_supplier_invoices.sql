@@ -1,4 +1,3 @@
--- pqflow: tags=without_billing
 -- What was ordered, what came and what the supplier wants. Small differences are let go: looking into them costs more.
 -- "50 times" is 2% without a point: pqflow reads 0.02 as a DOUBLE, which is not exact (E16).
 WITH received AS (

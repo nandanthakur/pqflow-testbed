@@ -1,4 +1,3 @@
--- pqflow: tags=without_billing
 -- Days in a row without stock at the end of the day. In a row, the day less its number is always the same.
 WITH empty AS (
   SELECT ean, day, day - CAST(row_number() OVER (PARTITION BY ean ORDER BY day) AS INT) AS run
