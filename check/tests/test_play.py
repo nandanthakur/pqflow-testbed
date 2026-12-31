@@ -10,7 +10,7 @@ from unittest.mock import patch
 import duckdb
 
 from check.play import new_contacts
-from check.runs import BUILT, differences, from_parquet, not_the_same, nothing_was_torn
+from check.runs import BUILT, all_old_or_all_new, differences, from_parquet, not_the_same, nothing_was_torn
 from check.special_days import apply_changes, without_publishing
 
 DAY = date(2026, 7, 1)
@@ -108,6 +108,14 @@ class Killed(unittest.TestCase):
         old, new = [(1, "old"), (2, "old")], [(1, "new"), (2, "new")]
         self.assertTrue(nothing_was_torn([{"a": old, "b": old}, {"a": old, "b": new}], {"a": new, "b": new}))
         self.assertFalse(nothing_was_torn([{"a": old}, {"a": [new[0], old[1]]}], {"a": new}))
+
+    def test_a_model_has_all_old_rows_or_all_new_ones_as_a_kill_can_come_just_after_they_were_replaced(self):
+        for left, is_whole in (("1, 2", True), ("1, 3", True), ("1, 2, 3", False), ("1", False)):
+            with self.subTest(left), tempfile.TemporaryDirectory() as name, patch("check.runs.WORK", Path(name)):
+                for out, numbers in (("before", "1, 2"), ("killed", left), ("out", "1, 3")):
+                    (Path(name) / out).mkdir()
+                    duckdb.execute(f"COPY (SELECT unnest([{numbers}]) AS id) TO '{name}/{out}/a.parquet'")
+                self.assertEqual(all_old_or_all_new("a"), is_whole)
 
     def test_knows_a_model_that_is_done_from_a_test_and_a_copy(self):
         lines = [

@@ -130,12 +130,14 @@ def from_parquet(model: str) -> Rows:
     return duckdb.connect().execute(*as_query(model)).fetchall()
 
 
-def not_the_same(model: str, other: str = "again", but: Collection[str] = (), was: str | None = None) -> int:
-    """How many rows only one of the two outputs has, without the columns of `but`. `was` is the model's name in the first.
+def not_the_same(
+    model: str, other: str = "again", but: Collection[str] = (), was: str | None = None, first: str = "out"
+) -> int:
+    """How many rows only one of the two outputs has, without the columns of `but`. `was` is the model's name in `first`.
 
     The last run added to a history, so there only its old rows count."""
     connection, columns = duckdb.connect(), []
-    for table, out, name in (("before", "out", was or model), ("after", other, model)):
+    for table, out, name in (("before", first, was or model), ("after", other, model)):
         query, values = as_query(name, out)
         connection.execute(f"CREATE TEMP TABLE {table} AS {query}", values)
         names = [row[0] for row in connection.execute(f"DESCRIBE {table}").fetchall()]
@@ -148,6 +150,12 @@ def not_the_same(model: str, other: str = "again", but: Collection[str] = (), wa
     added = f"(SELECT {kept} FROM after EXCEPT ALL SELECT {kept} FROM before)"
     query = gone if model in HISTORIES else f"({gone} UNION ALL {added})"
     return connection.execute(f"SELECT count(*) FROM {query}").fetchone()[0]
+
+
+def all_old_or_all_new(model: str) -> bool:
+    """Whether a kill left the rows from `before`, or those that the model has now. pqflow replaces them just before it
+    says so, thus both are right."""
+    return 0 in (not_the_same(model, "killed", first="before"), not_the_same(model, "killed"))
 
 
 def from_postgres() -> Rows:

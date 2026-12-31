@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from check.runs import (
-    HISTORIES, PROJECT, ROOT, RUN, WORK, Failed, Started, execute, from_parquet, from_postgres, is_right, killed,
+    HISTORIES, PROJECT, ROOT, RUN, WORK, Failed, Started, all_old_or_all_new, execute, from_parquet, from_postgres, is_right, killed,
     models_with, not_the_same, nothing_was_torn, published, results, run,
 )
 from world import catalogue, store, support
@@ -145,9 +145,11 @@ def backfill(environment: dict[str, str], day: int, right: Rows) -> Went:
     again = [*RUN, "--full-refresh", "--select", "stg_store_orders"]
     staging = WORK / "out" / ".stg_store_orders.staging"
     was_killed, _ = killed(environment, day, "while all orders are written", lambda _: staging.exists(), again)
-    unharmed = not_the_same("stg_store_orders", "before") == 0
-    good &= was_killed & told(unharmed, "after that the orders are those from before")
+    # Between its two steps there is no output, and the next run puts the old one back.
+    left = [WORK / "out" / name for name in ("stg_store_orders", ".stg_store_orders.old")]
+    shutil.copytree(next(folder for folder in left if folder.exists()), WORK / "killed" / "stg_store_orders")
     execute(environment, day, *again)
+    good &= was_killed & told(all_old_or_all_new("stg_store_orders"), "after that all orders were the old ones or the new ones")
     return Went(good, built)
 
 
