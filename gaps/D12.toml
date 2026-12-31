@@ -1,0 +1,72 @@
+# Somebody added order 2 by hand, without a time. An incremental model can't know whether it is new, and leaves it out. That is
+# fine if the run says so: `--results` has a place for a warning of each model. To keep the row is fine too.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=changed
+-- pqflow: unique_key=id
+SELECT id, changed FROM orders
+'''
+query = '''
+SELECT CASE
+  WHEN model.warning IS NOT NULL OR (SELECT count(*) FROM 'exports/../out/report/**/*.parquet') = 3 THEN 'noticed'
+  ELSE 'a row left out, no warning'
+END
+FROM (SELECT unnest(models) AS model FROM 'exports/results.json')
+'''
+right = [["noticed"]]
+wrong = [["a row left out, no warning"]]
+
+[[obvious.day]]
+[obvious.day.files]
+"exports/readme.txt" = "The results of the run go here.\n"
+"data/orders.csv" = '''
+id,changed
+1,2026-03-01T10:00:00
+'''
+
+[[obvious.day]]
+commands = [["run", "--results", "{project}/exports/results.json"]]
+[obvious.day.files]
+"data/orders.csv" = '''
+id,changed
+1,2026-03-01T10:00:00
+2,
+3,2026-03-02T10:00:00
+'''
+
+# A check of the source, before each run.
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+
+[tests.orders]
+changed = ["not_null"]
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=changed
+-- pqflow: unique_key=id
+SELECT id, changed FROM orders
+'''
+must_fail = "1 of 1 tests failed"
+
+[[detour.day]]
+commands = [["test"]]
+[detour.day.files]
+"data/orders.csv" = '''
+id,changed
+1,2026-03-01T10:00:00
+2,
+3,2026-03-02T10:00:00
+'''

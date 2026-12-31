@@ -1,0 +1,108 @@
+# Three old releases each build the same models, in the folders `a`, `b` and `c`: the newest row of each customer, and 0.4.1, the
+# first one with `keep_history`, their history too. Then Anna moves, and the new pqflow goes on with each of them. The source has
+# only what changed, so an output that starts again has no Ben and no Berlin.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+a = "a/customers"
+b = "b/customers"
+c = "c/customers"
+c_history = "c/history"
+'''
+model = '''
+SELECT 'v0.3.0' AS release, 'newest' AS model, id, city FROM a
+UNION ALL SELECT 'v0.4.0' AS release, 'newest' AS model, id, city FROM b
+UNION ALL SELECT 'v0.4.1' AS release, 'newest' AS model, id, city FROM c
+UNION ALL SELECT 'v0.4.1', 'history', id, city FROM c_history
+'''
+right = [
+  ["v0.3.0", "newest", "anna", "Hamburg"],
+  ["v0.3.0", "newest", "ben", "Rome"],
+  ["v0.4.0", "newest", "anna", "Hamburg"],
+  ["v0.4.0", "newest", "ben", "Rome"],
+  ["v0.4.1", "newest", "anna", "Hamburg"],
+  ["v0.4.1", "newest", "ben", "Rome"],
+  ["v0.4.1", "history", "anna", "Berlin"],
+  ["v0.4.1", "history", "anna", "Hamburg"],
+  ["v0.4.1", "history", "ben", "Rome"],
+]
+
+[[obvious.day]]
+move = { "models/report.sql" = "report.sql", "pqflow.toml" = "report.toml" }
+commands = [["pqflow-v0.3.0", "run"]]
+[obvious.day.files]
+"pqflow.toml" = '''
+output_dir = "a"
+
+[sources]
+people = "data/people.csv"
+'''
+"models/customers.sql" = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=changed
+-- pqflow: unique_key=id
+SELECT id, city, changed FROM people
+'''
+"data/people.csv" = "id,city,changed\nanna,Berlin,2026-01-01T00:00:00\nben,Rome,2026-01-02T00:00:00\n"
+
+[[obvious.day]]
+commands = [["pqflow-v0.4.0", "run"]]
+[obvious.day.files]
+"pqflow.toml" = '''
+output_dir = "b"
+
+[sources]
+people = "data/people.csv"
+'''
+
+[[obvious.day]]
+commands = [["pqflow-v0.4.1", "run"]]
+[obvious.day.files]
+"models/history.sql" = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=changed
+-- pqflow: unique_key=id
+-- pqflow: keep_history=true
+SELECT id, city, changed FROM people
+'''
+"pqflow.toml" = '''
+output_dir = "c"
+
+[sources]
+people = "data/people.csv"
+'''
+
+[[obvious.day]]
+[obvious.day.files]
+"pqflow.toml" = '''
+output_dir = "a"
+
+[sources]
+people = "data/people.csv"
+'''
+"data/people.csv" = "id,city,changed\nanna,Hamburg,2026-03-01T00:00:00\n"
+
+[[obvious.day]]
+[obvious.day.files]
+"pqflow.toml" = '''
+output_dir = "b"
+
+[sources]
+people = "data/people.csv"
+'''
+
+[[obvious.day]]
+[obvious.day.files]
+"pqflow.toml" = '''
+output_dir = "c"
+
+[sources]
+people = "data/people.csv"
+'''
+
+[[obvious.day]]
+move = { "report.sql" = "models/report.sql", "report.toml" = "pqflow.toml" }
+remove = ["models/customers.sql", "models/history.sql"]

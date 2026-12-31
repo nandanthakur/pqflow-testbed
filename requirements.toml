@@ -96,6 +96,34 @@ title = "Files that a source doesn't read, such as `.DS_Store`, change nothing"
 expect = "native"
 issue = "nandanthakur/pqflow#332"
 
+[A23]
+title = "A Delta table, without the rows that were replaced or deleted"
+expect = "wrong"
+
+[A24]
+title = "An Iceberg table as a source"
+expect = "gap"
+
+[A25]
+title = "A source that renames or drops a field stops the run"
+expect = "wrong"
+
+[A26]
+title = "The change log of a database, as Debezium writes it"
+expect = "native"
+
+[A27]
+title = "A source that accepts a connection and never answers"
+expect = "gap"
+
+[A28]
+title = "Long numbers and amounts in JSON, to the last digit"
+expect = "wrong"
+
+[A29]
+title = "One request per new row, such as asking a language model for the topic of a ticket"
+expect = "costly"
+
 [B01]
 title = "Keep the newest of several copies"
 expect = "native"
@@ -233,6 +261,34 @@ issue = "nandanthakur/pqflow#328"
 title = "Run again for some past days only"
 expect = "workaround"
 
+[D11]
+title = "A row with the same time as the newest one"
+expect = "wrong"
+
+[D12]
+title = "Rows without a time of change are noticed"
+expect = "wrong"
+
+[D13]
+title = "A model that `--full-refresh` must not empty"
+expect = "workaround"
+
+[D14]
+title = "A column that grows, from whole numbers to decimals"
+expect = "workaround"
+
+[D15]
+title = "A report as it was known on an earlier day"
+expect = "native"
+
+[D16]
+title = "Half a delivery doesn't delete the other half"
+expect = "wrong"
+
+[D17]
+title = "A backfill that fails on one of its days, and is run again, has no hole"
+expect = "native"
+
 [E01]
 title = "Sessions from clicks"
 expect = "native"
@@ -310,6 +366,10 @@ expect = "native"
 [E19]
 title = "Items by their share of the revenue (ABC)"
 expect = "native"
+
+[E20]
+title = "A metric from two tables, such as orders per visit"
+expect = "workaround"
 
 [F01]
 title = "Checks of columns, relations and types"
@@ -403,3 +463,51 @@ expect = "native"
 [G15]
 title = "Only the changed rows of a computed report"
 expect = "workaround"
+
+[G16]
+title = "A web API that refuses some of the rows"
+expect = "wrong"
+
+[G17]
+title = "Tell a catalogue which run made which table (OpenLineage)"
+expect = "workaround"
+
+[G18]
+title = "A full disk leaves the old output"
+expect = "native"
+
+[H01]
+title = "Try a change without building everything"
+expect = "workaround"
+
+[H02]
+title = "See which rows a change alters, before it is live"
+expect = "workaround"
+
+[H03]
+title = "See what a run would build, and why"
+expect = "gap"
+
+[H04]
+title = "A new comment builds nothing"
+expect = "costly"
+
+[H05]
+title = "A new column builds only the models that use it"
+expect = "costly"
+
+[H06]
+title = "A renamed model keeps its history"
+expect = "wrong"
+
+[H07]
+title = "A removed model leaves nothing behind"
+expect = "gap"
+
+[H08]
+title = "Develop with a few days of data"
+expect = "workaround"
+
+[H09]
+title = "Outputs of the last three releases go on with a new pqflow"
+expect = "native"

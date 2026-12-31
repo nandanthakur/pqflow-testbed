@@ -1,0 +1,76 @@
+# Order 2 was written in the same second as order 1, but the first run came between them. A model that only appends reads what is
+# newer than its newest row, and order 2 isn't. pqflow's documentation says so.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=changed
+SELECT id, changed FROM orders
+'''
+right = [
+  ["1", "2026-03-01 10:00:00"],
+  ["2", "2026-03-01 10:00:00"],
+  ["3", "2026-03-02 10:00:00"],
+]
+wrong = [
+  ["1", "2026-03-01 10:00:00"],
+  ["3", "2026-03-02 10:00:00"],
+]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/orders.csv" = '''
+id,changed
+1,2026-03-01T10:00:00
+'''
+
+[[obvious.day]]
+[obvious.day.files]
+"data/orders.csv" = '''
+id,changed
+1,2026-03-01T10:00:00
+2,2026-03-01T10:00:00
+3,2026-03-02T10:00:00
+'''
+
+# With a key, rows of the newest time are read again.
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=changed
+-- pqflow: unique_key=id
+SELECT id, changed FROM orders
+'''
+right = [
+  ["1", "2026-03-01 10:00:00"],
+  ["2", "2026-03-01 10:00:00"],
+  ["3", "2026-03-02 10:00:00"],
+]
+
+[[detour.day]]
+[detour.day.files]
+"data/orders.csv" = '''
+id,changed
+1,2026-03-01T10:00:00
+'''
+
+[[detour.day]]
+[detour.day.files]
+"data/orders.csv" = '''
+id,changed
+1,2026-03-01T10:00:00
+2,2026-03-01T10:00:00
+3,2026-03-02T10:00:00
+'''

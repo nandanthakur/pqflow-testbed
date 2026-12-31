@@ -22,6 +22,11 @@ class Report(unittest.TestCase):
         row = "| A02 | Lies \\| quietly | 1 instead of 2 | [yes](gaps/A02.toml) | nandanthakur/pqflow#1 |"
         self.assertIn(row, self.text)
 
+    def test_what_costs_too_much_has_a_part_of_its_own(self):
+        text = render("image:1", REQUIREMENTS, {"A01": Outcome("costly", "built for nothing")})
+        self.assertIn("## Right, but with more work than needed", text)
+        self.assertIn("1 costly", text)
+
     def test_what_has_no_case_is_listed(self):
         self.assertIn("2 of 3 requirements are measured", self.text)
         self.assertIn("| A03 | Later | open |", self.text)

@@ -1,0 +1,19 @@
+# The database accepts the connection and then says nothing, as behind a broken proxy. The run should give up and say so, and not
+# keep the next one waiting for hours.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = { type = "postgres", connection = "postgres://etl@{host}/shop", table = "orders" }
+'''
+model = "SELECT id FROM orders"
+must_fail = "timed out"
+error = "still running after 10 seconds"
+
+[[obvious.web]]
+never = true
+
+[[obvious.day]]
+within = 10

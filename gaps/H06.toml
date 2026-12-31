@@ -1,0 +1,63 @@
+# The model was called `customers` on the first day, and gets a better name before the second. The source has only the newest city.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+people = "data/people.csv"
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=changed
+-- pqflow: unique_key=id
+-- pqflow: keep_history=true
+SELECT id, city, changed FROM people
+'''
+right = [
+  ["1", "Berlin", "2026-01-01 00:00:00", "2026-01-01 00:00:00", "2026-03-01 00:00:00"],
+  ["1", "Hamburg", "2026-03-01 00:00:00", "2026-03-01 00:00:00", "NULL"],
+]
+wrong = [
+  ["1", "Hamburg", "2026-03-01 00:00:00", "2026-03-01 00:00:00", "NULL"],
+]
+
+[[obvious.day]]
+move = { "models/report.sql" = "models/customers.sql" }
+[obvious.day.files]
+"data/people.csv" = "id,city,changed\n1,Berlin,2026-01-01T00:00:00\n"
+
+[[obvious.day]]
+move = { "models/customers.sql" = "models/report.sql" }
+[obvious.day.files]
+"data/people.csv" = "id,city,changed\n1,Hamburg,2026-03-01T00:00:00\n"
+
+# Rename its output too.
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+people = "data/people.csv"
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=changed
+-- pqflow: unique_key=id
+-- pqflow: keep_history=true
+SELECT id, city, changed FROM people
+'''
+right = [
+  ["1", "Berlin", "2026-01-01 00:00:00", "2026-01-01 00:00:00", "2026-03-01 00:00:00"],
+  ["1", "Hamburg", "2026-03-01 00:00:00", "2026-03-01 00:00:00", "NULL"],
+]
+
+[[detour.day]]
+move = { "models/report.sql" = "models/customers.sql" }
+[detour.day.files]
+"data/people.csv" = "id,city,changed\n1,Berlin,2026-01-01T00:00:00\n"
+
+[[detour.day]]
+move = { "models/customers.sql" = "models/report.sql", "out/customers" = "out/report" }
+[detour.day.files]
+"data/people.csv" = "id,city,changed\n1,Hamburg,2026-03-01T00:00:00\n"

@@ -1,0 +1,39 @@
+# Two days have revenue. On 10 March the first is corrected. Finance wants the numbers as they were known on 5 March, as in the report
+# it has signed, beside those of today.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+revenue = "data/revenue.csv"
+'''
+model = '''
+SELECT day, max(euros) FILTER (WHERE valid_from <= '2026-03-05' AND (valid_to IS NULL OR valid_to > '2026-03-05')) AS signed,
+  max(euros) FILTER (WHERE valid_to IS NULL) AS today
+FROM history GROUP BY day
+'''
+right = [["2026-03-01", "100", "90"], ["2026-03-02", "200", "200"]]
+
+[[obvious.day]]
+[obvious.day.files]
+"models/history.sql" = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=changed
+-- pqflow: unique_key=day
+-- pqflow: keep_history=true
+SELECT day, euros, changed FROM revenue
+'''
+"data/revenue.csv" = '''
+day,euros,changed
+2026-03-01,100,2026-03-02T06:00:00
+2026-03-02,200,2026-03-03T06:00:00
+'''
+
+[[obvious.day]]
+[obvious.day.files]
+"data/revenue.csv" = '''
+day,euros,changed
+2026-03-01,90,2026-03-10T06:00:00
+2026-03-02,200,2026-03-03T06:00:00
+'''

@@ -1,11 +1,14 @@
 """One case: a tiny pqflow project in a TOML file, run the obvious way and, if there is one, by a detour."""
 
+import json
 import os
+import shutil
 import sqlite3
 import subprocess
 import tempfile
 import time
 import tomllib
+from collections import Counter
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
@@ -16,11 +19,14 @@ import duckdb
 from check.web import serving
 
 TIMEOUT_SECONDS = 60
+RESULTS = "results.json"
+SMALL_DISK = "/small"  # of 1 MB, which `./testbed` gives to the container
 
 
 @dataclass(frozen=True)
 class Outcome:
-    result: str  # native, workaround, gap, wrong, or broken: neither right nor what the case expects
+    # native, workaround, costly, gap, wrong, or broken: neither right nor what the case expects
+    result: str
     detail: str
     has_detour: bool = False
 
@@ -48,17 +54,41 @@ def write_files(project: Path, files: dict) -> None:
             with closing(sqlite3.connect(path)) as database:
                 database.executescript(spec["sql"])
             continue
+        if isinstance(spec, dict) and "parquet" in spec:
+            duckdb.connect().execute(f"COPY ({spec['parquet']}) TO '{path}' (FORMAT parquet)")
+            continue
         path.write_bytes(content(spec, now))
         if isinstance(spec, dict) and "hours_old" in spec:
             changed = (now - timedelta(hours=spec["hours_old"])).timestamp()
             os.utime(path, (changed, changed))
 
 
-def run_pqflow(project: Path, args: list[str]) -> tuple[bool, str]:
+def prepare(project: Path, day: dict) -> None:
+    """What happened before a day's commands: files are copied, moved, removed and written, in this order."""
+    for old, new in day.get("copy", {}).items():
+        # With their times, by which pqflow sees that nothing changed.
+        shutil.copytree(project / old, project / new)
+    for old, new in day.get("move", {}).items():
+        (project / new).parent.mkdir(parents=True, exist_ok=True)
+        (project / old).rename(project / new)
+    for name in day.get("remove", []):
+        path = project / name
+        shutil.rmtree(path) if path.is_dir() else path.unlink()
+    write_files(project, day.get("files", {}))
+
+
+def run_pqflow(project: Path, args: list[str], within: float | None = None) -> tuple[bool, str]:
+    """Run a command, by an older release if it begins with one, such as `pqflow-v0.4.1`. After `within` seconds it has failed."""
     args = [arg.replace("{project}", str(project)) for arg in args]
-    done = subprocess.run(
-        ["pqflow", "-p", str(project), *args], capture_output=True, text=True, timeout=TIMEOUT_SECONDS
-    )
+    program = args.pop(0) if args[0].startswith("pqflow-") else "pqflow"
+    try:
+        done = subprocess.run(
+            [program, "-p", str(project), *args], capture_output=True, text=True, timeout=within or TIMEOUT_SECONDS
+        )
+    except subprocess.TimeoutExpired:
+        if within is None:
+            raise
+        return False, f"still running after {within} seconds"
     return done.returncode == 0, done.stdout + done.stderr
 
 
@@ -83,12 +113,49 @@ def read_published(project: Path, query: str, database: str | None) -> list[list
     return sorted([["NULL" if value is None else str(value) for value in row] for row in rows])
 
 
+def folder_for(way: dict) -> tempfile.TemporaryDirectory:
+    return tempfile.TemporaryDirectory(dir=SMALL_DISK if way.get("small_disk") else None)
+
+
 def attempt(way: dict, project: Path) -> Outcome:
-    """Run one way of doing it. If it has a web server, `{web}` in its settings is the address."""
+    """Run one way of doing it. If it has a web server, `{web}` in its settings is the address, and `{host}` that without `http://`."""
     if "web" not in way:
-        return play(way, project)
-    with serving(way["web"]) as address:
-        return play(way | {"config": way["config"].replace("{web}", address)}, project)
+        return weigh(way, play(way, project), built(project), [])
+    requests: list[str] = []
+    with serving(way["web"], requests) as address:
+        config = way["config"].replace("{web}", address).replace("{host}", address.removeprefix("http://"))
+        outcome = play(way | {"config": config}, project)
+    return weigh(way, outcome, built(project), requests)
+
+
+def built(project: Path) -> list[str]:
+    """The models that the last command built, if the case wants to know."""
+    results = project / RESULTS
+    if not results.exists():
+        return []
+    return [model["name"] for model in json.loads(results.read_text(encoding="utf-8"))["models"] if model["status"] == "built"]
+
+
+def weigh(way: dict, outcome: Outcome, models: list[str], requests: list[str]) -> Outcome:
+    """The right rows are costly when it took more builds or requests than the case needs."""
+    if outcome.result != "native":
+        return outcome
+    needed, done = Counter(), Counter()
+    if "built" in way:
+        needed.update(f"built {name}" for name in way["built"])
+        done.update(f"built {name}" for name in models)
+    for part, times in way.get("requests", {}).items():
+        needed[f"asked for {part}"] = times
+        done[f"asked for {part}"] = sum(part in request for request in requests)
+    if missing := needed - done:
+        return Outcome("broken", f"the rows are right, but it should also have {listed(missing)}")
+    if extra := done - needed:
+        return Outcome("costly", f"needlessly {listed(extra)}")
+    return outcome
+
+
+def listed(work: Counter) -> str:
+    return ", ".join(what if times == 1 else f"{what} {times} times" for what, times in sorted(work.items()))
 
 
 def play(way: dict, project: Path) -> Outcome:
@@ -99,11 +166,14 @@ def play(way: dict, project: Path) -> Outcome:
     for number, (day, args) in enumerate(commands, start=1):
         if day is not prepared:
             time.sleep(day.get("wait", 0))
-            write_files(project, day.get("files", {}))
+            prepare(project, day)
             prepared = day
-        succeeded, output = run_pqflow(project, args)
+        last = number == len(commands)
+        if last and "built" in way:
+            args = [*args, "--results", str(project / RESULTS)]
+        succeeded, output = run_pqflow(project, args, day.get("within"))
         if not succeeded and not day.get("may_fail"):
-            return failed(way, output, last=number == len(commands))
+            return failed(way, output, last)
     if way.get("must_fail"):
         return Outcome("wrong", "no error")
     if "query" in way:
@@ -130,11 +200,11 @@ def compare(way: dict, rows: list[list[str]]) -> Outcome:
 
 def measure(case: dict) -> Outcome:
     """The obvious way decides. A detour turns a gap into a workaround, but a wrong number stays wrong."""
-    with tempfile.TemporaryDirectory() as folder:
+    with folder_for(case["obvious"]) as folder:
         obvious = attempt(case["obvious"], Path(folder))
     if "detour" not in case or obvious.result in ("native", "broken"):
         return obvious
-    with tempfile.TemporaryDirectory() as folder:
+    with folder_for(case["detour"]) as folder:
         detour = attempt(case["detour"], Path(folder))
     if detour.result != "native":
         return Outcome("broken", f"the detour doesn't work: {detour.detail}")

@@ -1,0 +1,40 @@
+# A data catalogue wants to know which run made which table. Most of them read OpenLineage, a common format for that.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+'''
+model = "SELECT id FROM orders"
+right = [["1"]]
+error = "unexpected argument '--openlineage'"
+
+[[obvious.day]]
+commands = [["run", "--openlineage", "http://localhost:1/lineage"]]
+files = { "data/orders.csv" = "id\n1\n" }
+
+# Read the events of the runs. This gives runs and tables, but what a table was made from is only in `pqflow catalog`, and the
+# format of OpenLineage is still to be written.
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+runs = { path = "runs", format = "json", file_name = "run" }
+'''
+model = "SELECT run, model, rows FROM runs WHERE event = 'built'"
+right = [["1.json", "stg_orders", "1"], ["2.json", "stg_orders", "2"]]
+
+[[detour.day]]
+commands = [["run", "-s", "stg_orders", "--events", "{project}/runs/1.json"]]
+[detour.day.files]
+"runs/readme.txt" = "A folder for the events of the runs.\n"
+"models/stg_orders.sql" = "SELECT id FROM orders"
+"data/orders.csv" = "id\n1\n"
+
+[[detour.day]]
+commands = [["run", "-s", "stg_orders", "--events", "{project}/runs/2.json"], ["run", "-s", "report"]]
+files = { "data/orders.csv" = "id\n1\n2\n" }

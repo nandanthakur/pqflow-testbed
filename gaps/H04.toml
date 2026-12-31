@@ -1,0 +1,24 @@
+# Somebody explains a model in a comment. Its rows can't change, nor those of the report that reads it.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+'''
+model = "SELECT country, sum(euros) AS euros FROM lines GROUP BY country"
+built = []
+right = [["AT", "10"], ["DE", "20"]]
+
+[[obvious.day]]
+[obvious.day.files]
+"models/lines.sql" = "SELECT country, euros FROM orders"
+"data/orders.csv" = "id,country,euros\n1,AT,10\n2,DE,20\n"
+
+[[obvious.day]]
+[obvious.day.files]
+"models/lines.sql" = '''
+-- One row for each order.
+SELECT country, euros FROM orders
+'''

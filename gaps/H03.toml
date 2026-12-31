@@ -1,0 +1,21 @@
+# The report has changed. A look at what a run would build must not build it: the old rows stay.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+'''
+model = "SELECT count(*) AS orders FROM orders"
+right = [["2"]]
+error = "unexpected argument '--dry-run'"
+
+[[obvious.day]]
+[obvious.day.files]
+"data/orders.csv" = "id\n1\n2\n"
+
+[[obvious.day]]
+commands = [["run", "--dry-run"]]
+[obvious.day.files]
+"models/report.sql" = "SELECT count(*) + 100 AS orders FROM orders"

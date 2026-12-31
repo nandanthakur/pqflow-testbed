@@ -1,0 +1,18 @@
+# The folder of an Iceberg table: `metadata/` says which of the files in `data/` count. The case shows only that it is refused. Its
+# lists of files are Avro, so a real table, and a catalogue that serves it, come when pqflow begins with issue 243.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+stock = { type = "iceberg", path = "data/stock" }
+'''
+model = "SELECT item, pieces FROM stock"
+right = [["1", "8"]]
+error = 'type "iceberg" is not supported'
+
+[[obvious.day]]
+[obvious.day.files]
+"data/stock/data/a.parquet" = { parquet = "SELECT * FROM (VALUES (1, 5), (2, 3)) AS stock (item, pieces)" }
+"data/stock/data/b.parquet" = { parquet = "SELECT 1 AS item, 8 AS pieces" }

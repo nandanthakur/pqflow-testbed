@@ -1,0 +1,22 @@
+# The newsletter takes Anna and refuses Ben, whose address is broken. It answers 207, "multi-status", which isn't an error by its
+# number, with what it refused. The run has to say that.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+customers = "data/customers.csv"
+
+[models.report]
+publish = { type = "http", url = "{web}/contacts", method = "post" }
+'''
+model = "SELECT id, email FROM customers"
+must_fail = "invalid email"
+
+[[obvious.web]]
+status = 207
+json = '{"errors": [{"index": 1, "message": "invalid email"}]}'
+
+[[obvious.day]]
+files = { "data/customers.csv" = "id,email\n1,anna@example.com\n2,ben\n" }

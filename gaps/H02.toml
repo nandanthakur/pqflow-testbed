@@ -1,0 +1,77 @@
+# A rule of the report changes: orders below 5 euros count no more. Before it is live, somebody wants to see which rows that alters.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+'''
+model = "SELECT country, sum(euros) AS euros FROM orders WHERE euros >= 5 GROUP BY country"
+right = [["AT", "10"], ["DE", "20"]]
+error = "unrecognized subcommand 'diff'"
+
+[[obvious.day]]
+move = { "models/report.sql" = "report.new" }
+[obvious.day.files]
+"pqflow.toml" = '''
+output_dir = "prod"
+
+[sources]
+orders = "data/orders.csv"
+'''
+"models/report.sql" = "SELECT country, sum(euros) AS euros FROM orders GROUP BY country"
+"data/orders.csv" = "id,country,euros\n1,AT,10\n2,DE,20\n3,DE,2\n"
+
+[[obvious.day]]
+move = { "report.new" = "models/report.sql" }
+commands = [["run"], ["diff", "report", "prod"]]
+[obvious.day.files]
+"pqflow.toml" = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+'''
+
+# A small project that reads both outputs. It is needed for each model, and a changed row is there twice.
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+old = "prod/revenue.parquet"
+new = "dev/revenue.parquet"
+'''
+model = '''
+SELECT 'old' AS version, * FROM (SELECT * FROM old EXCEPT SELECT * FROM new)
+UNION ALL
+SELECT 'new' AS version, * FROM (SELECT * FROM new EXCEPT SELECT * FROM old)
+'''
+right = [["new", "DE", "20"], ["old", "DE", "22"]]
+
+[[detour.day]]
+move = { "models/report.sql" = "compare.sql", "pqflow.toml" = "compare.toml" }
+[detour.day.files]
+"pqflow.toml" = '''
+output_dir = "prod"
+
+[sources]
+orders = "data/orders.csv"
+'''
+"models/revenue.sql" = "SELECT country, sum(euros) AS euros FROM orders GROUP BY country"
+"data/orders.csv" = "id,country,euros\n1,AT,10\n2,DE,20\n3,DE,2\n"
+
+[[detour.day]]
+[detour.day.files]
+"pqflow.toml" = '''
+output_dir = "dev"
+
+[sources]
+orders = "data/orders.csv"
+'''
+"models/revenue.sql" = "SELECT country, sum(euros) AS euros FROM orders WHERE euros >= 5 GROUP BY country"
+
+[[detour.day]]
+move = { "compare.sql" = "models/report.sql", "compare.toml" = "pqflow.toml" }
+remove = ["models/revenue.sql"]

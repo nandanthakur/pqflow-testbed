@@ -27,6 +27,21 @@ class Web(unittest.TestCase):
             urlopen(f"{address}/customers")
         self.assertEqual(error.exception.code, 404)
 
+    def test_an_answer_can_have_a_status(self):
+        with serving([{"status": 207, "json": '{"errors": []}'}]) as address, urlopen(address) as answer:
+            self.assertEqual((answer.status, answer.read()), (207, b'{"errors": []}'))
+
+    def test_an_answer_can_never_come(self):
+        with serving([{"never": True}]) as address, self.assertRaises(TimeoutError):
+            urlopen(address, timeout=0.2)
+
+    def test_the_requests_are_kept(self):
+        requests = []
+        with serving(ANSWERS, requests) as address:
+            urlopen(f"{address}/orders").close()
+            urlopen(f"{address}/orders", b'{"a": 1}').close()
+        self.assertEqual(requests, ["/orders", '/orders {"a":1}'])
+
 
 if __name__ == "__main__":
     unittest.main()

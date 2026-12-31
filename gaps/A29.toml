@@ -1,0 +1,28 @@
+# A service, such as a language model, names the topic of a ticket, and wants money for each request. The topic of a ticket stays, so
+# three tickets need three requests. `each` asks again for every ticket in every run.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+tickets = "data/tickets.csv"
+
+[sources.topics]
+type = "http_api"
+url = "{web}/topics?ticket={id}"
+each = { source = "tickets", column = "id" }
+columns = { topic = "text" }
+'''
+model = "SELECT id, topic FROM topics"
+requests = { "/topics" = 3 }
+right = [["1", "delivery"], ["2", "delivery"], ["3", "delivery"]]
+
+[[obvious.web]]
+json = '[{"topic": "delivery"}]'
+
+[[obvious.day]]
+files = { "data/tickets.csv" = "id\n1\n2\n" }
+
+[[obvious.day]]
+files = { "data/tickets.csv" = "id\n1\n2\n3\n" }

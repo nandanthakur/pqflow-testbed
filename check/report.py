@@ -2,11 +2,12 @@
 
 from check.case import Outcome
 
-ORDER = ["wrong", "gap", "workaround", "native"]
+ORDER = ["wrong", "gap", "workaround", "costly", "native"]
 TITLES = {
     "wrong": "Wrong, without an error",
     "gap": "Gaps",
     "workaround": "Only with a detour",
+    "costly": "Right, but with more work than needed",
     "native": "Works",
 }
 

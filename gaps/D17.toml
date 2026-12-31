@@ -1,0 +1,70 @@
+# A backfill of six days, a run for each. The third fails, because its amount can't be read, and the others go on. The source is
+# repaired and the backfill runs again: the third day must not stay missing, and no other may come twice.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+sales = { path = "data/sales.csv", columns = { euros = "text" } }
+
+[vars]
+day = "2026-03-01"
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=day
+-- pqflow: unique_key=day
+-- pqflow: late="30 days"
+-- pqflow: on_vars_change=append
+SELECT CAST(day AS DATE) AS day, CAST(euros AS BIGINT) AS euros FROM sales WHERE CAST(day AS DATE) = CAST($day AS DATE)
+'''
+right = [
+  ["2026-03-01", "10"],
+  ["2026-03-02", "20"],
+  ["2026-03-03", "30"],
+  ["2026-03-04", "40"],
+  ["2026-03-05", "50"],
+  ["2026-03-06", "60"],
+]
+
+[[obvious.day]]
+may_fail = true
+commands = [
+  ["run", "--vars", "day=2026-03-01"],
+  ["run", "--vars", "day=2026-03-02"],
+  ["run", "--vars", "day=2026-03-03"],
+  ["run", "--vars", "day=2026-03-04"],
+  ["run", "--vars", "day=2026-03-05"],
+  ["run", "--vars", "day=2026-03-06"],
+]
+[obvious.day.files]
+"data/sales.csv" = '''
+day,euros
+2026-03-01,10
+2026-03-02,20
+2026-03-03,thirty
+2026-03-04,40
+2026-03-05,50
+2026-03-06,60
+'''
+
+[[obvious.day]]
+commands = [
+  ["run", "--vars", "day=2026-03-01"],
+  ["run", "--vars", "day=2026-03-02"],
+  ["run", "--vars", "day=2026-03-03"],
+  ["run", "--vars", "day=2026-03-04"],
+  ["run", "--vars", "day=2026-03-05"],
+  ["run", "--vars", "day=2026-03-06"],
+]
+[obvious.day.files]
+"data/sales.csv" = '''
+day,euros
+2026-03-01,10
+2026-03-02,20
+2026-03-03,30
+2026-03-04,40
+2026-03-05,50
+2026-03-06,60
+'''

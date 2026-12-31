@@ -1,0 +1,60 @@
+# Orders per visit: the orders are in one table, the visits in another. dbt calls it a ratio metric.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+visits = "data/visits.csv"
+
+[metrics.orders]
+table = "orders"
+expression = "COUNT(*)"
+dimensions = ["country"]
+
+[metrics.visits]
+table = "visits"
+expression = "SUM(visits)"
+dimensions = ["country"]
+
+[metrics.orders_per_visit]
+numerator = "orders"
+denominator = "visits"
+'''
+model = "SELECT count(*) AS orders FROM orders"
+right = [["3"]]
+error = "expected one of `table`, `expression`, `dimensions`"
+
+[[obvious.day]]
+commands = [["run"], ["metric", "orders_per_visit", "--by", "country"]]
+[obvious.day.files]
+"data/orders.csv" = "country\nAT\nDE\nDE\n"
+"data/visits.csv" = "country,visits\nAT,4\nDE,8\n"
+
+# A model that joins both at the level of the dimensions, and a metric of it. A new dimension needs a change of the model.
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+visits = "data/visits.csv"
+
+[metrics.orders_per_visit]
+table = "report"
+expression = "SUM(orders) * 1.0 / SUM(visits)"
+dimensions = ["country"]
+'''
+model = '''
+SELECT v.country, v.visits, count(o.country) AS orders
+FROM visits v LEFT JOIN orders o ON o.country = v.country
+GROUP BY v.country, v.visits
+'''
+right = [["AT", "4", "1"], ["DE", "8", "2"]]
+
+[[detour.day]]
+commands = [["run"], ["metric", "orders_per_visit", "--by", "country"]]
+[detour.day.files]
+"data/orders.csv" = "country\nAT\nDE\nDE\n"
+"data/visits.csv" = "country,visits\nAT,4\nDE,8\n"

@@ -1,0 +1,18 @@
+# The disk has 1 MB, and the second output needs more. The run fails, and the old output has to be there, whole.
+
+[obvious]
+small_disk = true
+config = '''
+output_dir = "out"
+
+[sources]
+'''
+model = "SELECT 'old' AS version"
+right = [["old"]]
+
+[[obvious.day]]
+
+[[obvious.day]]
+may_fail = true
+[obvious.day.files]
+"models/report.sql" = "SELECT md5(CAST(value AS VARCHAR)) AS version FROM generate_series(1, 200000)"

@@ -1,0 +1,38 @@
+# The log of a database as Debezium writes it: the row before and after, nested, and `lsn`, which counts up. The changes of the
+# second file aren't in order. The third has one of customer 2 from before the delete, which must not bring them back. This holds
+# while the files stay: tried with the first two removed before the third day, customer 2 is back, without an error.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+changes = { path = "data/changes", format = "json" }
+'''
+model = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=lsn
+-- pqflow: unique_key=id
+-- pqflow: delete_when="op = 'd'"
+SELECT coalesce(after['id'], before['id']) AS id, after['city'] AS city, op, lsn FROM changes
+'''
+right = [["1", "Bern", "u", "4"]]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/changes/1.json" = '''
+{"op": "c", "lsn": 1, "before": null, "after": {"id": 1, "city": "Paris"}}
+{"op": "c", "lsn": 2, "before": null, "after": {"id": 2, "city": "Rome"}}
+{"op": "d", "lsn": 2, "before": {"id": 9, "city": "Oslo"}, "after": null}
+'''
+
+[[obvious.day]]
+[obvious.day.files]
+"data/changes/2.json" = '''
+{"op": "d", "lsn": 6, "before": {"id": 2, "city": "Rome"}, "after": null}
+{"op": "u", "lsn": 4, "before": {"id": 1, "city": "Paris"}, "after": {"id": 1, "city": "Bern"}}
+'''
+
+[[obvious.day]]
+[obvious.day.files]
+"data/changes/3.json" = '{"op": "u", "lsn": 5, "before": {"id": 2, "city": "Rome"}, "after": {"id": 2, "city": "Kyiv"}}'

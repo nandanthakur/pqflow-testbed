@@ -1,0 +1,56 @@
+# Another team keeps the stock as a Delta table: a folder of Parquet files, and a log of which of them count. An update of item 1
+# and the end of item 2 wrote a new file, and the old one stays in the folder for a while.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+stock = "data/stock"
+'''
+model = "SELECT item, pieces FROM stock"
+right = [["1", "8"]]
+wrong = [["1", "5"], ["1", "8"], ["2", "3"]]
+
+[[obvious.day]]
+[obvious.day.files]
+"data/stock/a.parquet" = { parquet = "SELECT * FROM (VALUES (1, 5), (2, 3)) AS stock (item, pieces)" }
+"data/stock/b.parquet" = { parquet = "SELECT 1 AS item, 8 AS pieces" }
+"data/stock/_delta_log/00000000000000000000.json" = '''
+{"protocol":{"minReaderVersion":1,"minWriterVersion":2}}
+{"metaData":{"id":"stock","format":{"provider":"parquet","options":{}},"schemaString":"{\"type\":\"struct\",\"fields\":[{\"name\":\"item\",\"type\":\"integer\",\"nullable\":true,\"metadata\":{}},{\"name\":\"pieces\",\"type\":\"integer\",\"nullable\":true,\"metadata\":{}}]}","partitionColumns":[],"configuration":{},"createdTime":1772355600000}}
+{"add":{"path":"a.parquet","partitionValues":{},"size":500,"modificationTime":1772355600000,"dataChange":true}}
+'''
+"data/stock/_delta_log/00000000000000000001.json" = '''
+{"remove":{"path":"a.parquet","deletionTimestamp":1772442000000,"dataChange":true}}
+{"add":{"path":"b.parquet","partitionValues":{},"size":400,"modificationTime":1772442000000,"dataChange":true}}
+'''
+
+# Read the log too. This works until Delta sums it up in a checkpoint, by default after ten changes, and removes the old lines later.
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+stock = { path = "data/stock", file_name = "file" }
+log = { path = "data/stock/_delta_log", format = "json" }
+'''
+model = '''
+SELECT item, pieces FROM stock
+WHERE file IN (SELECT "add"['path'] FROM log) AND file NOT IN (SELECT "remove"['path'] FROM log WHERE "remove" IS NOT NULL)
+'''
+right = [["1", "8"]]
+
+[[detour.day]]
+[detour.day.files]
+"data/stock/a.parquet" = { parquet = "SELECT * FROM (VALUES (1, 5), (2, 3)) AS stock (item, pieces)" }
+"data/stock/b.parquet" = { parquet = "SELECT 1 AS item, 8 AS pieces" }
+"data/stock/_delta_log/00000000000000000000.json" = '''
+{"protocol":{"minReaderVersion":1,"minWriterVersion":2}}
+{"metaData":{"id":"stock","format":{"provider":"parquet","options":{}},"schemaString":"{\"type\":\"struct\",\"fields\":[{\"name\":\"item\",\"type\":\"integer\",\"nullable\":true,\"metadata\":{}},{\"name\":\"pieces\",\"type\":\"integer\",\"nullable\":true,\"metadata\":{}}]}","partitionColumns":[],"configuration":{},"createdTime":1772355600000}}
+{"add":{"path":"a.parquet","partitionValues":{},"size":500,"modificationTime":1772355600000,"dataChange":true}}
+'''
+"data/stock/_delta_log/00000000000000000001.json" = '''
+{"remove":{"path":"a.parquet","deletionTimestamp":1772442000000,"dataChange":true}}
+{"add":{"path":"b.parquet","partitionValues":{},"size":400,"modificationTime":1772442000000,"dataChange":true}}
+'''

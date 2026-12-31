@@ -1,0 +1,42 @@
+# The model `old_report` is deleted. Its output and its table in the shop's database stay, and nobody updates them any more. A run
+# shouldn't delete them on its own, but there should be a command that does.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+
+[models.report]
+publish = { type = "sqlite", connection = "exports/shop.db", table = "report" }
+'''
+model = "SELECT id FROM orders"
+database = "exports/shop.db"
+query = "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('report', 'old_report')"
+right = [["report"]]
+error = "unrecognized subcommand 'clean'"
+
+[[obvious.day]]
+move = { "pqflow.toml" = "new.toml" }
+[obvious.day.files]
+"exports/readme.txt" = "pqflow creates the database here, but not the folder.\n"
+"pqflow.toml" = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+
+[models.report]
+publish = { type = "sqlite", connection = "exports/shop.db", table = "report" }
+
+[models.old_report]
+publish = { type = "sqlite", connection = "exports/shop.db", table = "old_report" }
+'''
+"models/old_report.sql" = "SELECT id FROM orders"
+"data/orders.csv" = "id\n1\n"
+
+[[obvious.day]]
+move = { "new.toml" = "pqflow.toml" }
+remove = ["models/old_report.sql"]
+commands = [["run"], ["clean"]]

@@ -1,0 +1,73 @@
+# Production writes to `prod/`, and a developer to `out/`. The report changes, `lines` doesn't, so nobody has to build `lines` again.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+'''
+model = "SELECT country, sum(euros) * 2 AS euros FROM lines GROUP BY country"
+built = ["report"]
+right = [["AT", "20"], ["DE", "40"]]
+error = "unexpected argument '--defer'"
+
+[[obvious.day]]
+move = { "models/report.sql" = "report.new" }
+[obvious.day.files]
+"pqflow.toml" = '''
+output_dir = "prod"
+
+[sources]
+orders = "data/orders.csv"
+'''
+"models/lines.sql" = "SELECT country, euros FROM orders"
+"models/report.sql" = "SELECT country, sum(euros) AS euros FROM lines GROUP BY country"
+"data/orders.csv" = "id,country,euros\n1,AT,10\n2,DE,20\n"
+
+[[obvious.day]]
+move = { "report.new" = "models/report.sql" }
+commands = [["run", "--defer", "prod"]]
+[obvious.day.files]
+"pqflow.toml" = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+'''
+
+# Copy production's outputs with their times. With large outputs that takes a while, and their space.
+[detour]
+config = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+'''
+model = "SELECT country, sum(euros) * 2 AS euros FROM lines GROUP BY country"
+built = ["report"]
+right = [["AT", "20"], ["DE", "40"]]
+
+[[detour.day]]
+move = { "models/report.sql" = "report.new" }
+[detour.day.files]
+"pqflow.toml" = '''
+output_dir = "prod"
+
+[sources]
+orders = "data/orders.csv"
+'''
+"models/lines.sql" = "SELECT country, euros FROM orders"
+"models/report.sql" = "SELECT country, sum(euros) AS euros FROM lines GROUP BY country"
+"data/orders.csv" = "id,country,euros\n1,AT,10\n2,DE,20\n"
+
+[[detour.day]]
+copy = { "prod" = "out" }
+move = { "report.new" = "models/report.sql" }
+[detour.day.files]
+"pqflow.toml" = '''
+output_dir = "out"
+
+[sources]
+orders = "data/orders.csv"
+'''
