@@ -133,10 +133,12 @@ issue = "nandanthakur/pqflow#381"
 [A30]
 title = "A decimal that first appears after row 1,000 of a JSON file"
 expect = "wrong"
+issue = "nandanthakur/pqflow#386"
 
 [A31]
 title = "A field that first appears after row 1,000 of a JSON file"
 expect = "wrong"
+issue = "nandanthakur/pqflow#386"
 
 [B01]
 title = "Keep the newest of several copies"
@@ -311,14 +313,17 @@ expect = "native"
 [D18]
 title = "A row without an end is valid until 9999-12-31"
 expect = "workaround"
+issue = "nandanthakur/pqflow#388"
 
 [D19]
 title = "An empty delivery doesn't delete the last days"
 expect = "wrong"
+issue = "nandanthakur/pqflow#364"
 
 [D20]
 title = "An erased person is not in the bytes of a published file either"
 expect = "wrong"
+issue = "nandanthakur/pqflow#387"
 
 [E01]
 title = "Sessions from clicks"

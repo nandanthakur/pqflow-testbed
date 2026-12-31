@@ -93,7 +93,7 @@ After day 14 all outputs are built again from the sources and the four histories
 
 ## Size, and every week
 
-`./testbed large` makes 50 million clicks, 1,000 models and 100,000 small files, and runs each three times: at first, with nothing new, and with one
+`./testbed large` makes 50 million clicks, 1,000 models, 400 sources and 100,000 small files, and runs each three times: at first, with nothing new, and with one
 day more. [large.md](large.md) has the time and the memory. It takes about three minutes, and needs 8 GB of memory and some GB of disk in Docker. Only wrong rows
 are an error. With `--pqflow IMAGE` the pinned version runs first and then the other, and it shows both side by side.
 The same program twice differed by up to 14% in time and 6% in memory, so less than that means nothing.
@@ -153,4 +153,5 @@ checks it.
 ## A new pqflow
 
 Put its image into `pqflow-version`, run `./testbed gaps`, and change `expect` in `requirements.toml` where a result
-is different. Images are named after commits of pqflow's `main`; a commit that changed only documents has none.
+is different. A release has a name such as `v0.4.2`. Other images are named after commits of pqflow's `main`; a commit that changed only
+documents has none. [The report on v0.4.2](docs/report-v0.4.2.md) has what was found in the last one, and why.

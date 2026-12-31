@@ -11,13 +11,13 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:v0.4.2`. Don't edit i
 | A23 | A Delta table, without the rows that were replaced or deleted | [['1', '5'], ['1', '8'], ['2', '3']] instead of [['1', '8']] | [yes](gaps/A23.toml) | nandanthakur/pqflow#367 |
 | A25 | A source that renames or drops a field stops the run | no error | [yes](gaps/A25.toml) | nandanthakur/pqflow#368 |
 | A28 | Long numbers and amounts in JSON, to the last digit | [['1.2345678901234567e+19', 'false']] instead of [['12345678901234567891', 'true']] | [yes](gaps/A28.toml) | nandanthakur/pqflow#369 |
-| A30 | A decimal that first appears after row 1,000 of a JSON file | [['1001', '2'], ['1002', '-2']] instead of [['1001', '2.75'], ['1002', '-2.75']] | [yes](gaps/A30.toml) | - |
-| A31 | A field that first appears after row 1,000 of a JSON file | [['1001']] instead of [['1001', 'SPRING']] | [yes](gaps/A31.toml) | - |
+| A30 | A decimal that first appears after row 1,000 of a JSON file | [['1001', '2'], ['1002', '-2']] instead of [['1001', '2.75'], ['1002', '-2.75']] | [yes](gaps/A30.toml) | nandanthakur/pqflow#386 |
+| A31 | A field that first appears after row 1,000 of a JSON file | [['1001']] instead of [['1001', 'SPRING']] | [yes](gaps/A31.toml) | nandanthakur/pqflow#386 |
 | D11 | A row with the same time as the newest one | [['1', '2026-03-01 10:00:00'], ['3', '2026-03-02 10:00:00']] instead of [['1', '2026-03-01 10:00:00'], ['2', '2026-03-01 10:00:00'], ['3', '2026-03-02 10:00:00']] | [yes](gaps/D11.toml) | nandanthakur/pqflow#366 |
 | D12 | Rows without a time of change are noticed | [['a row left out, no warning']] instead of [['noticed']] | [yes](gaps/D12.toml) | nandanthakur/pqflow#365 |
 | D16 | Half a delivery doesn't delete the other half | [['3']] instead of [['1000']] | [yes](gaps/D16.toml) | nandanthakur/pqflow#364 |
-| D19 | An empty delivery doesn't delete the last days | [['5', '2026-01-01']] instead of [['10', '2026-03-01'], ['20', '2026-03-02'], ['5', '2026-01-01']] | [yes](gaps/D19.toml) | - |
-| D20 | An erased person is not in the bytes of a published file either | [['True']] instead of [['False']] | - | - |
+| D19 | An empty delivery doesn't delete the last days | [['5', '2026-01-01']] instead of [['10', '2026-03-01'], ['20', '2026-03-02'], ['5', '2026-01-01']] | [yes](gaps/D19.toml) | nandanthakur/pqflow#364 |
+| D20 | An erased person is not in the bytes of a published file either | [['True']] instead of [['False']] | - | nandanthakur/pqflow#387 |
 | F07 | A misspelled part of `pqflow.toml` is an error | no error | - | nandanthakur/pqflow#327 |
 | G16 | A web API that refuses some of the rows | no error | - | nandanthakur/pqflow#370 |
 | H06 | A renamed model keeps its history | [['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL']] instead of [['1', 'Berlin', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-03-01 00:00:00'], ['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL']] | [yes](gaps/H06.toml) | nandanthakur/pqflow#371 |
@@ -58,7 +58,7 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:v0.4.2`. Don't edit i
 | D10 | Run again for some past days only | unexpected argument '--from' | [yes](gaps/D10.toml) | - |
 | D13 | A model that `--full-refresh` must not empty | unknown setting 'full_refresh' | [yes](gaps/D13.toml) | nandanthakur/pqflow#372 |
 | D14 | A column that grows, from whole numbers to decimals | changed type from Int64 to Float64 | [yes](gaps/D14.toml) | nandanthakur/pqflow#375 |
-| D18 | A row without an end is valid until 9999-12-31 | 9999-12-31 | [yes](gaps/D18.toml) | - |
+| D18 | A row without an end is valid until 9999-12-31 | 9999-12-31 | [yes](gaps/D18.toml) | nandanthakur/pqflow#388 |
 | E07 | Months in columns to rows, and back | Unsupported ast node Pivot | [yes](gaps/E07.toml) | - |
 | E08 | A purchase path in order (view, cart, pay) | Unsupported ast node MatchRecognize | [yes](gaps/E08.toml) | - |
 | E09 | The latest three orders of each customer | OuterReferenceColumn | [yes](gaps/E09.toml) | - |

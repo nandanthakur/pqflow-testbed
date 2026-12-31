@@ -1,6 +1,7 @@
 # What the testbed doesn't test yet
 
-Status on 31 December 2026: step 1 is built, and so are the cases of all 27 requirements. The days and the size are proposed. Measured with pqflow `20c8c84`.
+Status on 31 December 2026: all four steps are built. Only the run of an upgrade is **open**, see step 3. This page is the plan as it was made, measured with
+pqflow `20c8c84`. [The report on v0.4.2](report-v0.4.2.md) has what came of it, five more cases, the causes and the new order.
 
 ## The short answer
 
@@ -158,7 +159,8 @@ This is step 8 of the design, with what was learned since. **It is built**, and 
 
 A first guess at the order, to be decided again after step 2, as with the [first review](review.md):
 
-Each has an issue in pqflow since 31 December 2026: 364 to 383, linked in [gaps.md](../gaps.md).
+Each has an issue in pqflow since 31 December 2026: 364 to 383, linked in [gaps.md](../gaps.md). The order over all of them is now in
+[the report on v0.4.2](report-v0.4.2.md#the-order).
 
 | | Requirement | Size | Why |
 |---|---|---|---|
