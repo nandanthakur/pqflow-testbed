@@ -8,7 +8,6 @@ output_dir = "out"
 products = "data/products.csv"
 '''
 model = "SELECT id, variants->0->>'sku' AS sku FROM products"
-error = "Operator -> is not yet supported"
 right = [
   ["1", "S"],
 ]

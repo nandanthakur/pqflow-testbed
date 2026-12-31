@@ -8,7 +8,6 @@ output_dir = "out"
 refunds = "data/refunds.json"
 '''
 model = "SELECT id, reason FROM refunds"
-error = "Expected JSON record to be an object"
 right = [
   ["1", "broken"],
   ["2", "late"],

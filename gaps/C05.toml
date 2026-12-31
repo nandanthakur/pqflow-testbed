@@ -1,5 +1,4 @@
-# The move to Munich in February arrives after the one to Hamburg in March.
-# The detour reads the whole source again, which works as long as it still has the late row.
+# The move to Munich in February arrives after the one to Hamburg in March. Without `late` it is missed, without an error.
 
 [obvious]
 config = '''
@@ -13,54 +12,7 @@ model = '''
 -- pqflow: updated_at=changed
 -- pqflow: unique_key=id
 -- pqflow: keep_history=true
-SELECT id, city, changed FROM customers
-'''
-right = [
-  ["1", "Berlin", "2026-01-01 00:00:00", "2026-01-01 00:00:00", "2026-02-01 00:00:00"],
-  ["1", "Munich", "2026-02-01 00:00:00", "2026-02-01 00:00:00", "2026-03-01 00:00:00"],
-  ["1", "Hamburg", "2026-03-01 00:00:00", "2026-03-01 00:00:00", "NULL"],
-]
-wrong = [
-  ["1", "Berlin", "2026-01-01 00:00:00", "2026-01-01 00:00:00", "2026-03-01 00:00:00"],
-  ["1", "Hamburg", "2026-03-01 00:00:00", "2026-03-01 00:00:00", "NULL"],
-]
-
-[[obvious.day]]
-[obvious.day.files]
-"data/customers.csv" = '''
-id,city,changed
-1,Berlin,2026-01-01T00:00:00
-'''
-
-[[obvious.day]]
-[obvious.day.files]
-"data/customers.csv" = '''
-id,city,changed
-1,Berlin,2026-01-01T00:00:00
-1,Hamburg,2026-03-01T00:00:00
-'''
-
-[[obvious.day]]
-[obvious.day.files]
-"data/customers.csv" = '''
-id,city,changed
-1,Berlin,2026-01-01T00:00:00
-1,Hamburg,2026-03-01T00:00:00
-1,Munich,2026-02-01T00:00:00
-'''
-
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-customers = "data/customers.csv"
-'''
-model = '''
--- pqflow: materialized=incremental
--- pqflow: updated_at=changed
--- pqflow: unique_key=id
--- pqflow: keep_history=true
+-- pqflow: late="60 days"
 SELECT id, city, changed FROM customers
 '''
 right = [
@@ -69,24 +21,23 @@ right = [
   ["1", "Hamburg", "2026-03-01 00:00:00", "2026-03-01 00:00:00", "NULL"],
 ]
 
-[[detour.day]]
-[detour.day.files]
+[[obvious.day]]
+[obvious.day.files]
 "data/customers.csv" = '''
 id,city,changed
 1,Berlin,2026-01-01T00:00:00
 '''
 
-[[detour.day]]
-[detour.day.files]
+[[obvious.day]]
+[obvious.day.files]
 "data/customers.csv" = '''
 id,city,changed
 1,Berlin,2026-01-01T00:00:00
 1,Hamburg,2026-03-01T00:00:00
 '''
 
-[[detour.day]]
-commands = [["run", "--full-refresh"]]
-[detour.day.files]
+[[obvious.day]]
+[obvious.day.files]
 "data/customers.csv" = '''
 id,city,changed
 1,Berlin,2026-01-01T00:00:00

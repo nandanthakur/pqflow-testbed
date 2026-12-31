@@ -1,37 +1,17 @@
-# A till writes N/A for the first time in row 1,201. Types are guessed from the first 1,000.
+# A till writes N/A for the first time in row 1,201. Types are guessed from the first 1,000, so the column is declared.
 
 [obvious]
 config = '''
 output_dir = "out"
 
 [sources]
-tills = "data/tills.csv"
+tills = { path = "data/tills.csv", columns = { quantity = "text" } }
 '''
 model = "SELECT COUNT(*) AS lines, SUM(TRY_CAST(quantity AS BIGINT)) AS pieces FROM tills"
-error = "Error while parsing value 'N/A'"
 right = [
   ["1201", "1200"],
 ]
 
 [[obvious.day]]
 [obvious.day.files]
-"data/tills.csv" = { text = "id,quantity\n", line = "{n},1", times = 1200, tail = "1201,N/A\n" }
-
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-tills = { path = "data/tills.csv", has_header = false }
-'''
-model = '''
-SELECT COUNT(*) AS lines, SUM(TRY_CAST(column_2 AS BIGINT)) AS pieces
-FROM tills WHERE column_1 <> 'id'
-'''
-right = [
-  ["1201", "1200"],
-]
-
-[[detour.day]]
-[detour.day.files]
 "data/tills.csv" = { text = "id,quantity\n", line = "{n},1", times = 1200, tail = "1201,N/A\n" }

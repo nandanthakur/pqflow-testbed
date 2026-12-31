@@ -27,7 +27,6 @@ class Files:
     rates: bytes = b""
     of_tills: dict[tuple[str, date], Content] = field(default_factory=dict)
     days: list[date] = field(default_factory=list)
-    clicks: int = 0  # files in the bucket, one for each day
 
     def arrive(self, days: list[date], state: State) -> set[str]:
         """Write the files of these days. Returns the models for which there is something new."""
@@ -45,7 +44,6 @@ class Files:
             "stg_freight_charges": from_carrier.charges,
             "stg_clicks": clicks.deliver(self.put, self.seed, days, self.orders),
         }
-        self.clicks += len(days)
         self.days += days
         from_tills = tills.deliver(self.folder / "tills", self.seed, days)
         self.of_tills |= from_tills

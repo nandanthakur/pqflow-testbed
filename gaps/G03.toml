@@ -1,5 +1,5 @@
 # Orders and their lines go to one database. On the second day a line is broken, so its model fails. Then order 2 must not be there
-# either: an order without lines looks like one that costs nothing. pqflow does end with an error, but the first table has changed.
+# either: an order without lines looks like one that costs nothing. Without `together` it is.
 
 [obvious]
 config = '''
@@ -9,16 +9,15 @@ output_dir = "out"
 lines = "data/lines.csv"
 
 [models.orders]
-publish = { type = "sqlite", connection = "exports/bi.db", table = "orders" }
+publish = { type = "sqlite", connection = "exports/bi.db", table = "orders", together = "shop" }
 
 [models.report]
-publish = { type = "sqlite", connection = "exports/bi.db", table = "lines" }
+publish = { type = "sqlite", connection = "exports/bi.db", table = "lines", together = "shop" }
 '''
 model = "SELECT l.id, CAST(l.pieces AS BIGINT) AS pieces FROM lines l JOIN orders o ON o.id = l.id"
 database = "exports/bi.db"
 query = "SELECT 'order', id FROM orders UNION ALL SELECT 'line', id FROM lines"
 right = [["order", "1"], ["line", "1"]]
-wrong = [["order", "1"], ["order", "2"], ["line", "1"]]
 
 [[obvious.day]]
 [obvious.day.files]
@@ -27,34 +26,5 @@ wrong = [["order", "1"], ["order", "2"], ["line", "1"]]
 "data/lines.csv" = "id,pieces\n1,5\n"
 
 [[obvious.day]]
-may_fail = true
-files = { "data/lines.csv" = "id,pieces\n1,5\n2,five\n" }
-
-# Both in one table, with a column that says which. In the database a view for each makes two tables of it.
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-lines = "data/lines.csv"
-
-[models.report]
-publish = { type = "sqlite", connection = "exports/bi.db", table = "report" }
-'''
-model = '''
-SELECT DISTINCT 'order' AS kind, id, CAST(NULL AS BIGINT) AS pieces FROM lines
-UNION ALL
-SELECT 'line' AS kind, id, CAST(pieces AS BIGINT) AS pieces FROM lines
-'''
-database = "exports/bi.db"
-query = "SELECT kind, id FROM report"
-right = [["order", "1"], ["line", "1"]]
-
-[[detour.day]]
-[detour.day.files]
-"exports/readme.txt" = "pqflow creates the database here, but not the folder.\n"
-"data/lines.csv" = "id,pieces\n1,5\n"
-
-[[detour.day]]
 may_fail = true
 files = { "data/lines.csv" = "id,pieces\n1,5\n2,five\n" }

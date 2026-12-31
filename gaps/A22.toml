@@ -1,5 +1,5 @@
-# The orders are two days old, so `pqflow test` has to fail. A new file that the source doesn't read hides it.
-# For the same reason, `pqflow run` builds the model again. Finder writes such a file by itself: .DS_Store.
+# The orders are two days old, so `pqflow test` has to fail, also when there is a new file that the source doesn't read.
+# Finder writes such a file by itself: .DS_Store.
 
 [obvious]
 config = '''

@@ -86,8 +86,9 @@ After day 10 all outputs are built again from the sources and the four histories
 
 ## A case
 
-`gaps/<ID>.toml` is a small pqflow project in one file. `[obvious]` is what a user would write first, and `[detour]` a
-way around it, if there is one. The model is always called `report`.
+`gaps/<ID>.toml` is a small pqflow project in one file. `[obvious]` is what a user would write first
+who has read pqflow's documentation, with the settings that it names, and `[detour]` a way around it, if there is one.
+The model is always called `report`.
 
 | Key | |
 |---|---|
@@ -108,6 +109,7 @@ A file is a text, or a table with `text`, `line` (repeated `times` times, with `
 
 `[[obvious.web]]` is an answer of a web server, whose address is `{web}` in `config`: `json` for the requests that contain `when`,
 or for all others if there is none. The first one that fits is sent.
+A request is its path, its JSON and its `Authorization` header, with a space between them.
 
 | Result | When |
 |---|---|

@@ -1,5 +1,5 @@
-# On the second day the tent has two prices. pqflow does end with an error, but by then the bad file is in place, and whoever
-# reads it doesn't see that.
+# On the second day the tent has two prices. Whoever reads the file must still find the one of the first day.
+# Without `replace` pqflow does end with an error, but by then the bad file is in place.
 
 [obvious]
 config = '''
@@ -11,9 +11,11 @@ prices = "data/prices.csv"
 [tests.report]
 sku = ["unique"]
 '''
-model = "SELECT sku, cents FROM prices"
+model = '''
+-- pqflow: replace=after_tests
+SELECT sku, cents FROM prices
+'''
 right = [["tent", "100"]]
-wrong = [["tent", "100"], ["tent", "900"]]
 
 [[obvious.day]]
 commands = [["run", "--test"]]
@@ -27,42 +29,6 @@ tent,100
 commands = [["run", "--test"]]
 may_fail = true
 [obvious.day.files]
-"data/prices.csv" = '''
-sku,cents
-tent,100
-tent,900
-'''
-
-# Publish it, and let everybody read only the copy.
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-prices = "data/prices.csv"
-
-[tests.report]
-sku = ["unique"]
-
-[models.report]
-publish = { type = "file", path = "exports/prices.csv" }
-'''
-model = "SELECT sku, cents FROM prices"
-query = "SELECT * FROM 'exports/prices.csv'"
-right = [["tent", "100"]]
-
-[[detour.day]]
-commands = [["run", "--test"]]
-[detour.day.files]
-"data/prices.csv" = '''
-sku,cents
-tent,100
-'''
-
-[[detour.day]]
-commands = [["run", "--test"]]
-may_fail = true
-[detour.day.files]
 "data/prices.csv" = '''
 sku,cents
 tent,100

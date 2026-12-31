@@ -14,13 +14,15 @@ def answer(answers: list[dict], request: str) -> str | None:
 
 @contextmanager
 def serving(answers: list[dict]) -> Iterator[str]:
-    """Its address. A request is its path and its body, with the JSON written in one way only."""
+    """Its address. A request is its path, its body, with the JSON written in one way only, and its Authorization, if it has them."""
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:
             body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-            sent = json.dumps(json.loads(body), separators=(",", ":"), sort_keys=True) if body else ""
-            found = answer(answers, f"{self.path} {sent}")
+            # A login is a form, which no case looks into.
+            is_json = body.startswith((b"{", b"["))
+            sent = json.dumps(json.loads(body), separators=(",", ":"), sort_keys=True) if is_json else ""
+            found = answer(answers, " ".join(filter(None, [self.path, sent, self.headers.get("Authorization")])))
             self.send_response(404 if found is None else 200)
             self.end_headers()
             self.wfile.write((found or "").encode())

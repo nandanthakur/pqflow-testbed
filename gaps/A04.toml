@@ -6,18 +6,29 @@ output_dir = "out"
 
 [sources.tickets]
 type = "http_api"
-url = "http://127.0.0.1:9/tickets"
+url = "{web}/tickets"
 columns = { id = "bigint" }
 
 [sources.messages]
 type = "http_api"
-url = "http://127.0.0.1:9/tickets/{id}/messages"
+url = "{web}/tickets/{id}/messages"
 each = { source = "tickets", column = "id" }
 columns = { text = "text" }
 '''
 model = "SELECT id, text FROM messages"
-error = '"each" does not apply to a http_api source'
 right = [
   ["1", "Where is my tent?"],
   ["2", "Thank you"],
 ]
+
+[[obvious.web]]
+when = "/tickets/1/messages"
+json = '[{"text": "Where is my tent?"}]'
+
+[[obvious.web]]
+when = "/tickets/2/messages"
+json = '[{"text": "Thank you"}]'
+
+[[obvious.web]]
+when = "/tickets"
+json = '[{"id": 1}, {"id": 2}]'

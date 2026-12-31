@@ -1,4 +1,5 @@
 # Somebody writes [test.report] instead of [tests.report]. The rows aren't unique, but the check never runs.
+# pqflow warns and names `tests`, but both commands end well, so a scheduler doesn't notice.
 
 [obvious]
 config = '''

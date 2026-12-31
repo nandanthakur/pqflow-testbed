@@ -1,6 +1,6 @@
 # A database's log as files, in which `n` counts up. The changes of a file are in no order, and the second file has one from
-# before the first one's last: number 3, Ben's new city. Only what is newer than number 4 is read, so Ben stays in Rome.
-# The cause is that of C05. The order inside a file does no harm: Anna is right.
+# before the first one's last: number 3, Ben's new city. `late` reads such rows again, but only by a date or a timestamp, and
+# this log has a counter. Without `late` there is no error, and Ben stays in Rome.
 
 [obvious]
 config = '''
@@ -13,6 +13,7 @@ model = '''
 -- pqflow: materialized=incremental
 -- pqflow: updated_at=n
 -- pqflow: unique_key=id
+-- pqflow: late="7 days"
 -- pqflow: delete_when="op = 'delete'"
 SELECT id, city, op, n FROM changes
 '''
@@ -20,10 +21,7 @@ right = [
   ["anna", "Oslo", "update", "4"],
   ["ben", "Bern", "update", "3"],
 ]
-wrong = [
-  ["anna", "Oslo", "update", "4"],
-  ["ben", "Rome", "insert", "2"],
-]
+error = "sets late, but its updated_at is bigint"
 
 [[obvious.day]]
 [obvious.day.files]

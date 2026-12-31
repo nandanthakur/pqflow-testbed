@@ -14,7 +14,7 @@ by = ["stg_crm_contacts"]
 
 [A04]
 title = "One request per parent row, such as the messages of each ticket"
-expect = "gap"
+expect = "native"
 
 [A05]
 title = "GraphQL with pages"
@@ -22,16 +22,16 @@ expect = "gap"
 
 [A06]
 title = "Lists of objects from MongoDB as rows"
-expect = "gap"
+expect = "native"
 
 [A07]
 title = "Declare the column types of a CSV file"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#326"
 
 [A08]
 title = "A text that first appears after row 1,000 of a number column"
-expect = "workaround"
+expect = "native"
 issue = "nandanthakur/pqflow#326"
 
 [A09]
@@ -40,7 +40,7 @@ expect = "workaround"
 
 [A10]
 title = "Files that aren't UTF-8"
-expect = "gap"
+expect = "native"
 
 [A11]
 title = "Lines before the header, totals at the end, rows of uneven length"
@@ -56,7 +56,7 @@ expect = "gap"
 
 [A14]
 title = "A JSON file that is one array, or a field with changing types"
-expect = "gap"
+expect = "native"
 
 [A15]
 title = "Excel"
@@ -69,7 +69,7 @@ expect = "native"
 
 [A17]
 title = "The file name as a column, to know the shop and the day"
-expect = "gap"
+expect = "native"
 
 [A18]
 title = "Files from SFTP"
@@ -77,23 +77,23 @@ expect = "gap"
 
 [A19]
 title = "A change log with several, unordered changes per key"
-expect = "wrong"
+expect = "workaround"
 issue = "nandanthakur/pqflow#329"
 
 [A20]
 title = "Files in folders below the folder of a source"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#330"
 
 [A21]
 title = "Download only the new files of a folder in object storage"
-expect = "gap"
+expect = "native"
 by = ["stg_clicks"]
 issue = "nandanthakur/pqflow#331"
 
 [A22]
 title = "Files that a source doesn't read, such as `.DS_Store`, change nothing"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#332"
 
 [B01]
@@ -134,7 +134,7 @@ expect = "native"
 
 [B10]
 title = "Bad rows aside, good rows on"
-expect = "workaround"
+expect = "native"
 issue = "nandanthakur/pqflow#320"
 
 [B11]
@@ -175,7 +175,7 @@ expect = "native"
 
 [C05]
 title = "A change that arrives after a newer one"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#329"
 
 [C06]
@@ -196,7 +196,7 @@ expect = "native"
 
 [D02]
 title = "A daily picture of stock, when the source has only today's"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#325"
 
 [D03]
@@ -213,7 +213,7 @@ expect = "native"
 
 [D06]
 title = "Late rows **and** merging by key"
-expect = "gap"
+expect = "native"
 
 [D07]
 title = "A closed month that never changes, corrections in the next"
@@ -221,12 +221,12 @@ expect = "native"
 
 [D08]
 title = "Erase a person everywhere, also in history, snapshots and published copies"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#336"
 
 [D09]
 title = "Reports that depend on today's date"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#328"
 
 [D10]
@@ -295,7 +295,7 @@ expect = "native"
 
 [E16]
 title = "Tax on an amount, exact to the cent"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#334"
 
 [E17]
@@ -329,7 +329,7 @@ expect = "workaround"
 
 [F05]
 title = "Bad data never replaces the output"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#337"
 
 [F06]
@@ -351,7 +351,7 @@ expect = "workaround"
 
 [G03]
 title = "Several tables that change together"
-expect = "wrong"
+expect = "native"
 
 [G04]
 title = "One file per country, or an Excel file"
@@ -373,7 +373,7 @@ by = ["rep_revenue_per_day"]
 
 [G08]
 title = "Billing is down, and other reports still arrive"
-expect = "workaround"
+expect = "native"
 
 [G09]
 title = "Alerts and a history of runs"
@@ -389,7 +389,8 @@ expect = "gap"
 
 [G12]
 title = "Undo a run in object storage"
-expect = "gap"
+expect = "native"
+by = ["stg_plans"]
 
 [G13]
 title = "Joins larger than memory"
@@ -397,7 +398,7 @@ expect = "workaround"
 
 [G14]
 title = "Publish to a web API that wants OAuth"
-expect = "gap"
+expect = "native"
 
 [G15]
 title = "Only the changed rows of a computed report"

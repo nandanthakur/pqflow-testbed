@@ -5,10 +5,9 @@ config = '''
 output_dir = "out"
 
 [sources]
-tills = "data/tills.csv"
+tills = { path = "data/tills.csv", encoding = "latin-1" }
 '''
 model = "SELECT cashier FROM tills"
-error = "invalid utf-8"
 right = [
   ["Müller"],
 ]

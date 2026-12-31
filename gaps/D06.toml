@@ -13,10 +13,9 @@ model = '''
 -- pqflow: updated_at=changed
 -- pqflow: unique_key=id
 -- pqflow: partition_by=day
--- pqflow: lookback="3 days"
+-- pqflow: late="3 days"
 SELECT id, state, changed, CAST(ordered AS DATE) AS day FROM orders
 '''
-error = "sets both lookback and unique_key"
 right = [
   ["1", "paid", "2026-01-02 00:00:00", "2026-01-01"],
   ["2", "new", "2026-01-03 00:00:00", "2026-01-03"],

@@ -1,49 +1,20 @@
-# Types are guessed from the values, so a postcode loses its zeros.
-# The detour reads the header as a row, which makes every column text.
+# Types are guessed from the values, so a postcode loses its zeros unless its type is declared.
 
 [obvious]
 config = '''
 output_dir = "out"
 
 [sources]
-tills = "data/tills.csv"
+tills = { path = "data/tills.csv", columns = { postcode = "text" } }
 '''
 model = "SELECT postcode, CAST(amount AS DECIMAL(10, 2)) AS amount FROM tills"
 right = [
   ["00123", "1.50"],
   ["04567", "2.25"],
 ]
-wrong = [
-  ["123", "1.50"],
-  ["4567", "2.25"],
-]
 
 [[obvious.day]]
 [obvious.day.files]
-"data/tills.csv" = '''
-postcode,amount
-00123,1.50
-04567,2.25
-'''
-
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-tills = { path = "data/tills.csv", has_header = false }
-'''
-model = '''
-SELECT column_1 AS postcode, CAST(column_2 AS DECIMAL(10, 2)) AS amount
-FROM tills WHERE column_1 <> 'postcode'
-'''
-right = [
-  ["00123", "1.50"],
-  ["04567", "2.25"],
-]
-
-[[detour.day]]
-[detour.day.files]
 "data/tills.csv" = '''
 postcode,amount
 00123,1.50

@@ -1,4 +1,4 @@
-# Nothing answers at the address of the invoices, which the report doesn't need. After an error pqflow starts no other model.
+# Nothing answers at the address of the invoices, which the report doesn't need. The run still ends with an error, as it should.
 
 [obvious]
 config = '''
@@ -10,7 +10,6 @@ invoices = { type = "http_api", url = "http://localhost:1/invoices", columns = {
 '''
 model = "SELECT id FROM stg_orders"
 right = [["1"], ["2"]]
-error = "could not connect to the server"
 
 [[obvious.day]]
 commands = [["run", "-s", "+report"]]
@@ -20,31 +19,7 @@ commands = [["run", "-s", "+report"]]
 "data/orders.csv" = "id\n1\n"
 
 [[obvious.day]]
-commands = [["run", "-j", "1"]]
-[obvious.day.files]
-"data/orders.csv" = "id\n1\n2\n"
-
-# A run for each report, by the scheduler.
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-orders = "data/orders.csv"
-invoices = { type = "http_api", url = "http://localhost:1/invoices", columns = { id = "text" } }
-'''
-model = "SELECT id FROM stg_orders"
-right = [["1"], ["2"]]
-
-[[detour.day]]
-commands = [["run", "-s", "+report"]]
-[detour.day.files]
-"models/stg_orders.sql" = "SELECT id FROM orders"
-"models/stg_invoices.sql" = "SELECT id FROM invoices"
-"data/orders.csv" = "id\n1\n"
-
-[[detour.day]]
-commands = [["run", "-s", "+stg_invoices"], ["run", "-s", "+report"]]
+commands = [["run", "-j", "1", "--keep-going"]]
 may_fail = true
-[detour.day.files]
+[obvious.day.files]
 "data/orders.csv" = "id\n1\n2\n"

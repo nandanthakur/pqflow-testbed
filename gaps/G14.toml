@@ -1,5 +1,5 @@
-# A source can log in with OAuth, and a destination can't. It takes a token, but one that runs out within the hour helps only a run that
-# starts right after somebody fetched it. No server is needed to see this: pqflow refuses the setting.
+# A web API whose token runs out within the hour, so pqflow has to fetch one when it publishes. The server takes the rows only with
+# that token, and the publish fails without it.
 
 [obvious]
 config = '''
@@ -10,13 +10,20 @@ customers = "data/customers.csv"
 
 [models.report.publish]
 type = "http"
-url = "http://127.0.0.1:9/customers"
+url = "{web}/customers"
 method = "post"
-oauth = { token_url = "http://127.0.0.1:9/token", client_id = "etl", client_secret = "made up" }
+oauth = { token_url = "{web}/token", client_id = "etl", client_secret = "made up" }
 '''
 model = "SELECT * FROM customers"
-error = '"oauth" does not apply to a http destination'
 right = [["1", "Anna"]]
+
+[[obvious.web]]
+when = "/token"
+json = '{"access_token": "made up too", "token_type": "Bearer", "expires_in": 3600}'
+
+[[obvious.web]]
+when = '/customers [{"id":1,"name":"Anna"}] Bearer made up too'
+json = "{}"
 
 [[obvious.day]]
 files = { "data/customers.csv" = "id,name\n1,Anna\n" }

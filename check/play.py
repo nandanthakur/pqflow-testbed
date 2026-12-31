@@ -255,6 +255,25 @@ def from_scratch(environment: dict[str, str], day: int) -> bool:
     return not different
 
 
+def undone_in_object_storage(environment: dict[str, str], day: int, bucket: Bucket) -> bool:
+    """G12: the outputs go to the bucket, a plan gets another price, and a rollback brings back the file from before."""
+    config, plans, path = PROJECT / "pqflow.toml", PROJECT / "seeds" / "plans.csv", "undo/stg_plans.parquet"
+    text = config.read_text(encoding="utf-8")
+    output_dir = 'output_dir = "s3://halden/undo"\nkeep_snapshots = 1'
+    config.write_text(re.sub(r"^output_dir = .*$", output_dir, text, count=1, flags=re.MULTILINE), encoding="utf-8")
+    build = ["pqflow", "run", "--select", "stg_plans"]
+    execute(environment, day, *build)
+    before = bucket.get(path)
+    prices = plans.read_text(encoding="utf-8")
+    plans.write_text(prices.replace("4.90", "5.90"), encoding="utf-8")
+    execute(environment, day, *build)
+    replaced = bucket.get(path) != before
+    execute(environment, day, "pqflow", "rollback", "stg_plans")
+    undone = replaced and bucket.get(path) == before
+    print(f"  {'✓' if undone else '✗'} stg_plans: a run in object storage was undone")
+    return undone
+
+
 def not_the_same(model: str) -> int:
     """How many rows only one of the two outputs has. The last run added to a history, so there only its old rows count."""
     connection = duckdb.connect()
@@ -532,8 +551,8 @@ def play(
             execute(environment, day, *FETCH)
             execute(environment, day, "pqflow", "run", "--results", "../.work/results.json")
             good &= has_skipped(READS_FILES)
-            # A21, issue 331: nothing is new, and pqflow gets every file of the clicks all the same.
-            good &= is_count("files of clicks read again", files.clicks, traffic.files("halden/clicks"))
+            # A21: nothing is new, so pqflow gets none of the files.
+            good &= is_count("files of clicks read again", 0, traffic.files("halden/clicks"))
             good &= is_right("published, after a second run", report, from_postgres())
             good &= destinations_are_right(right, bucket, crm, segments, 0)
             before = now
@@ -541,6 +560,7 @@ def play(
             crm.received = 0
             good &= from_scratch(environment, last)
             good &= destinations_are_right(right, bucket, crm, segments, len(segments.changes))
+        good &= undone_in_object_storage(environment, last, bucket)
     return good
 
 

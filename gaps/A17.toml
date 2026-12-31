@@ -5,10 +5,9 @@ config = '''
 output_dir = "out"
 
 [sources]
-tills = { path = "data/tills", format = "csv" }
+tills = { path = "data/tills", format = "csv", file_name = "filename" }
 '''
 model = "SELECT filename, amount FROM tills"
-error = "No field named filename"
 right = [
   ["berlin.csv", "1"],
   ["hamburg.csv", "2"],
