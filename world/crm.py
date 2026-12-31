@@ -12,7 +12,7 @@ from world.company import Contact
 from world.web import Server
 
 PAGE = 500
-# So few that a token runs out while the contacts are read.
+# So few that a token runs out while the contacts are read, and while the segments are written.
 REQUESTS_PER_TOKEN = 3
 MOST_SEGMENTS = 1000  # in one request
 
@@ -21,7 +21,7 @@ class Crm:
     """`contacts` is what it holds, and `deleted` when it deleted others; `sent` counts the contacts that it gave out.
 
     `segments` is what it was told about them, and `received` counts how often. It is busy once when `is_busy` is set.
-    Writing needs a token that doesn't run out. A segment of a contact that is gone is passed over.
+    A segment of a contact that is gone is passed over.
     """
 
     def __init__(self, port: int = 0) -> None:
@@ -30,7 +30,6 @@ class Crm:
         self.sent = 0
         self.client_id, self.client_secret = "halden-etl", secrets.token_hex(16)
         self.tokens: dict[str, int] = {}
-        self.write_token = secrets.token_hex(16)
         self.segments: dict[int, tuple[str, str]] = {}  # with the time of the change
         self.received, self.is_busy = 0, False
         self.answers = Event()  # while it isn't set, the CRM takes segments and doesn't say so
@@ -93,9 +92,15 @@ class Crm:
         self.tokens[token] = REQUESTS_PER_TOKEN
         return 200, {"access_token": token, "token_type": "Bearer", "expires_in": 3600}
 
+    def lets_in(self, token: str) -> bool:
+        if self.tokens.get(token, 0) == 0:
+            return False
+        self.tokens[token] -= 1
+        return True
+
     def take(self, token: str, rows: list[dict]) -> tuple[int, dict]:
         """The newest change of a contact counts, in whatever order they come."""
-        if token != self.write_token:
+        if not self.lets_in(token):
             return 401, {"error": "invalid_token"}
         if len(rows) > MOST_SEGMENTS:
             return 413, {"error": "too many rows"}
@@ -112,9 +117,8 @@ class Crm:
         return 200, {}
 
     def page(self, token: str, query: dict[str, str]) -> tuple[int, dict]:
-        if self.tokens.get(token, 0) == 0:
+        if not self.lets_in(token):
             return 401, {"error": "invalid_token"}
-        self.tokens[token] -= 1
         since = datetime.fromisoformat(query["updated_since"]) if "updated_since" in query else None
         after = int(query.get("after", 0))
         rows = [(n, c.updated_at, as_json(c)) for n, c in self.contacts.items()]

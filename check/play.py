@@ -146,7 +146,6 @@ def play(
         "CRM_URL": crm.url,
         "CRM_CLIENT_ID": crm.client_id,
         "CRM_CLIENT_SECRET": crm.client_secret,
-        "CRM_WRITE_TOKEN": crm.write_token,
         "DASHBOARDS_URL": clickhouse.URL,
         "RATES_URL": bank.url,
         "BILLING_URL": billing.url,

@@ -1,11 +1,11 @@
 -- Each file ends with the sum of its lines. One with a rejected line can't agree.
 WITH totals AS (
   SELECT
-    split_part(column_1, ';', 1) AS shop_id,
-    split_part(column_1, ';', 2) AS day,
-    CAST(replace(replace(split_part(column_1, ';', 9), '.', ''), ',', '.') AS DECIMAL(12, 2)) AS amount
+    split_part(file, '/', 1) AS shop_id,
+    replace(split_part(file, '/', 2), '.csv', '') AS day,
+    CAST(replace(replace(split_part(column_1, ';', 7), '.', ''), ',', '.') AS DECIMAL(12, 2)) AS amount
   FROM till_lines
-  WHERE split_part(column_1, ';', 3) = 'Summe'
+  WHERE split_part(column_1, ';', 1) = 'Summe'
 ), sums AS (
   SELECT shop_id, CAST(CAST(sold_at AS DATE) AS VARCHAR) AS day, sum(amount) AS amount
   FROM stg_till_sales

@@ -50,7 +50,7 @@ class Api(unittest.TestCase):
 
     def tell(self, *rows: tuple, token: str | None = None) -> None:
         body = json.dumps([dict(zip(("contact_id", "segment", "changed_at"), row)) for row in rows]).encode()
-        headers = {"Authorization": f"Bearer {token or self.crm.write_token}"}
+        headers = {"Authorization": f"Bearer {token or self.token()}"}
         urlopen(Request(f"{self.crm.url}/segments", body, headers)).close()
 
     def test_keeps_the_newest_segment_in_whatever_order_they_come(self):
@@ -58,8 +58,11 @@ class Api(unittest.TestCase):
         self.assertEqual({key: segment for key, (segment, _) in self.crm.segments.items()}, {1: "loyal", 2: "best"})
         self.assertEqual(self.crm.received, 3)
 
-    def test_takes_nothing_with_the_token_for_reading_or_when_it_is_busy(self):
-        self.assert_refused(lambda: self.tell((1, "new", ""), token=self.token()))
+    def test_takes_nothing_with_a_token_that_ran_out_or_when_it_is_busy(self):
+        token = self.token()
+        for _ in range(REQUESTS_PER_TOKEN):
+            self.tell(token=token)
+        self.assert_refused(lambda: self.tell((1, "new", ""), token=token))
         self.crm.is_busy = True
         with self.assertRaises(HTTPError) as caught:
             self.tell((1, "new", ""))

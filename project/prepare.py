@@ -10,18 +10,6 @@ from pathlib import Path
 from xml.etree import ElementTree
 
 
-def tills(incoming: Path, prepared: Path) -> None:
-    """Latin-1 to UTF-8 (A10), and the shop and the day from the path in front of each line (A17). A folder per shop
-    becomes one folder, as pqflow leaves out files in folders below (A20). A shop can send a file again. It is written
-    only if it says something else, as pqflow builds the models again for any file that is written."""
-    for file in sorted(incoming.glob("*/*.csv")):
-        shop, day = file.parent.name, file.stem
-        target = prepared / f"{shop}-{day}.csv"
-        text = "".join(f"{shop};{day};{line}\n" for line in file.read_text(encoding="latin-1").splitlines())
-        if not target.exists() or target.read_text(encoding="utf-8") != text:
-            target.write_text(text, encoding="utf-8")
-
-
 def tracking(incoming: Path, prepared: Path) -> None:
     """Another name: from a folder, pqflow takes only the files that end in .csv (A12)."""
     for file in sorted(incoming.glob("*.txt")):
@@ -78,7 +66,7 @@ def invoices(incoming: Path, prepared: Path) -> None:
 
 def main() -> None:
     incoming, prepared = Path(sys.argv[1]), Path(sys.argv[2])
-    for name, prepare in [("tills", tills), ("tracking", tracking), ("bills", bills), ("invoices", invoices)]:
+    for name, prepare in [("tracking", tracking), ("bills", bills), ("invoices", invoices)]:
         (prepared / name).mkdir(parents=True, exist_ok=True)
         prepare(incoming / name, prepared / name)
 

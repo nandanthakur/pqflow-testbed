@@ -25,8 +25,8 @@ finance_purchase_orders = { connection = "finance", table = "purchase_orders" }
 finance_supplier_invoices = { connection = "finance", table = "supplier_invoices" }
 
 # Each line is one text column, as "~" is in none of them: the lines of a till's file differ in length, and those of the
-# carrier have fixed widths.
-till_lines = { path = "../.work/prepared/tills", format = "csv", has_header = false, delimiter = "~" }
+# carrier have fixed widths. Only its path says of a till's file which shop and day it is, as in KOE/2026-07-01.csv.
+till_lines = { path = "../.work/incoming/tills", format = "csv", encoding = "latin-1", file_name = "file", has_header = false, delimiter = "~" }
 carrier_lines = { path = "../.work/prepared/tracking", format = "csv", has_header = false, delimiter = "~" }
 carrier_charges = { path = "../.work/prepared/bills", format = "csv" }
 budget = { path = "../.work/incoming/budget.xlsx", sheet = "Budget 2026" }
@@ -182,9 +182,9 @@ publish = { type = "file", path = "s3://halden/exports/orders_DE.csv", delimiter
 [models.export_orders_nl]
 publish = { type = "file", path = "s3://halden/exports/orders_NL.csv", delimiter = ";" }
 
-# G14: the CRM's own login is OAuth, which publishing doesn't have. It also takes a token that doesn't run out.
+# On one line, as a trial takes out all that begin with "publish".
 [models.crm_segments]
-publish = { type = "http", url = "${CRM_URL}/segments", method = "post", only_new = true, token = "${CRM_WRITE_TOKEN}" }
+publish = { type = "http", url = "${CRM_URL}/segments", method = "post", only_new = true, oauth = { token_url = "${CRM_URL}/token", client_id = "${CRM_CLIENT_ID}", client_secret = "${CRM_CLIENT_SECRET}" } }
 
 [tests.stg_store_customers]
 customer_id = ["not_null", "unique"]
