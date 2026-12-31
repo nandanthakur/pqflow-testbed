@@ -8,15 +8,15 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:20c8c8407aa41a1ef7287
 
 | ID | Requirement | What happens | Detour | Issue |
 |---|---|---|---|---|
-| A23 | A Delta table, without the rows that were replaced or deleted | [['1', '5'], ['1', '8'], ['2', '3']] instead of [['1', '8']] | [yes](gaps/A23.toml) | - |
-| A25 | A source that renames or drops a field stops the run | no error | [yes](gaps/A25.toml) | - |
-| A28 | Long numbers and amounts in JSON, to the last digit | [['1.2345678901234567e+19', 'false']] instead of [['12345678901234567891', 'true']] | [yes](gaps/A28.toml) | - |
-| D11 | A row with the same time as the newest one | [['1', '2026-03-01 10:00:00'], ['3', '2026-03-02 10:00:00']] instead of [['1', '2026-03-01 10:00:00'], ['2', '2026-03-01 10:00:00'], ['3', '2026-03-02 10:00:00']] | [yes](gaps/D11.toml) | - |
-| D12 | Rows without a time of change are noticed | [['a row left out, no warning']] instead of [['noticed']] | [yes](gaps/D12.toml) | - |
-| D16 | Half a delivery doesn't delete the other half | [['3']] instead of [['1000']] | [yes](gaps/D16.toml) | - |
+| A23 | A Delta table, without the rows that were replaced or deleted | [['1', '5'], ['1', '8'], ['2', '3']] instead of [['1', '8']] | [yes](gaps/A23.toml) | nandanthakur/pqflow#367 |
+| A25 | A source that renames or drops a field stops the run | no error | [yes](gaps/A25.toml) | nandanthakur/pqflow#368 |
+| A28 | Long numbers and amounts in JSON, to the last digit | [['1.2345678901234567e+19', 'false']] instead of [['12345678901234567891', 'true']] | [yes](gaps/A28.toml) | nandanthakur/pqflow#369 |
+| D11 | A row with the same time as the newest one | [['1', '2026-03-01 10:00:00'], ['3', '2026-03-02 10:00:00']] instead of [['1', '2026-03-01 10:00:00'], ['2', '2026-03-01 10:00:00'], ['3', '2026-03-02 10:00:00']] | [yes](gaps/D11.toml) | nandanthakur/pqflow#366 |
+| D12 | Rows without a time of change are noticed | [['a row left out, no warning']] instead of [['noticed']] | [yes](gaps/D12.toml) | nandanthakur/pqflow#365 |
+| D16 | Half a delivery doesn't delete the other half | [['3']] instead of [['1000']] | [yes](gaps/D16.toml) | nandanthakur/pqflow#364 |
 | F07 | A misspelled part of `pqflow.toml` is an error | no error | - | nandanthakur/pqflow#327 |
-| G16 | A web API that refuses some of the rows | no error | - | - |
-| H06 | A renamed model keeps its history | [['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL']] instead of [['1', 'Berlin', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-03-01 00:00:00'], ['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL']] | [yes](gaps/H06.toml) | - |
+| G16 | A web API that refuses some of the rows | no error | - | nandanthakur/pqflow#370 |
+| H06 | A renamed model keeps its history | [['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL']] instead of [['1', 'Berlin', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-03-01 00:00:00'], ['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL']] | [yes](gaps/H06.toml) | nandanthakur/pqflow#371 |
 
 ## Gaps
 
@@ -25,8 +25,8 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:20c8c8407aa41a1ef7287
 | A05 | GraphQL with pages | the server sent the same page again | - | - |
 | A13 | XML | format "xml" is not supported | - | - |
 | A18 | Files from SFTP | unsupported location 'sftp:// | - | - |
-| A24 | An Iceberg table as a source | type "iceberg" is not supported | - | - |
-| A27 | A source that accepts a connection and never answers | still running after 10 seconds | - | - |
+| A24 | An Iceberg table as a source | type "iceberg" is not supported | - | nandanthakur/pqflow#243 |
+| A27 | A source that accepts a connection and never answers | still running after 10 seconds | - | nandanthakur/pqflow#373 |
 | B11 | Pseudonyms with a secret key | Invalid function 'hmac' | - | - |
 | B12 | Mark and mask personal data | unknown field `personal` | - | - |
 | B13 | One rule used by many models | only supports a single SQL statement | - | - |
@@ -35,8 +35,8 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:20c8c8407aa41a1ef7287
 | G07 | Two schedules at the same time | `./testbed run` checks it with rep_revenue_per_day | - | - |
 | G10 | Descriptions and owners of tables | unknown field `description` | - | - |
 | G11 | Something before or after a run, such as a grant | unknown field `after` | - | - |
-| H03 | See what a run would build, and why | unexpected argument '--dry-run' | - | - |
-| H07 | A removed model leaves nothing behind | unrecognized subcommand 'clean' | - | - |
+| H03 | See what a run would build, and why | unexpected argument '--dry-run' | - | nandanthakur/pqflow#376 |
+| H07 | A removed model leaves nothing behind | unrecognized subcommand 'clean' | - | nandanthakur/pqflow#374 |
 
 ## Only with a detour
 
@@ -52,14 +52,14 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:20c8c8407aa41a1ef7287
 | C02 | History when it has none, by comparing values | is incremental but sets no updated_at column | [yes](gaps/C02.toml) | - |
 | C03 | Some columns with history, others without | keep_history must be true or false | [yes](gaps/C03.toml) | - |
 | D10 | Run again for some past days only | unexpected argument '--from' | [yes](gaps/D10.toml) | - |
-| D13 | A model that `--full-refresh` must not empty | unknown setting 'full_refresh' | [yes](gaps/D13.toml) | - |
-| D14 | A column that grows, from whole numbers to decimals | changed type from Int64 to Float64 | [yes](gaps/D14.toml) | - |
+| D13 | A model that `--full-refresh` must not empty | unknown setting 'full_refresh' | [yes](gaps/D13.toml) | nandanthakur/pqflow#372 |
+| D14 | A column that grows, from whole numbers to decimals | changed type from Int64 to Float64 | [yes](gaps/D14.toml) | nandanthakur/pqflow#375 |
 | E07 | Months in columns to rows, and back | Unsupported ast node Pivot | [yes](gaps/E07.toml) | - |
 | E08 | A purchase path in order (view, cart, pay) | Unsupported ast node MatchRecognize | [yes](gaps/E08.toml) | - |
 | E09 | The latest three orders of each customer | OuterReferenceColumn | [yes](gaps/E09.toml) | - |
 | E11 | The nearest shop | Invalid function 'st_distance' | [yes](gaps/E11.toml) | - |
 | E17 | Amounts of two models below each other, each in a column of its own | Schema contains qualified field name earned.euros and unqualified field name euros which would be ambiguous | [yes](gaps/E17.toml) | nandanthakur/pqflow#335 |
-| E20 | A metric from two tables, such as orders per visit | expected one of `table`, `expression`, `dimensions` | [yes](gaps/E20.toml) | - |
+| E20 | A metric from two tables, such as orders per visit | expected one of `table`, `expression`, `dimensions` | [yes](gaps/E20.toml) | nandanthakur/pqflow#382 |
 | F03 | Fail only when more than 1% is bad | error_if | [yes](gaps/F03.toml) | - |
 | F04 | Far fewer rows than on other days | unknown variant `rows_per_value` | [yes](gaps/F04.toml) | - |
 | F06 | The run and the load time in each row | uses variable $run_id, which has no default | [yes](gaps/F06.toml) | - |
@@ -69,18 +69,18 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:20c8c8407aa41a1ef7287
 | G09 | Alerts and a history of runs | unexpected argument '--notify' | [yes](gaps/G09.toml) | - |
 | G13 | Joins larger than memory | exceeded the memory_limit | [yes](gaps/G13.toml) | - |
 | G15 | Only the changed rows of a computed report | is incremental but sets no updated_at column | [yes](gaps/G15.toml) | - |
-| G17 | Tell a catalogue which run made which table (OpenLineage) | unexpected argument '--openlineage' | [yes](gaps/G17.toml) | - |
-| H01 | Try a change without building everything | unexpected argument '--defer' | [yes](gaps/H01.toml) | - |
-| H02 | See which rows a change alters, before it is live | unrecognized subcommand 'diff' | [yes](gaps/H02.toml) | - |
-| H08 | Develop with a few days of data | unexpected argument '--sample' | [yes](gaps/H08.toml) | - |
+| G17 | Tell a catalogue which run made which table (OpenLineage) | unexpected argument '--openlineage' | [yes](gaps/G17.toml) | nandanthakur/pqflow#383 |
+| H01 | Try a change without building everything | unexpected argument '--defer' | [yes](gaps/H01.toml) | nandanthakur/pqflow#378 |
+| H02 | See which rows a change alters, before it is live | unrecognized subcommand 'diff' | [yes](gaps/H02.toml) | nandanthakur/pqflow#379 |
+| H08 | Develop with a few days of data | unexpected argument '--sample' | [yes](gaps/H08.toml) | nandanthakur/pqflow#380 |
 
 ## Right, but with more work than needed
 
 | ID | Requirement | What happens | Detour | Issue |
 |---|---|---|---|---|
-| A29 | One request per new row, such as asking a language model for the topic of a ticket | needlessly asked for /topics 2 times | - | - |
-| H04 | A new comment builds nothing | needlessly built lines, built report | - | - |
-| H05 | A new column builds only the models that use it | needlessly built report | - | - |
+| A29 | One request per new row, such as asking a language model for the topic of a ticket | needlessly asked for /topics 2 times | - | nandanthakur/pqflow#381 |
+| H04 | A new comment builds nothing | needlessly built lines, built report | - | nandanthakur/pqflow#377 |
+| H05 | A new column builds only the models that use it | needlessly built report | - | nandanthakur/pqflow#377 |
 
 ## Works
 
