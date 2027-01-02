@@ -77,6 +77,21 @@ These cases use the new setting now, as the README says: a case is what somebody
 - Outputs of v0.4.1 are not built again by v0.5.0.
 - `widen` refuses whole numbers above 2^53, as documented. The message only says that the type changed and proposes `--full-refresh`, which would lose those digits.
 
+## The new commands in the company
+
+Since 2 January `./testbed run` uses them instead of steps of its own:
+
+- **Each day** `run --dry-run` says what the run will do, and the run has to keep to it, model by model.
+- **The release on day 11**: `pqflow rename` moves the history and `clean` finds nothing left. `--defer --no-publish` builds only the two changed reports,
+  and `diff` has to find as many rows as DuckDB does. `--sample "3 days"` then builds the whole project.
+
+The order matters. **Trying a renamed history with `--defer` before `pqflow rename` starts it empty, and without the warning that a normal run gives**, so the
+trial shows wrong rows. Rename first, then try.
+
+**`--sample` needs to know which sources must stay whole.** It cuts every source that has one column of times. Here that were the movements of the stock and the
+exchange rates too: payments vanished without a word, and then a model divided by zero. With `sample_by = false` on seven sources all 79 models are
+built in about 5 seconds.
+
 ## What is left
 
 - **Open in pqflow:** [335](https://github.com/nandanthakur/pqflow/issues/335) (E17, waits for DataFusion) and [243](https://github.com/nandanthakur/pqflow/issues/243) (A24, Iceberg).
@@ -87,4 +102,4 @@ These cases use the new setting now, as the README says: a case is what somebody
 
 - Erasing from a published DuckDB file, the last part of [387](https://github.com/nandanthakur/pqflow/issues/387): the image is built without DuckDB.
 - `timeout` for rows that stop coming in the middle, and with ClickHouse, SQL Server and Oracle.
-- The company doesn't use the new commands: its release on day 11 still copies the outputs and renames the history by hand.
+- OpenLineage with a real catalogue, and in the company.

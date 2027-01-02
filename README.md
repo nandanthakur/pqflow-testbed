@@ -84,10 +84,12 @@ What is special about a day, after the 18 months before it:
 | 8 | An order is paid back after 45 days. The bank corrects a rate in June and one in July. The warehouse notes a box twice |
 | 9 | Two people are erased. The warehouse deletes the second box |
 | 10 | Two runs are killed. Then billing is down, and with `--keep-going` all that doesn't need it arrives, tested. A third run is killed while the CRM gets its segments, and at last two start at once |
-| 11 | A release: a report gets a column, another one a new rule, and a history another name. It is first tried on a copy of the outputs, where only the two reports may differ |
+| 11 | A release. A history gets another name, with `pqflow rename`. A report gets a column and another one a new rule: `--defer` builds only these two in a folder of their own, and `pqflow diff` compares them with production. Then the whole project is tried with `--sample` |
 | 12 | Support renames a field, and the catalogue has a tenth of its products. Both runs fail, and say why |
 | 13 | Two suppliers send their invoices as XML |
 | 14 | A script in the store puts in the customers of three days in June, and leaves the time of change as it was. A normal run misses that. All orders are read again, and the first try is killed |
+
+Each day `--dry-run` says first what the run will do, and the run has to do that.
 
 After day 14 all outputs are built again from the sources and the four histories, and have to be the same.
 

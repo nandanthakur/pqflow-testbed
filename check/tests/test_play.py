@@ -10,8 +10,8 @@ from unittest.mock import patch
 import duckdb
 
 from check.play import new_contacts
-from check.runs import BUILT, all_old_or_all_new, differences, from_parquet, not_the_same, nothing_was_torn
-from check.special_days import apply_changes, without_publishing
+from check.runs import BUILT, all_old_or_all_new, differences, from_parquet, kept_to, not_the_same, nothing_was_torn, planned
+from check.special_days import apply_changes, writes_to
 
 DAY = date(2026, 7, 1)
 START = datetime(2026, 7, 1)
@@ -71,16 +71,14 @@ class Outputs(unittest.TestCase):
             self.assertEqual(not_the_same("booking_rates"), 0)
 
 
-    def test_a_trial_may_have_another_column_and_a_model_another_name(self):
+    def test_a_trial_may_have_another_column(self):
         with tempfile.TemporaryDirectory() as name, patch("check.runs.WORK", Path(name)):
             for out, columns in (("out", "1 AS id, 'fine' AS result"), ("trial", "1 AS id, 'slow' AS result, 5 AS more")):
                 (Path(name) / out).mkdir()
                 duckdb.execute(f"COPY (SELECT {columns}) TO '{name}/{out}/a.parquet'")
-                duckdb.execute(f"COPY (SELECT 1 AS id) TO '{name}/{out}/{'old' if out == 'out' else 'new'}.parquet'")
             self.assertEqual(not_the_same("a", "trial"), 2)
             self.assertEqual(not_the_same("a", "trial", but={"more"}), 2)
             self.assertEqual(not_the_same("a", "trial", but={"more", "result"}), 0)
-            self.assertEqual(not_the_same("new", "trial", was="old"), 0)
 
 
 class Changes(unittest.TestCase):
@@ -97,10 +95,36 @@ class Changes(unittest.TestCase):
             self.assertEqual((project / "pqflow.toml").read_text(), 'output_dir = "out"\n[tests.a]\n')
             self.assertEqual([path.stem for path in project.rglob("*.sql")], ["customer_versions"])
 
-    def test_a_trial_publishes_nothing_and_writes_to_a_folder_of_its_own(self):
-        text = 'output_dir = "../.work/out"\n[models.a]\npublish = { type = "file" }\n[tests.a]\nid = ["unique"]\n'
-        found = tomllib.loads(without_publishing(text))
-        self.assertEqual(found, {"output_dir": "../.work/trial", "models": {"a": {}}, "tests": {"a": {"id": ["unique"]}}})
+    def test_a_trial_writes_to_a_folder_of_its_own_and_then_to_another(self):
+        with tempfile.TemporaryDirectory() as name, patch("check.special_days.TRIAL", Path(name)):
+            config = Path(name) / "pqflow.toml"
+            config.write_text('output_dir = "../.work/out"\n[models.a]\npublish = { type = "file" }\n')
+            for folder in ("trial", "sample"):
+                writes_to(folder)
+                found = tomllib.loads(config.read_text())
+                self.assertEqual(found, {"output_dir": f"../.work/{folder}", "models": {"a": {"publish": {"type": "file"}}}})
+
+
+class Plans(unittest.TestCase):
+    OUTPUT = "build  a  its SQL has changed\nmaybe  b  reads 'a', which is built\nskip   c  up to date\ndry run: 1 to build, 1 maybe\n"
+
+    def test_reads_what_a_dry_run_says(self):
+        with patch("check.runs.run", return_value=(True, self.OUTPUT)):
+            self.assertEqual(planned({}, 1), {"a": "build", "b": "maybe", "c": "skip"})
+
+    def test_a_run_has_to_do_what_was_planned_and_may_choose_only_for_maybe(self):
+        plan = {"a": "build", "b": "maybe", "c": "skip"}
+        for statuses, is_kept in (
+            ({"a": "built", "b": "skipped", "c": "skipped"}, True),
+            ({"a": "built", "b": "built", "c": "skipped"}, True),
+            ({"a": "skipped", "b": "built", "c": "skipped"}, False),
+            ({"a": "built", "b": "built", "c": "built"}, False),
+            ({"a": "built", "b": "built"}, False),
+            ({"a": "built", "b": "built", "c": "skipped", "d": "built"}, False),
+        ):
+            did = {"models": [{"name": name, "status": status} for name, status in statuses.items()]}
+            with self.subTest(statuses), patch("check.runs.results", return_value=did):
+                self.assertEqual(kept_to(plan), is_kept)
 
 
 class Killed(unittest.TestCase):

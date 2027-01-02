@@ -118,6 +118,29 @@ def models_with(status: str) -> set[str]:
     return {model["name"] for model in results()["models"] if model["status"] == status}
 
 
+PLAN = re.compile(r"^(build|maybe|skip|view) +(\w+)", re.MULTILINE)
+
+
+def planned(environment: dict[str, str], day: int) -> dict[str, str]:
+    """H03: what pqflow says that the next run will do with each model."""
+    is_good, output = run(environment, day, "pqflow", "run", "--test", "--dry-run")
+    if not is_good:
+        raise Failed(f"pqflow run --test --dry-run:\n{output}")
+    return {model: what for what, model in PLAN.findall(output)}
+
+
+def kept_to(plan: dict[str, str]) -> bool:
+    """Whether the last run did that. `maybe` is right either way, as it depends on rows that nobody has seen yet."""
+    did = {model["name"]: model["status"] for model in results()["models"]}
+    right = {"build": {"built"}, "maybe": {"built", "skipped"}, "skip": {"skipped"}}
+    other = {name for name in plan.keys() | did.keys() if did.get(name) not in right.get(plan.get(name), set())}
+    counts = ", ".join(f"{count} {what}" for what, count in sorted(Counter(plan.values()).items()))
+    print(f"  {'✗' if other else '✓'} the run did what --dry-run said: {counts}")
+    for name in sorted(other):
+        print(f"      {name}: {plan.get(name, 'not in the plan')}, and then {did.get(name, 'not in the run')}")
+    return not other
+
+
 def as_query(model: str, out: str = "out") -> tuple[str, list]:
     folder = WORK / out / model
     # A model that grows is a folder. With partitions it has one for each value, whose name has the last column.
@@ -130,15 +153,13 @@ def from_parquet(model: str) -> Rows:
     return duckdb.connect().execute(*as_query(model)).fetchall()
 
 
-def not_the_same(
-    model: str, other: str = "again", but: Collection[str] = (), was: str | None = None, first: str = "out"
-) -> int:
-    """How many rows only one of the two outputs has, without the columns of `but`. `was` is the model's name in `first`.
+def not_the_same(model: str, other: str = "again", but: Collection[str] = (), first: str = "out") -> int:
+    """How many rows only one of the two outputs has, without the columns of `but`.
 
     The last run added to a history, so there only its old rows count."""
     connection, columns = duckdb.connect(), []
-    for table, out, name in (("before", first, was or model), ("after", other, model)):
-        query, values = as_query(name, out)
+    for table, out in (("before", first), ("after", other)):
+        query, values = as_query(model, out)
         connection.execute(f"CREATE TEMP TABLE {table} AS {query}", values)
         names = [row[0] for row in connection.execute(f"DESCRIBE {table}").fetchall()]
         columns.append([name for name in names if name not in but])

@@ -15,7 +15,7 @@ import psycopg
 from check import special_days
 from check.runs import (
     DASHBOARDS, PROJECT, ROOT, RUN, SERVER, WORK, Failed, execute, from_clickhouse, from_parquet, from_postgres, is_count,
-    is_right, models_with, nothing_was_torn, published,
+    is_right, kept_to, models_with, nothing_was_torn, planned, published,
 )
 from check.special_days import Went
 from world import (
@@ -234,10 +234,12 @@ def play(
             new -= went.built
             known = now if "stg_crm_contacts" in went.built else before
             crm.sent = billing.requests = 0
+            plan = planned(environment, day)
             if day == special_days.TROUBLE:
                 good &= special_days.two_at_once(environment, day)
             else:
                 execute(environment, day, *RUN)
+            good &= kept_to(plan)
             print(f"    billing was asked {billing.requests} times")
             good &= is_count("contacts that the CRM sent", new_contacts(known, now, crm.deleted.values()), crm.sent)
             good &= has_skipped(set() if day == 0 else reads_files - new)

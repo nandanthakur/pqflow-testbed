@@ -6,11 +6,14 @@ import re
 import shutil
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import timedelta
 from pathlib import Path
 
+import duckdb
+
 from check.runs import (
-    HISTORIES, PROJECT, ROOT, RUN, WORK, Failed, Started, all_old_or_all_new, execute, from_parquet, from_postgres, is_right, killed,
-    models_with, not_the_same, nothing_was_torn, published, results, run,
+    HISTORIES, PROJECT, ROOT, RUN, WORK, Failed, Started, all_old_or_all_new, as_query, execute, from_parquet, from_postgres, is_right,
+    killed, models_with, not_the_same, nothing_was_torn, published, results, run,
 )
 from world import catalogue, store, support
 from world.answers import Rows
@@ -28,6 +31,7 @@ OLD_MODEL, NEW_MODEL = "customer_history", "customer_versions"
 # The release changes these columns, and nothing else.
 PLANNED = {"rep_net_revenue_per_day": {"refunds"}, "rep_slow_stock": {"result"}}
 TRIAL = ROOT / ".trial"  # the new project, while production still runs the old one
+SAMPLE_DAYS = 3
 
 
 @dataclass
@@ -46,8 +50,8 @@ def told(is_good: bool, text: str) -> bool:
     return is_good
 
 
-def apply_changes(day: int, project: Path) -> None:
-    """Copy the files of that day. The settings among them are added to those that are there."""
+def apply_changes(day: int | str, project: Path) -> None:
+    """Copy the files of that day, or of a part of it such as "11-reports". The settings among them are added."""
     changed, config = CHANGES / f"day-{day}", project / "pqflow.toml"
     settings = config.read_text(encoding="utf-8")
     shutil.copytree(changed, project, dirs_exist_ok=True)
@@ -68,48 +72,66 @@ def rename_a_column(environment: dict[str, str], day: int, yesterday: Rows) -> W
     return Went(names_it and unharmed, models_with("built"))
 
 
-def without_publishing(settings: str) -> str:
-    """The settings of a trial: pqflow has no switch for it, so each destination is taken out."""
-    settings = re.sub(r"^publish = .*\n", "", settings, flags=re.MULTILINE)
-    return settings.replace('"../.work/out"', '"../.work/trial"', 1)
+def writes_to(folder: str) -> None:
+    """Give the trial an output_dir of its own."""
+    config = TRIAL / "pqflow.toml"
+    settings = config.read_text(encoding="utf-8")
+    config.write_text(
+        re.sub(r"^output_dir = .*$", f'output_dir = "../.work/{folder}"', settings, count=1, flags=re.MULTILINE), encoding="utf-8"
+    )
 
 
 def release(environment: dict[str, str], day: int, crm: Crm, bucket: Bucket) -> Went:
-    """A report gets a column, another one a new rule, and a history a better name. The new project is tried on a copy of
-    production's outputs (H01), and somebody compares the two (H02). Then it goes live."""
+    """A history gets a better name, a report a column, and another one a new rule.
+
+    The name goes live first (H06): a trial with --defer finds no output under a new name, and would start the history again.
+    Then the two reports are tried with the rest read from production (H01), and compared with it (H02)."""
+    apply_changes(day, PROJECT)
+    execute(environment, day, "pqflow", "rename", OLD_MODEL, NEW_MODEL)
+    _, output = run(environment, day, "pqflow", "clean")
+    good = told("nothing is left" in output, "after the rename pqflow finds nothing that a model has left behind")
     execute(environment, day, *RUN)
     built, before, received = models_with("built"), published(bucket), crm.received
     shutil.rmtree(TRIAL, ignore_errors=True)
     shutil.copytree(PROJECT, TRIAL)
-    apply_changes(day, TRIAL)
-    config = TRIAL / "pqflow.toml"
-    config.write_text(without_publishing(config.read_text(encoding="utf-8")), encoding="utf-8")
-    shutil.copytree(WORK / "out", WORK / "trial")
-    (WORK / "trial" / OLD_MODEL).rename(WORK / "trial" / NEW_MODEL)
-    execute(environment, day, *RUN, project=TRIAL)
-    good = told(published(bucket) == before and crm.received == received, "the trial published nothing")
-    good &= only_the_plan(sorted(path.stem for path in (TRIAL / "models").rglob("*.sql")))
-    apply_changes(day, PROJECT)
-    # H06: pqflow would start a new history under the new name. `pqflow rename` does this too, since 0.5.0.
-    (WORK / "out" / OLD_MODEL).rename(WORK / "out" / NEW_MODEL)
+    reports = f"{day}-reports"
+    apply_changes(reports, TRIAL)
+    writes_to("trial")
+    execute(environment, day, *RUN, "--defer", "../.work/out", "--no-publish", project=TRIAL)
+    good &= told(models_with("built") == PLANNED.keys(), f"the trial builds {', '.join(sorted(models_with('built')))}")
+    for model, columns in PLANNED.items():
+        good &= differs_as_planned(environment, day, model, columns)
+    good &= a_sample(environment, day)
+    good &= told(published(bucket) == before and crm.received == received, "the trials published nothing")
+    apply_changes(reports, PROJECT)
     return Went(good, built)
 
 
-def only_the_plan(models: list[str]) -> bool:
-    """Whether the trial differs from production in each planned column, and nowhere else."""
+def differs_as_planned(environment: dict[str, str], day: int, model: str, columns: set[str]) -> bool:
+    """Whether the trial differs from production in these columns only, and `pqflow diff` finds as much as DuckDB does."""
+    is_same, output = run(environment, day, "pqflow", "diff", model, "../.work/out", "--exit-code", project=TRIAL)
+    beyond = not_the_same(model, "trial", columns)
+    new = set(re.findall(r"^column (\w+) is only here$", output, re.MULTILINE))
+    rows = sum(int(count.replace(",", "")) for count in re.findall(r"^([\d,]+) rows? (?:is|are) only ", output, re.MULTILINE))
+    found = not_the_same(model, "trial", new)
+    good = not is_same and new <= columns and bool(new or rows) and rows == found and beyond == 0
+    counts = f"{len(new)} new columns and {rows:,} other rows, DuckDB {found:,}, and {beyond:,} that nobody planned"
+    return told(good, f"{model}: pqflow diff finds {counts}")
 
-    def rows(model: str, but: set[str] = frozenset()) -> int:
-        return not_the_same(model, "trial", but, OLD_MODEL if model == NEW_MODEL else None)
 
-    different = {model: count for model in models if (count := rows(model))}
-    beyond = {model: count for model, columns in PLANNED.items() if (count := rows(model, columns))}
-    good = told(
-        different.keys() == PLANNED.keys() and not beyond,
-        f"of {len(models)} models the trial changes {', '.join(sorted(different)) or 'none'}",
-    )
-    for model, count in beyond.items():
-        print(f"      {model}: {count:,} rows differ in more than {', '.join(PLANNED[model])}")
-    return good
+def a_sample(environment: dict[str, str], day: int) -> bool:
+    """H08: the new project with the last days of its data, which must be enough to build every model."""
+    writes_to("sample")
+    execute(environment, day, *RUN[:2], *RUN[3:], "--sample", f"{SAMPLE_DAYS} days", project=TRIAL)
+    models = {path.stem for path in (TRIAL / "models").rglob("*.sql")}
+
+    def clicks(out: str) -> tuple:
+        query, values = as_query("stg_clicks", out)
+        return duckdb.execute(f"SELECT count(*), min(received_at), max(received_at) FROM ({query})", values).fetchone()
+
+    (rows, began, ended), (_, _, newest) = clicks("sample"), clicks("out")
+    good = models_with("built") == models and ended == newest and ended - began <= timedelta(days=SAMPLE_DAYS)
+    return told(good, f"a sample of {SAMPLE_DAYS} days builds {len(models_with('built'))} of {len(models)} models, with {rows:,} clicks")
 
 
 def half_a_delivery(environment: dict[str, str], day: int, desk: SupportApi, databases: Databases, bucket: Bucket) -> Went:

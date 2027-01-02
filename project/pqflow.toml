@@ -8,20 +8,22 @@ finance = { type = "mssql", connection = "${FINANCE_URL}" }
 catalogue = { type = "mongodb", connection = "${CATALOGUE_URL}" }
 dashboards = { type = "clickhouse", connection = "${DASHBOARDS_URL}" }
 
+# `run --sample` takes the last days of the clicks and of the costs of ads. The others are small, and the stock, the rates and the
+# payments are only right from their first row on, so those with one column of times have `sample_by = false`.
 [sources]
 store_customers = { connection = "store", table = "customers" }
 store_orders = { connection = "store", table = "orders" }
 store_order_lines = { connection = "store", table = "order_lines" }
-store_payments = { connection = "store", table = "payments" }
+store_payments = { connection = "store", table = "payments", sample_by = false }
 
 warehouse_stock = { connection = "warehouse", table = "stock" }
-warehouse_movements = { connection = "warehouse", table = "movements" }
-warehouse_receipts = { connection = "warehouse", table = "receipts" }
+warehouse_movements = { connection = "warehouse", table = "movements", sample_by = false }
+warehouse_receipts = { connection = "warehouse", table = "receipts", sample_by = false }
 
 finance_accounts = { connection = "finance", table = "accounts" }
 finance_cost_centres = { connection = "finance", table = "cost_centres" }
 finance_postings = { connection = "finance", table = "postings" }
-finance_purchase_orders = { connection = "finance", table = "purchase_orders" }
+finance_purchase_orders = { connection = "finance", table = "purchase_orders", sample_by = false }
 finance_supplier_invoices = { connection = "finance", table = "supplier_invoices" }
 
 # Each line is one text column, as "~" is in none of them: the lines of a till's file differ in length, and those of the
@@ -31,15 +33,15 @@ carrier_lines = { path = "../.work/prepared/tracking", format = "csv", has_heade
 carrier_charges = { path = "../.work/prepared/bills", format = "csv" }
 budget = { path = "../.work/incoming/budget.xlsx", sheet = "Budget 2026" }
 ad_costs = { path = "../.work/incoming/ad_costs.csv", format = "csv" }
-exchange_rates = { path = "${RATES_URL}", format = "csv" }
+exchange_rates = { path = "${RATES_URL}", format = "csv", sample_by = false }
 shops = { type = "sqlite", connection = "../.work/incoming/shops.db", table = "shops" }
 
 # Kept with the project: a file that somebody adds a year to.
-holidays = "seeds/holidays.csv"
+holidays = { path = "seeds/holidays.csv", sample_by = false }
 plans = "seeds/plans.csv"
 
 # A folder per day, dt=2026-07-01, with what the tracker received on it.
-clicks = { path = "s3://halden/clicks/", format = "json", compression = "gzip" }
+clicks = { path = "s3://halden/clicks/", format = "json", compression = "gzip", sample_by = "received_at" }
 
 # fetch_messages.py writes a file for each ticket.
 support_messages = { path = "../.work/prepared/messages", format = "json" }
@@ -59,6 +61,7 @@ columns = { product_id = "text", sku = "text", ean = "text", price = "decimal(10
 type = "http_api"
 url = "${CRM_URL}/contacts"
 rows = "/data"
+sample_by = false
 paging = { type = "cursor", from = "/paging/after", parameter = "after" }
 incremental = { column = "updated_at", parameter = "updated_since" }
 
