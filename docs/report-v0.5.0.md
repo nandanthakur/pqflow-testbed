@@ -86,7 +86,7 @@ Since 2 January `./testbed run` uses them instead of steps of its own:
   and `diff` has to find as many rows as DuckDB does. `--sample "3 days"` then builds the whole project.
 
 The order matters. **Trying a renamed history with `--defer` before `pqflow rename` starts it empty, and without the warning that a normal run gives**, so the
-trial shows wrong rows. Rename first, then try.
+trial shows wrong rows ([416](https://github.com/nandanthakur/pqflow/issues/416)). Rename first, then try.
 
 **`--sample` needs to know which sources must stay whole.** It cuts every source that has one column of times. Here that were the movements of the stock and the
 exchange rates too: payments vanished without a word, and then a model divided by zero. With `sample_by = false` on seven sources all 79 models are
@@ -94,7 +94,8 @@ built in about 5 seconds.
 
 ## What is left
 
-- **Open in pqflow:** [335](https://github.com/nandanthakur/pqflow/issues/335) (E17, waits for DataFusion) and [243](https://github.com/nandanthakur/pqflow/issues/243) (A24, Iceberg).
+- **Open in pqflow:** [335](https://github.com/nandanthakur/pqflow/issues/335) (E17, waits for DataFusion), [243](https://github.com/nandanthakur/pqflow/issues/243) (A24, Iceberg),
+  and [416](https://github.com/nandanthakur/pqflow/issues/416), the missing warning with `--defer`.
 - **D11**, as above. A `unique_key` avoids it.
 - The other gaps and detours in [gaps.md](../gaps.md) have no open issue, such as XML (A13), SFTP (A18) and grants after a run (G11).
 
