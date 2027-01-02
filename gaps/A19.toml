@@ -1,6 +1,5 @@
 # A database's log as files, in which `n` counts up. The changes of a file are in no order, and the second file has one from
-# before the first one's last: number 3, Ben's new city. `late` reads such rows again, but only by a date or a timestamp, and
-# this log has a counter. Without `late` there is no error, and Ben stays in Rome.
+# before the first one's last: number 3, Ben's new city. `late=1000` reads the last thousand numbers again.
 
 [obvious]
 config = '''
@@ -13,7 +12,7 @@ model = '''
 -- pqflow: materialized=incremental
 -- pqflow: updated_at=n
 -- pqflow: unique_key=id
--- pqflow: late="7 days"
+-- pqflow: late=1000
 -- pqflow: delete_when="op = 'delete'"
 SELECT id, city, op, n FROM changes
 '''
@@ -21,7 +20,6 @@ right = [
   ["anna", "Oslo", "update", "4"],
   ["ben", "Bern", "update", "3"],
 ]
-error = "sets late, but its updated_at is bigint"
 
 [[obvious.day]]
 [obvious.day.files]
@@ -34,41 +32,6 @@ n,op,id,city
 
 [[obvious.day]]
 [obvious.day.files]
-"data/changes/2.csv" = '''
-n,op,id,city
-6,delete,cem,Kyiv
-3,update,ben,Bern
-5,insert,cem,Kyiv
-'''
-
-# Read the whole log every time.
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-changes = { path = "data/changes", format = "csv" }
-'''
-model = '''
-SELECT id, city, op, n FROM changes
-QUALIFY row_number() OVER (PARTITION BY id ORDER BY n DESC) = 1 AND op <> 'delete'
-'''
-right = [
-  ["anna", "Oslo", "update", "4"],
-  ["ben", "Bern", "update", "3"],
-]
-
-[[detour.day]]
-[detour.day.files]
-"data/changes/1.csv" = '''
-n,op,id,city
-4,update,anna,Oslo
-1,insert,anna,Paris
-2,insert,ben,Rome
-'''
-
-[[detour.day]]
-[detour.day.files]
 "data/changes/2.csv" = '''
 n,op,id,city
 6,delete,cem,Kyiv

@@ -1,8 +1,24 @@
 # The next phase of pqflow: why the gaps are there, and how to close them
 
-Written on 2 January 2027 for pqflow v0.5.0. There were 38 open requirements: 1 wrong, 12 gaps and 25 detours. Step 0 is done since,
-and [gaps.md](../gaps.md) has the 35 that are left. Each cause below was looked up
-in pqflow's code, and the doubtful ones were tried.
+Written on 2 January 2027 for pqflow v0.5.0. There were 38 open requirements: 1 wrong, 12 gaps and 25 detours. Step 0 left 35.
+Each cause below was looked up in pqflow's code, and the doubtful ones were tried.
+
+## Where it stands
+
+All steps are in pqflow's `main` since 2 January 2027 ([433](https://github.com/nandanthakur/pqflow/pull/433)), but not in a release yet. With its commit 45a31e1, which
+`pqflow-version` names now: **109 of 123 cases work, 7 need a detour and 7 are gaps.** The company run also checks G07 now.
+
+| Step | Closed | Not as planned |
+|---|---|---|
+| 1 to 3 | A05, A09, A11, A12, A13, A19, B03, B04, B11, C02, C03, D11, G02, G05, G07, G15 | |
+| 4 | B13, E07 | the functions are put into the SQL when a project loads, so "parse once" was not needed |
+| 5 | B12, F04, G09, G10 | `newest_rows` compares the days in the table and needs no history. Messages about a failed run stay with the scheduler: **G20** |
+| 6 | G04 | no Excel file: **G19** |
+| 6 | G13 in part | a join that is too large is tried again by sorting. 4 million rows fit in 256 MB, but the case with 64 MB still fails |
+
+The cases use the new settings, so with v0.5.0 they fail.
+
+The rest of this page is the plan as it was written.
 
 ## The short answer
 

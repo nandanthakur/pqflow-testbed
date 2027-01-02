@@ -10,34 +10,12 @@ customers = "data/customers.csv"
 [models.report]
 publish = { type = "sqlite", connection = "exports/bi.db", table = "report" }
 '''
-model = "SELECT country, array_agg(name ORDER BY name) AS names FROM customers GROUP BY country"
+model = "SELECT country, to_json(array_agg(name ORDER BY name)) AS names FROM customers GROUP BY country"
 database = "exports/bi.db"
 query = "SELECT country, names FROM report"
-error = "column 'names' has the type List(Utf8), which has no SQLite counterpart"
-right = [["AT", "Anna"], ["DE", "Ben, Cem"]]
+right = [["AT", '["Anna"]'], ["DE", '["Ben","Cem"]']]
 
 [[obvious.day]]
 [obvious.day.files]
-"exports/readme.txt" = "pqflow creates the database here, but not the folder.\n"
-"data/customers.csv" = "country,name\nAT,Anna\nDE,Cem\nDE,Ben\n"
-
-# As text. It is a list no more: a name with a comma in it looks like two.
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-customers = "data/customers.csv"
-
-[models.report]
-publish = { type = "sqlite", connection = "exports/bi.db", table = "report" }
-'''
-model = "SELECT country, array_to_string(array_agg(name ORDER BY name), ', ') AS names FROM customers GROUP BY country"
-database = "exports/bi.db"
-query = "SELECT country, names FROM report"
-right = [["AT", "Anna"], ["DE", "Ben, Cem"]]
-
-[[detour.day]]
-[detour.day.files]
 "exports/readme.txt" = "pqflow creates the database here, but not the folder.\n"
 "data/customers.csv" = "country,name\nAT,Anna\nDE,Cem\nDE,Ben\n"

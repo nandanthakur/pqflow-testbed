@@ -1,0 +1,18 @@
+# The office wants its list as a workbook.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+customers = "data/customers.csv"
+
+[models.report]
+publish = { type = "file", path = "exports/customers.xlsx" }
+'''
+model = "SELECT * FROM customers"
+error = "an Excel workbook can't be written"
+right = [["AT", "Anna"]]
+
+[[obvious.day]]
+files = { "data/customers.csv" = "country,name\nAT,Anna\n" }

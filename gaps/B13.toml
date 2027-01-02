@@ -5,11 +5,14 @@ config = '''
 output_dir = "out"
 
 [sources]
+
+[functions]
+net_amount = { args = ["gross"], sql = "round(gross / 1.19, 2)" }
 '''
-model = "CREATE FUNCTION net(gross DOUBLE) RETURNS DOUBLE RETURN gross / 1.19; SELECT net(119.0) AS amount"
-error = "only supports a single SQL statement"
+model = "SELECT net_amount(119.0) AS amount, doubled FROM other"
 right = [
-  ["100.0"],
+  ["100.0", "200.0"],
 ]
 
 [[obvious.day]]
+files = { "models/other.sql" = "SELECT 2 * net_amount(119.0) AS doubled" }

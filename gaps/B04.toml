@@ -8,33 +8,12 @@ output_dir = "out"
 pairs = "data/pairs.csv"
 '''
 model = "SELECT a, b FROM pairs WHERE jaro_winkler_similarity(a, b) > 0.9"
-error = "Invalid function 'jaro_winkler_similarity'"
 right = [
   ["Martha Jones", "Marhta Jones"],
 ]
 
 [[obvious.day]]
 [obvious.day.files]
-"data/pairs.csv" = '''
-a,b
-Martha Jones,Marhta Jones
-Martha Jones,Peter Smith
-'''
-
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-pairs = "data/pairs.csv"
-'''
-model = "SELECT a, b FROM pairs WHERE levenshtein(a, b) <= 2"
-right = [
-  ["Martha Jones", "Marhta Jones"],
-]
-
-[[detour.day]]
-[detour.day.files]
 "data/pairs.csv" = '''
 a,b
 Martha Jones,Marhta Jones

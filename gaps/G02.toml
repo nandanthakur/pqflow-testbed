@@ -12,29 +12,7 @@ publish = [{ type = "file", path = "exports/a.csv" }, { type = "file", path = "e
 '''
 model = "SELECT * FROM customers"
 query = "SELECT 'a', name FROM 'exports/a.csv' UNION ALL SELECT 'b', name FROM 'exports/b.csv'"
-error = "publish: must look like"
 right = [["a", "Anna"], ["b", "Anna"]]
 
 [[obvious.day]]
 files = { "data/customers.csv" = "id,name\n1,Anna\n" }
-
-# A second model that only reads the first.
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-customers = "data/customers.csv"
-
-[models.report]
-publish = { type = "file", path = "exports/a.csv" }
-
-[models.copy]
-publish = { type = "file", path = "exports/b.csv" }
-'''
-model = "SELECT * FROM customers"
-query = "SELECT 'a', name FROM 'exports/a.csv' UNION ALL SELECT 'b', name FROM 'exports/b.csv'"
-right = [["a", "Anna"], ["b", "Anna"]]
-
-[[detour.day]]
-files = { "data/customers.csv" = "id,name\n1,Anna\n", "models/copy.sql" = "SELECT * FROM report" }

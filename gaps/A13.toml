@@ -4,11 +4,16 @@
 config = '''
 output_dir = "out"
 
-[sources]
-tracking = { path = "data/tracking.xml", format = "xml" }
+[sources.tracking]
+path = "data/tracking.xml"
+format = "xml"
+rows = "/parcels/parcel"
+
+[sources.tracking.columns]
+id = "text"
+status = "text"
 '''
 model = "SELECT id, status FROM tracking"
-error = "format \"xml\" is not supported"
 right = [
   ["1", "sent"],
 ]
