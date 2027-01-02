@@ -19,6 +19,7 @@ expect = "native"
 [A05]
 title = "GraphQL with pages"
 expect = "gap"
+issue = "nandanthakur/pqflow#426"
 
 [A06]
 title = "Lists of objects from MongoDB as rows"
@@ -78,7 +79,7 @@ expect = "gap"
 [A19]
 title = "A change log with several, unordered changes per key"
 expect = "workaround"
-issue = "nandanthakur/pqflow#329"
+issue = "nandanthakur/pqflow#425"
 
 [A20]
 title = "Files in folders below the folder of a source"
@@ -151,10 +152,12 @@ expect = "native"
 [B03]
 title = "Compare names without accents (`Müller`, `Muller`)"
 expect = "workaround"
+issue = "nandanthakur/pqflow#428"
 
 [B04]
 title = "Similar names"
 expect = "workaround"
+issue = "nandanthakur/pqflow#429"
 
 [B05]
 title = "Groups of matches (A = B, B = C)"
@@ -184,6 +187,7 @@ issue = "nandanthakur/pqflow#320"
 [B11]
 title = "Pseudonyms with a secret key"
 expect = "gap"
+issue = "nandanthakur/pqflow#430"
 
 [B12]
 title = "Mark and mask personal data"
@@ -275,12 +279,12 @@ issue = "nandanthakur/pqflow#328"
 
 [D10]
 title = "Run again for some past days only"
-expect = "workaround"
+expect = "native"
 
 [D11]
 title = "A row with the same time as the newest one"
 expect = "wrong"
-issue = "nandanthakur/pqflow#366"
+issue = "nandanthakur/pqflow#424"
 
 [D12]
 title = "Rows without a time of change are noticed"
@@ -418,7 +422,7 @@ expect = "native"
 
 [F03]
 title = "Fail only when more than 1% is bad"
-expect = "workaround"
+expect = "native"
 
 [F04]
 title = "Far fewer rows than on other days"
@@ -431,7 +435,7 @@ issue = "nandanthakur/pqflow#337"
 
 [F06]
 title = "The run and the load time in each row"
-expect = "workaround"
+expect = "native"
 
 [F07]
 title = "A misspelled part of `pqflow.toml` is an error"
@@ -445,6 +449,7 @@ expect = "native"
 [G02]
 title = "One model to two destinations"
 expect = "workaround"
+issue = "nandanthakur/pqflow#431"
 
 [G03]
 title = "Several tables that change together"
@@ -457,6 +462,7 @@ expect = "workaround"
 [G05]
 title = "Lists and structs to a database"
 expect = "workaround"
+issue = "nandanthakur/pqflow#432"
 
 [G06]
 title = "Go on after a crash"
@@ -466,6 +472,7 @@ by = ["stg_clicks", "crm_segments"]
 [G07]
 title = "Two schedules at the same time"
 expect = "gap"
+issue = "nandanthakur/pqflow#427"
 by = ["rep_revenue_per_day"]
 
 [G08]

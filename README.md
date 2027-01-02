@@ -62,7 +62,7 @@ minutes and needs the internet: there are no images of it any more. It also star
 | `world/traffic.py` | counts the files that pqflow reads from S3 |
 | `world/clickhouse.py` | reads what pqflow published for the dashboards |
 | `world/dimensions.py` | the right history of customers and products, the tree of accounts, the calendar and the daily rates |
-| `project/` | the pqflow project. `prepare.py` runs before pqflow and converts what it can't read yet; each part names its requirement. `create_views.py` makes the views in MongoDB, `fetch_messages.py` gets the messages of support |
+| `project/` | the pqflow project. `prepare.py` runs before pqflow and converts what it can't read yet; each part names its requirement. `fetch_messages.py` gets the messages of support |
 | `check/play.py` | plays the days and compares |
 | `check/special_days.py` | what goes wrong or changes on days 5 and 10 to 14, and the checks after the last day |
 | `check/runs.py` | runs pqflow, and reads what it wrote and published |

@@ -46,16 +46,11 @@ clicks = { path = "s3://halden/clicks/", format = "json", compression = "gzip", 
 # fetch_messages.py writes a file for each ticket.
 support_messages = { path = "../.work/prepared/messages", format = "json" }
 
-# Views that create_views.py makes. The columns are declared: a field that is in no document of a sample would be missing.
+# Names and variants are JSON text. The columns are declared: a field that is in no document of a sample would be missing.
 [sources.catalogue_products]
 connection = "catalogue"
-table = "products_flat"
-columns = { _id = "text", name_de = "text", name_en = "text", category = "text[]", weight = "text", discontinued = "boolean" }
-
-[sources.catalogue_variants]
-connection = "catalogue"
-table = "variants_flat"
-columns = { product_id = "text", sku = "text", ean = "text", price = "decimal(10, 2)", colour = "text", size = "text" }
+table = "products"
+columns = { _id = "text", name = "text", category = "text[]", weight = "text", discontinued = "boolean", variants = "text" }
 
 [sources.crm_contacts]
 type = "http_api"

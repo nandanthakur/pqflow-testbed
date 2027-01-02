@@ -1,5 +1,4 @@
-# 1 bad row of 200 is fine, 3 are too many. dbt has error_if for a number of rows, and here a check fails for the first one.
-# The detour counts in a test in SQL.
+# 1 bad row of 200 is fine, 3 are too many. The bad row is put aside, and the others go on.
 
 [obvious]
 config = '''
@@ -8,31 +7,19 @@ output_dir = "out"
 [sources]
 customers = "data/customers.csv"
 
+[models.report]
+max_quarantined = "1%"
+
 [tests.report]
-email = [{ check = "not_null", error_if = "> 1%" }]
+email = [{ check = "not_null", severity = "quarantine" }]
 '''
 model = "SELECT id, email FROM customers"
-error = "error_if"
+must_fail = "3 of 200 rows of model 'report' would go into quarantine"
 
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-customers = "data/customers.csv"
-'''
-model = "SELECT id, email FROM customers"
-must_fail = true
-
-[[detour.day]]
-commands = [["run"], ["test"]]
-[detour.day.files]
-"data_tests/few_are_bad.sql" = '''
-SELECT * FROM (SELECT count(*) AS rows, count(*) FILTER (WHERE email IS NULL) AS bad FROM report) c WHERE bad > 0.01 * rows
-'''
+[[obvious.day]]
+[obvious.day.files]
 "data/customers.csv" = { text = "id,email\n", line = "{n},a@example.com", times = 199, tail = "200,\n" }
 
-[[detour.day]]
-commands = [["run"], ["test"]]
-[detour.day.files]
+[[obvious.day]]
+[obvious.day.files]
 "data/customers.csv" = { text = "id,email\n", line = "{n},a@example.com", times = 197, tail = "198,\n199,\n200,\n" }

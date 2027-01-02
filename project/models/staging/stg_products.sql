@@ -1,8 +1,8 @@
 -- A weight is a number in kilograms, or a text such as "300 g".
 SELECT
   _id AS product_id,
-  name_de,
-  name_en,
+  name->>'de' AS name_de,
+  name->>'en' AS name_en,
   array_to_string(category, ' > ') AS category,
   CASE
     WHEN weight LIKE '% g' THEN CAST(replace(weight, ' g', '') AS BIGINT)

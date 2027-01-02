@@ -2,28 +2,28 @@
 
 Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:v0.5.0`. Don't edit it.
 
-128 of 128 requirements are measured: 1 wrong, 12 gap, 25 workaround, 0 costly, 90 native.
+128 of 128 requirements are measured: 1 wrong, 12 gap, 22 workaround, 0 costly, 93 native.
 
 ## Wrong, without an error
 
 | ID | Requirement | What happens | Detour | Issue |
 |---|---|---|---|---|
-| D11 | A row with the same time as the newest one | [['1', '2026-03-01 10:00:00'], ['3', '2026-03-02 10:00:00']] instead of [['1', '2026-03-01 10:00:00'], ['2', '2026-03-01 10:00:00'], ['3', '2026-03-02 10:00:00']] | [yes](gaps/D11.toml) | nandanthakur/pqflow#366 |
+| D11 | A row with the same time as the newest one | [['1', '2026-03-01 10:00:00'], ['3', '2026-03-02 10:00:00']] instead of [['1', '2026-03-01 10:00:00'], ['2', '2026-03-01 10:00:00'], ['3', '2026-03-02 10:00:00']] | [yes](gaps/D11.toml) | nandanthakur/pqflow#424 |
 
 ## Gaps
 
 | ID | Requirement | What happens | Detour | Issue |
 |---|---|---|---|---|
-| A05 | GraphQL with pages | the server sent the same page again | - | - |
+| A05 | GraphQL with pages | the server sent the same page again | - | nandanthakur/pqflow#426 |
 | A13 | XML | format "xml" is not supported | - | - |
 | A18 | Files from SFTP | unsupported location 'sftp:// | - | - |
 | A24 | An Iceberg table as a source | type "iceberg" is not supported | - | nandanthakur/pqflow#243 |
-| B11 | Pseudonyms with a secret key | Invalid function 'hmac' | - | - |
+| B11 | Pseudonyms with a secret key | Invalid function 'hmac' | - | nandanthakur/pqflow#430 |
 | B12 | Mark and mask personal data | unknown field `personal` | - | - |
 | B13 | One rule used by many models | only supports a single SQL statement | - | - |
 | B15 | Whole-number keys that stay the same | cycle detected | - | - |
 | E14 | A forecast or a score from a model in Python | table 'datafusion.public.scores' not found | - | - |
-| G07 | Two schedules at the same time | `./testbed run` checks it with rep_revenue_per_day | - | - |
+| G07 | Two schedules at the same time | `./testbed run` checks it with rep_revenue_per_day | - | nandanthakur/pqflow#427 |
 | G10 | Descriptions and owners of tables | unknown field `description` | - | - |
 | G11 | Something before or after a run, such as a grant | unknown field `after` | - | - |
 
@@ -34,25 +34,22 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:v0.5.0`. Don't edit i
 | A09 | Numbers and dates as `1.234,56` and `31.12.2026` | Cannot cast string '31.12.2026' to value of Date32 type | [yes](gaps/A09.toml) | - |
 | A11 | Lines before the header, totals at the end, rows of uneven length | unequal lengths | [yes](gaps/A11.toml) | - |
 | A12 | Fixed-width files with several record types | format "fixed" is not supported | [yes](gaps/A12.toml) | - |
-| A19 | A change log with several, unordered changes per key | sets late, but its updated_at is bigint | [yes](gaps/A19.toml) | nandanthakur/pqflow#329 |
+| A19 | A change log with several, unordered changes per key | sets late, but its updated_at is bigint | [yes](gaps/A19.toml) | nandanthakur/pqflow#425 |
 | A23 | A Delta table, without the rows that were replaced or deleted | is a Delta table | [yes](gaps/A23.toml) | nandanthakur/pqflow#367 |
-| B03 | Compare names without accents (`Müller`, `Muller`) | Invalid function 'unaccent' | [yes](gaps/B03.toml) | - |
-| B04 | Similar names | Invalid function 'jaro_winkler_similarity' | [yes](gaps/B04.toml) | - |
+| B03 | Compare names without accents (`Müller`, `Muller`) | Invalid function 'unaccent' | [yes](gaps/B03.toml) | nandanthakur/pqflow#428 |
+| B04 | Similar names | Invalid function 'jaro_winkler_similarity' | [yes](gaps/B04.toml) | nandanthakur/pqflow#429 |
 | B07 | Small lookup tables kept with the project | unknown key 'seeds' | [yes](gaps/B07.toml) | - |
 | C02 | History when it has none, by comparing values | is incremental but sets no updated_at column | [yes](gaps/C02.toml) | - |
 | C03 | Some columns with history, others without | keep_history must be true or false | [yes](gaps/C03.toml) | - |
-| D10 | Run again for some past days only | unexpected argument '--from' | [yes](gaps/D10.toml) | - |
 | E07 | Months in columns to rows, and back | Unsupported ast node Pivot | [yes](gaps/E07.toml) | - |
 | E08 | A purchase path in order (view, cart, pay) | Unsupported ast node MatchRecognize | [yes](gaps/E08.toml) | - |
 | E09 | The latest three orders of each customer | OuterReferenceColumn | [yes](gaps/E09.toml) | - |
 | E11 | The nearest shop | Invalid function 'st_distance' | [yes](gaps/E11.toml) | - |
 | E17 | Amounts of two models below each other, each in a column of its own | Schema contains qualified field name earned.euros and unqualified field name euros which would be ambiguous | [yes](gaps/E17.toml) | nandanthakur/pqflow#335 |
-| F03 | Fail only when more than 1% is bad | error_if | [yes](gaps/F03.toml) | - |
 | F04 | Far fewer rows than on other days | unknown variant `rows_per_value` | [yes](gaps/F04.toml) | - |
-| F06 | The run and the load time in each row | uses variable $run_id, which has no default | [yes](gaps/F06.toml) | - |
-| G02 | One model to two destinations | publish: must look like | [yes](gaps/G02.toml) | - |
+| G02 | One model to two destinations | publish: must look like | [yes](gaps/G02.toml) | nandanthakur/pqflow#431 |
 | G04 | One file per country, or an Excel file | "partition_by" does not apply to a file destination | [yes](gaps/G04.toml) | - |
-| G05 | Lists and structs to a database | column 'names' has the type List(Utf8), which has no SQLite counterpart | [yes](gaps/G05.toml) | - |
+| G05 | Lists and structs to a database | column 'names' has the type List(Utf8), which has no SQLite counterpart | [yes](gaps/G05.toml) | nandanthakur/pqflow#432 |
 | G09 | Alerts and a history of runs | unexpected argument '--notify' | [yes](gaps/G09.toml) | - |
 | G13 | Joins larger than memory | exceeded the memory_limit | [yes](gaps/G13.toml) | - |
 | G15 | Only the changed rows of a computed report | is incremental but sets no updated_at column | [yes](gaps/G15.toml) | - |
@@ -106,6 +103,7 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:v0.5.0`. Don't edit i
 | D07 | A closed month that never changes, corrections in the next | the right rows | - | - |
 | D08 | Erase a person everywhere, also in history, snapshots and published copies | the right rows | - | nandanthakur/pqflow#336 |
 | D09 | Reports that depend on today's date | the right rows | - | nandanthakur/pqflow#328 |
+| D10 | Run again for some past days only | the right rows | - | - |
 | D12 | Rows without a time of change are noticed | the right rows | - | nandanthakur/pqflow#365 |
 | D13 | A model that `--full-refresh` must not empty | the right rows | - | nandanthakur/pqflow#372 |
 | D14 | A column that grows, from whole numbers to decimals | the right rows | - | nandanthakur/pqflow#375 |
@@ -131,7 +129,9 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:v0.5.0`. Don't edit i
 | E20 | A metric from two tables, such as orders per visit | the right rows | - | nandanthakur/pqflow#382 |
 | F01 | Checks of columns, relations and types | an error, as it should be | - | - |
 | F02 | Systems have to agree, within a tolerance | an error, as it should be | - | - |
+| F03 | Fail only when more than 1% is bad | an error, as it should be | - | - |
 | F05 | Bad data never replaces the output | the right rows | - | nandanthakur/pqflow#337 |
+| F06 | The run and the load time in each row | the right rows | - | - |
 | F07 | A misspelled part of `pqflow.toml` is an error | an error, as it should be | - | nandanthakur/pqflow#327 |
 | G01 | Only changed and deleted rows to a database and an API | the right rows | - | - |
 | G03 | Several tables that change together | the right rows | - | - |

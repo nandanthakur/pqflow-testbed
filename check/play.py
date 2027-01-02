@@ -40,7 +40,6 @@ S3_HOST = "s3:9000"
 SEED, LAST_DAY = 1, 14
 # Of all pairs of records of the same person, and of all pairs that the model found.
 MOST_MISSED, MOST_WRONG = 0.10, 0.03
-CREATE_VIEWS = ["python", "create_views.py"]
 FETCH = ["python", "fetch_messages.py", "../.work/prepared/messages"]
 PREPARE = ["python", "prepare.py", "../.work/incoming", "../.work/prepared"]
 # pqflow can see whether files have changed, but not a database, SQLite included, or a web server.
@@ -208,8 +207,6 @@ def play(
             yesterday, report = report, as_rows(revenue_per_day(now, persons))
             dimensions.see(day, now, databases.products)
             starts.append(datetime.now(timezone.utc).replace(tzinfo=None))
-            if before is None:
-                execute(environment, day, *CREATE_VIEWS)
             execute(environment, day, *PREPARE)
             execute(environment, day, *FETCH)
             print(f"    support was asked {desk.requests} times for {len(desk.tickets)} tickets")

@@ -1,4 +1,6 @@
 # The amounts of 1 and 2 March were corrected. The 1st is signed, so only the 2nd may be run again.
+# The days are variables, and the key replaces them. `loaded_at` is later in each run, so that days before the newest are read too.
+# A day that is gone from the source stays.
 
 [obvious]
 config = '''
@@ -6,51 +8,26 @@ output_dir = "out"
 
 [sources]
 sales = "data/sales.csv"
+
+[models.amounts]
+publish = { type = "file", path = "exports/report.csv" }
 '''
 model = '''
 -- pqflow: materialized=incremental
--- pqflow: updated_at=day
--- pqflow: partition_by=day
--- pqflow: lookback="1 day"
-SELECT amount, CAST(day AS DATE) AS day FROM sales
+-- pqflow: updated_at=loaded_at
+-- pqflow: unique_key=day
+-- pqflow: on_vars_change=append
+SELECT amount, day, now() AS loaded_at FROM sales
+WHERE day BETWEEN CAST($first AS DATE) AND CAST($last AS DATE)
 '''
+query = "SELECT amount, CAST(day AS VARCHAR) FROM 'exports/report.csv'"
 right = [["10", "2026-03-01"], ["21", "2026-03-02"], ["30", "2026-03-03"]]
-error = "unexpected argument '--from'"
 
 [[obvious.day]]
-commands = [["run", "--from", "2026-03-02", "--to", "2026-03-02"]]
+commands = [["run", "--vars", "first=2026-03-01", "--vars", "last=2026-03-03"]]
 [obvious.day.files]
-"data/sales.csv" = '''
-day,amount
-2026-03-01,11
-2026-03-02,21
-2026-03-03,30
-'''
-
-# A file says which days each run is for, and pqflow reads only the days of the last one. A row that is gone from the source stays.
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-sales = "data/sales.csv"
-runs = "data/runs.csv"
-'''
-model = '''
--- pqflow: materialized=incremental
--- pqflow: updated_at=run
--- pqflow: unique_key=day
-SELECT s.amount, s.day, r.run FROM sales s JOIN runs r ON s.day BETWEEN r.first AND r.last
-WHERE r.run = (SELECT max(run) FROM runs)
-'''
-right = [["10", "2026-03-01", "1"], ["21", "2026-03-02", "2"], ["30", "2026-03-03", "1"]]
-
-[[detour.day]]
-[detour.day.files]
-"data/runs.csv" = '''
-run,first,last
-1,2026-03-01,2026-03-03
-'''
+"exports/readme.txt" = "pqflow creates the file here, but not the folder.\n"
+"models/amounts.sql" = "SELECT amount, day FROM report\n"
 "data/sales.csv" = '''
 day,amount
 2026-03-01,10
@@ -58,13 +35,9 @@ day,amount
 2026-03-03,30
 '''
 
-[[detour.day]]
-[detour.day.files]
-"data/runs.csv" = '''
-run,first,last
-1,2026-03-01,2026-03-03
-2,2026-03-02,2026-03-02
-'''
+[[obvious.day]]
+commands = [["run", "--vars", "first=2026-03-02", "--vars", "last=2026-03-02"]]
+[obvious.day.files]
 "data/sales.csv" = '''
 day,amount
 2026-03-01,11

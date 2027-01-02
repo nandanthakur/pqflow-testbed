@@ -1,6 +1,7 @@
 # The next phase of pqflow: why the gaps are there, and how to close them
 
-Written on 2 January 2027 for pqflow v0.5.0. [gaps.md](../gaps.md) has 38 open requirements: 1 wrong, 12 gaps and 25 detours. Each cause below was looked up
+Written on 2 January 2027 for pqflow v0.5.0. There were 38 open requirements: 1 wrong, 12 gaps and 25 detours. Step 0 is done since,
+and [gaps.md](../gaps.md) has the 35 that are left. Each cause below was looked up
 in pqflow's code, and the doubtful ones were tried.
 
 ## The short answer
@@ -60,7 +61,7 @@ Paths are in pqflow's `src/`, at v0.5.0.
 | A05 | the page is put at the top of the body (`connectors/http_api/pages.rs:215`), and GraphQL wants it in `variables` |
 | A18, A23, A24, E14 | each needs another system: an SSH client, a reader for Delta or Iceberg, Python |
 | B07 | no gap: a CSV file in the project is a source. Only dbt's word for it, `seeds`, is missing |
-| **D10, F03, F06** | **the testbed is wrong, not pqflow.** See step 0 |
+| **D10, F03, F06** | **the testbed was wrong, not pqflow.** See step 0 |
 
 ## What was tried
 
@@ -77,7 +78,7 @@ S is about one pull request, M two or three. The sizes are guesses from reading 
 
 | Step | What | Closes | Size |
 |---|---|---|---|
-| **0. Testbed** | use the settings above; try the company without `create_views.py`, as pqflow reads JSON text now | D10, F03, F06 | S |
+| **0. Testbed**, done on 2 January | the settings above are used, and the company runs without `create_views.py`, as pqflow reads JSON text now | D10, F03, F06 | S |
 | **1. Small ones** | the list below | A05, A19, B03, B04, B11, D11, G02, G05, G07 | 7 × S, D11 and G02 S to M |
 | **2. Changes by value** | compare each row with the last output | C02, C03, G15 | M + S |
 | **3. Files as lines** | lines to skip, fixed widths, formats of numbers and dates, names of files; then XML | A09, A11, A12, A13 | M + M |
@@ -156,7 +157,7 @@ parses a model's SQL, which is the first pull request. `PIVOT` then becomes the 
 
 - Each pull request in pqflow closes its requirement here: the obvious way in `gaps/<ID>.toml` gives the right rows, and its detour is deleted.
 - The cases of G05, B11 and G09 first get the syntax that is decided on. Alerts of G09 stay with the scheduler, so that case is split.
-- `prepare.py`, `create_views.py` and `fetch_messages.py` are gone, and `./testbed run` still has all checks green.
+- `prepare.py` and `fetch_messages.py` are gone too, and `./testbed run` still has all checks green.
 - A project that uses none of the new settings builds nothing again after the upgrade (H09).
 
 Then 117 of the 128 requirements work, and the other 11 are in the two tables above.
