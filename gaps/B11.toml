@@ -5,11 +5,14 @@ config = '''
 output_dir = "out"
 
 [sources]
+
+[keys]
+pseudonyms = "${PSEUDONYM_KEY}"
 '''
-model = "SELECT encode(hmac('ann@example.com', 'key', 'sha256'), 'hex') AS pseudonym"
-error = "Invalid function 'hmac'"
+model = "SELECT encode(hmac('ann@example.com', 'pseudonyms'), 'hex') AS pseudonym"
 right = [
   ["9e477c88a643485898d5bad53f82b84a26a0d030f5639ec82b492b8dbae118a7"],
 ]
 
 [[obvious.day]]
+env = { PSEUDONYM_KEY = "key" }

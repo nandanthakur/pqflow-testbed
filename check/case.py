@@ -77,13 +77,17 @@ def prepare(project: Path, day: dict) -> None:
     write_files(project, day.get("files", {}))
 
 
-def run_pqflow(project: Path, args: list[str], within: float | None = None) -> tuple[bool, str]:
+def run_pqflow(project: Path, args: list[str], within: float | None = None, env: dict | None = None) -> tuple[bool, str]:
     """Run a command, by an older release if it begins with one, such as `pqflow-v0.4.1`. After `within` seconds it has failed."""
     args = [arg.replace("{project}", str(project)) for arg in args]
     program = args.pop(0) if args[0].startswith("pqflow-") else "pqflow"
     try:
         done = subprocess.run(
-            [program, "-p", str(project), *args], capture_output=True, text=True, timeout=within or TIMEOUT_SECONDS
+            [program, "-p", str(project), *args],
+            capture_output=True,
+            text=True,
+            timeout=within or TIMEOUT_SECONDS,
+            env=os.environ | (env or {}),
         )
     except subprocess.TimeoutExpired:
         if within is None:
@@ -171,7 +175,7 @@ def play(way: dict, project: Path) -> Outcome:
         last = number == len(commands)
         if last and "built" in way:
             args = [*args, "--results", str(project / RESULTS)]
-        succeeded, output = run_pqflow(project, args, day.get("within"))
+        succeeded, output = run_pqflow(project, args, day.get("within"), day.get("env"))
         if not succeeded and not day.get("may_fail"):
             return failed(way, output, last)
     if way.get("must_fail"):

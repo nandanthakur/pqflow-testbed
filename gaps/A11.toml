@@ -1,48 +1,24 @@
-# A line before the header and a total at the end.
-# The detour reads each line as one text column, with a delimiter that is in none of them, and splits it in SQL.
+# A line before the header, a line that ends early, and a total at the end.
 
 [obvious]
 config = '''
 output_dir = "out"
 
 [sources]
-tills = "data/tills.csv"
+tills = { path = "data/tills.csv", skip_lines = 1, leave_out_lines = "^TOTAL", uneven_lines = true }
 '''
-model = "SELECT id, amount FROM tills WHERE id <> 'TOTAL'"
-error = "unequal lengths"
+model = "SELECT id, amount, note FROM tills"
 right = [
-  ["1", "2"],
+  ["1", "2", "cash"],
+  ["2", "4", "NULL"],
 ]
 
 [[obvious.day]]
 [obvious.day.files]
 "data/tills.csv" = '''
 exported 2026-12-29
-id,amount
-1,2
-TOTAL,2
-'''
-
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-tills = { path = "data/tills.csv", has_header = false, delimiter = "~" }
-'''
-model = '''
-SELECT split_part(column_1, ',', 1) AS id, split_part(column_1, ',', 2) AS amount
-FROM tills WHERE regexp_like(column_1, '^[0-9]+,')
-'''
-right = [
-  ["1", "2"],
-]
-
-[[detour.day]]
-[detour.day.files]
-"data/tills.csv" = '''
-exported 2026-12-29
-id,amount
-1,2
-TOTAL,2
+id,amount,note
+1,2,cash
+2,4
+TOTAL,6
 '''

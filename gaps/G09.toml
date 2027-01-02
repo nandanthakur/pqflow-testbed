@@ -1,43 +1,29 @@
-# A message when a run fails, and a table of all runs. pqflow has neither. What it has is the exit code, for a scheduler that
-# sends messages, and a file about each run.
+# A table of all runs, which a query and a test can read.
 
 [obvious]
 config = '''
 output_dir = "out"
-
-[sources]
-'''
-model = "SELECT 1 AS id"
-right = [["false", "1"], ["true", "1"]]
-error = "unexpected argument '--notify'"
-
-[[obvious.day]]
-commands = [["run", "--notify", "https://chat.example/hook"]]
-
-# Keep the files, and read them as a source.
-[detour]
-config = '''
-output_dir = "out"
+keep_runs = 10
 
 [sources]
 orders = "data/orders.csv"
-runs = { path = "runs", format = "json" }
 '''
-model = "SELECT success, count(*) AS runs FROM runs WHERE event = 'finished' GROUP BY success"
-right = [["false", "1"], ["true", "1"]]
+model = "SELECT CAST(amount AS INT) * 100 AS cents FROM orders"
+must_fail = "1 of 1 tests failed"
 
-[[detour.day]]
-commands = [["run", "-s", "orders_in_cents", "--events", "{project}/runs/1.json"]]
-[detour.day.files]
-"runs/readme.txt" = "A folder for the files about the runs.\n"
-"models/orders_in_cents.sql" = "SELECT CAST(amount AS INT) * 100 AS cents FROM orders"
-"data/orders.csv" = "amount\n1\n"
+[[obvious.day]]
+files = { "data/orders.csv" = "amount\n1\n" }
 
-[[detour.day]]
-commands = [["run", "-s", "orders_in_cents", "--events", "{project}/runs/2.json"]]
+[[obvious.day]]
 may_fail = true
-[detour.day.files]
-"data/orders.csv" = "amount\nx\n"
+files = { "data/orders.csv" = "amount\nx\n" }
 
-[[detour.day]]
-commands = [["run", "-s", "report"]]
+# The test fails because it finds the run that failed, and only that one.
+[[obvious.day]]
+commands = [["run"], ["test"]]
+[obvious.day.files]
+"data/orders.csv" = "amount\n2\n"
+"data_tests/no_run_failed.sql" = """
+SELECT 1 FROM (SELECT count(*) FILTER (WHERE success) AS good, count(*) FILTER (WHERE NOT success) AS bad FROM pqflow.runs)
+WHERE good = 2 AND bad = 1
+"""

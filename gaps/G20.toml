@@ -1,0 +1,14 @@
+# A message when a run fails. pqflow sends none. It has an exit code, for a scheduler that does.
+
+[obvious]
+config = '''
+output_dir = "out"
+
+[sources]
+'''
+model = "SELECT 1 AS id"
+right = [["1"]]
+error = "unexpected argument '--notify'"
+
+[[obvious.day]]
+commands = [["run", "--notify", "https://chat.example/hook"]]

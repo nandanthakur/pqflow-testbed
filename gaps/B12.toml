@@ -1,4 +1,4 @@
-# Marked once, the address should be masked in this model and in every one that reads it. By hand, each model has to do it.
+# Marked once, the address is masked in the model and in every one that reads it.
 
 [obvious]
 config = '''
@@ -6,9 +6,12 @@ output_dir = "out"
 
 [sources]
 
-[models.report]
-personal = ["email"]
+[columns.people]
+email = { tags = ["personal"], mask = "'***'" }
 '''
-model = "SELECT 1 AS id, 'anna@example.com' AS email"
-right = [["1", "***"]]
-error = "unknown field `personal`"
+model = "SELECT id, email, upper(email) AS loud FROM people"
+right = [["1", "***", "***"]]
+
+[[obvious.day]]
+commands = [["run"], ["catalog"]]
+files = { "models/people.sql" = "SELECT 1 AS id, 'anna@example.com' AS email" }

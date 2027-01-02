@@ -1,6 +1,4 @@
 # The city has a history. The phone hasn't: a new one is no new version, and counts for the old versions too.
-# With all columns in one model, each new phone is a version of its own. The detour is a second model that joins the versions
-# with the same city, and takes the phone from the newest.
 
 [obvious]
 config = '''
@@ -16,10 +14,9 @@ model = '''
 -- pqflow: keep_history=["city"]
 SELECT id, city, phone, changed FROM customers
 '''
-error = "keep_history must be true or false"
 right = [
-  ["1", "Berlin", "333", "2026-01-01 00:00:00", "2026-03-01 00:00:00"],
-  ["1", "Hamburg", "333", "2026-03-01 00:00:00", "NULL"],
+  ["1", "Berlin", "333", "2026-01-01 00:00:00", "2026-01-01 00:00:00", "2026-03-01 00:00:00"],
+  ["1", "Hamburg", "333", "2026-03-01 00:00:00", "2026-03-01 00:00:00", "NULL"],
 ]
 
 [[obvious.day]]
@@ -29,49 +26,15 @@ id,city,phone,changed
 1,Berlin,111,2026-01-01T00:00:00
 '''
 
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-customers = "data/customers.csv"
-'''
-model = '''
-WITH versions AS (
-  SELECT *, lag(city) OVER (PARTITION BY id ORDER BY changed) AS city_before FROM history
-), now AS (SELECT id, phone FROM history WHERE valid_to IS NULL)
-SELECT v.id, v.city, n.phone, v.changed AS valid_from, lead(v.changed) OVER (PARTITION BY v.id ORDER BY v.changed) AS valid_to
-FROM versions v JOIN now n ON n.id = v.id
-WHERE v.city IS DISTINCT FROM v.city_before
-'''
-right = [
-  ["1", "Berlin", "333", "2026-01-01 00:00:00", "2026-03-01 00:00:00"],
-  ["1", "Hamburg", "333", "2026-03-01 00:00:00", "NULL"],
-]
-
-[[detour.day]]
-[detour.day.files]
-"models/history.sql" = '''
--- pqflow: materialized=incremental
--- pqflow: updated_at=changed
--- pqflow: unique_key=id
--- pqflow: keep_history=true
-SELECT id, city, phone, changed FROM customers
-'''
-"data/customers.csv" = '''
-id,city,phone,changed
-1,Berlin,111,2026-01-01T00:00:00
-'''
-
-[[detour.day]]
-[detour.day.files]
+[[obvious.day]]
+[obvious.day.files]
 "data/customers.csv" = '''
 id,city,phone,changed
 1,Berlin,222,2026-02-01T00:00:00
 '''
 
-[[detour.day]]
-[detour.day.files]
+[[obvious.day]]
+[obvious.day.files]
 "data/customers.csv" = '''
 id,city,phone,changed
 1,Hamburg,333,2026-03-01T00:00:00

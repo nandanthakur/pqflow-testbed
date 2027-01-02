@@ -205,16 +205,19 @@ def goes_on_without_billing(environment: dict[str, str], day: int) -> bool:
 
 
 def two_at_once(environment: dict[str, str], day: int) -> bool:
-    """The run of a second schedule starts while the first is at work. It is refused, and the first ends well."""
+    """The run of a second schedule starts while the first is at work. It is refused, and with `--wait` it starts after the first."""
     first = Started(environment, RUN)
     first.wait_until(lambda: bool(first.done()))
     is_good, output = run(environment, day, "pqflow", "run")
     refused = not is_good and "another pqflow command is using it" in output and first.process.poll() is None
-    print(f"  {'✓' if refused else '✗'} a second run is refused while the first is at work")
+    told(refused, "a second run is refused while the first is at work")
+    second = Started(environment, ["pqflow", "run", "--select", "rep_revenue_per_day", "--wait", "10 minutes"])
+    overlapped = second.wait_until(lambda: any("waiting" in line for line in list(second.lines))) and first.process.poll() is None
     if first.end(day, "the first of two") != 0:
         raise Failed(f"{' '.join(RUN)}:\n{''.join(first.lines)}")
     print("  ✓ the first of the two ends well")
-    return refused
+    waited = second.end(day, "waited for the first") == 0 and overlapped
+    return refused & told(waited, "with --wait the second one starts when the first is done, and ends well")
 
 
 def trouble(

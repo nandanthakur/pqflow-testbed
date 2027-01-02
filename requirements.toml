@@ -18,7 +18,7 @@ expect = "native"
 
 [A05]
 title = "GraphQL with pages"
-expect = "gap"
+expect = "native"
 issue = "nandanthakur/pqflow#426"
 
 [A06]
@@ -37,7 +37,7 @@ issue = "nandanthakur/pqflow#326"
 
 [A09]
 title = "Numbers and dates as `1.234,56` and `31.12.2026`"
-expect = "workaround"
+expect = "native"
 
 [A10]
 title = "Files that aren't UTF-8"
@@ -45,15 +45,15 @@ expect = "native"
 
 [A11]
 title = "Lines before the header, totals at the end, rows of uneven length"
-expect = "workaround"
+expect = "native"
 
 [A12]
 title = "Fixed-width files with several record types"
-expect = "workaround"
+expect = "native"
 
 [A13]
 title = "XML"
-expect = "gap"
+expect = "native"
 
 [A14]
 title = "A JSON file that is one array, or a field with changing types"
@@ -78,7 +78,7 @@ expect = "gap"
 
 [A19]
 title = "A change log with several, unordered changes per key"
-expect = "workaround"
+expect = "native"
 issue = "nandanthakur/pqflow#425"
 
 [A20]
@@ -151,12 +151,12 @@ expect = "native"
 
 [B03]
 title = "Compare names without accents (`Müller`, `Muller`)"
-expect = "workaround"
+expect = "native"
 issue = "nandanthakur/pqflow#428"
 
 [B04]
 title = "Similar names"
-expect = "workaround"
+expect = "native"
 issue = "nandanthakur/pqflow#429"
 
 [B05]
@@ -186,16 +186,16 @@ issue = "nandanthakur/pqflow#320"
 
 [B11]
 title = "Pseudonyms with a secret key"
-expect = "gap"
+expect = "native"
 issue = "nandanthakur/pqflow#430"
 
 [B12]
 title = "Mark and mask personal data"
-expect = "gap"
+expect = "native"
 
 [B13]
 title = "One rule used by many models"
-expect = "gap"
+expect = "native"
 
 [B14]
 title = "Keys made from a hash"
@@ -211,11 +211,11 @@ expect = "native"
 
 [C02]
 title = "History when it has none, by comparing values"
-expect = "workaround"
+expect = "native"
 
 [C03]
 title = "Some columns with history, others without"
-expect = "workaround"
+expect = "native"
 
 [C04]
 title = "A placeholder for a customer that comes later"
@@ -283,7 +283,7 @@ expect = "native"
 
 [D11]
 title = "A row with the same time as the newest one"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#424"
 
 [D12]
@@ -355,7 +355,7 @@ expect = "native"
 
 [E07]
 title = "Months in columns to rows, and back"
-expect = "workaround"
+expect = "native"
 
 [E08]
 title = "A purchase path in order (view, cart, pay)"
@@ -426,7 +426,7 @@ expect = "native"
 
 [F04]
 title = "Far fewer rows than on other days"
-expect = "workaround"
+expect = "native"
 
 [F05]
 title = "Bad data never replaces the output"
@@ -448,7 +448,7 @@ expect = "native"
 
 [G02]
 title = "One model to two destinations"
-expect = "workaround"
+expect = "native"
 issue = "nandanthakur/pqflow#431"
 
 [G03]
@@ -456,12 +456,12 @@ title = "Several tables that change together"
 expect = "native"
 
 [G04]
-title = "One file per country, or an Excel file"
-expect = "workaround"
+title = "One file per country"
+expect = "native"
 
 [G05]
 title = "Lists and structs to a database"
-expect = "workaround"
+expect = "native"
 issue = "nandanthakur/pqflow#432"
 
 [G06]
@@ -471,7 +471,7 @@ by = ["stg_clicks", "crm_segments"]
 
 [G07]
 title = "Two schedules at the same time"
-expect = "gap"
+expect = "native"
 issue = "nandanthakur/pqflow#427"
 by = ["rep_revenue_per_day"]
 
@@ -480,12 +480,12 @@ title = "Billing is down, and other reports still arrive"
 expect = "native"
 
 [G09]
-title = "Alerts and a history of runs"
-expect = "workaround"
+title = "A history of runs"
+expect = "native"
 
 [G10]
 title = "Descriptions and owners of tables"
-expect = "gap"
+expect = "native"
 
 [G11]
 title = "Something before or after a run, such as a grant"
@@ -506,7 +506,7 @@ expect = "native"
 
 [G15]
 title = "Only the changed rows of a computed report"
-expect = "workaround"
+expect = "native"
 
 [G16]
 title = "A web API that refuses some of the rows"
@@ -521,6 +521,14 @@ issue = "nandanthakur/pqflow#383"
 [G18]
 title = "A full disk leaves the old output"
 expect = "native"
+
+[G19]
+title = "An Excel file for the office"
+expect = "gap"
+
+[G20]
+title = "A message when a run fails"
+expect = "gap"
 
 [H01]
 title = "Try a change without building everything"

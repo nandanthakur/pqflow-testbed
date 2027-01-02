@@ -8,36 +8,11 @@ output_dir = "out"
 customers = "data/customers.csv"
 
 [models.report]
-publish = { type = "file", path = "exports/customers.csv", partition_by = ["country"] }
+publish = { type = "file", path = "exports/{country}.csv" }
 '''
 model = "SELECT * FROM customers"
 query = "SELECT 'AT', name FROM 'exports/AT.csv' UNION ALL SELECT 'DE', name FROM 'exports/DE.csv'"
-error = '"partition_by" does not apply to a file destination'
 right = [["AT", "Anna"], ["DE", "Ben"]]
 
 [[obvious.day]]
 files = { "data/customers.csv" = "country,name\nAT,Anna\nDE,Ben\n" }
-
-# A model for each country. Somebody has to add one for a new country. An Excel file can't be written at all.
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-customers = "data/customers.csv"
-
-[models.at]
-publish = { type = "file", path = "exports/AT.csv" }
-
-[models.de]
-publish = { type = "file", path = "exports/DE.csv" }
-'''
-model = "SELECT * FROM customers"
-query = "SELECT 'AT', name FROM 'exports/AT.csv' UNION ALL SELECT 'DE', name FROM 'exports/DE.csv'"
-right = [["AT", "Anna"], ["DE", "Ben"]]
-
-[[detour.day]]
-[detour.day.files]
-"models/at.sql" = "SELECT * FROM report WHERE country = 'AT'\n"
-"models/de.sql" = "SELECT * FROM report WHERE country = 'DE'\n"
-"data/customers.csv" = "country,name\nAT,Anna\nDE,Ben\n"

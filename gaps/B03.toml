@@ -1,5 +1,4 @@
-# Müller and Muller are one person. The detour lists every accent by hand, so it only knows those that somebody
-# thought of.
+# Müller and Muller are one person.
 
 [obvious]
 config = '''
@@ -9,33 +8,12 @@ output_dir = "out"
 people = "data/people.csv"
 '''
 model = "SELECT COUNT(DISTINCT unaccent(name)) AS people FROM people"
-error = "Invalid function 'unaccent'"
 right = [
   ["1"],
 ]
 
 [[obvious.day]]
 [obvious.day.files]
-"data/people.csv" = '''
-name,shop
-Müller,1
-Muller,2
-'''
-
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-people = "data/people.csv"
-'''
-model = "SELECT COUNT(DISTINCT translate(name, 'äöüéèáàóò', 'aoueeaaoo')) AS people FROM people"
-right = [
-  ["1"],
-]
-
-[[detour.day]]
-[detour.day.files]
 "data/people.csv" = '''
 name,shop
 Müller,1

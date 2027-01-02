@@ -1,7 +1,5 @@
-# The catalogue doesn't say when a product changed, so only its values can. The right rows of the obvious way aren't here, as
-# they would have the time of the run: when it stops failing, write them down.
-# The detour keeps the whole catalogue of each run, and a second model drops what is the same as in the run before.
-# keep_history is there only so that --full-refresh doesn't throw the earlier runs away.
+# The catalogue doesn't say when a product changed, so only its values can. The report leaves out the times, which are those of the
+# runs.
 
 [obvious]
 config = '''
@@ -10,55 +8,20 @@ output_dir = "out"
 [sources]
 products = "data/products.csv"
 '''
-model = '''
--- pqflow: materialized=incremental
--- pqflow: unique_key=id
--- pqflow: keep_history=true
-SELECT id, category FROM products
-'''
-error = "is incremental but sets no updated_at column"
-
-[[obvious.day]]
-[obvious.day.files]
-"data/products.csv" = '''
-id,category
-1,tents
-'''
-
-[[obvious.day]]
-[obvious.day.files]
-"data/products.csv" = '''
-id,category
-1,camping
-'''
-
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-products = "data/products.csv"
-'''
-model = '''
-WITH seen AS (SELECT *, lag(category) OVER (PARTITION BY id ORDER BY seen_at) AS category_before FROM sightings)
-SELECT id, category, lead(seen_at) OVER (PARTITION BY id ORDER BY seen_at) IS NULL AS is_current
-FROM seen
-WHERE category IS DISTINCT FROM category_before
-'''
+model = "SELECT id, category, valid_to IS NULL AS is_current FROM history"
 right = [
   ["1", "tents", "false"],
   ["1", "camping", "true"],
   ["2", "stoves", "true"],
 ]
 
-[[detour.day]]
-[detour.day.files]
-"models/sightings.sql" = '''
+[[obvious.day]]
+[obvious.day.files]
+"models/history.sql" = '''
 -- pqflow: materialized=incremental
--- pqflow: updated_at=seen_at
 -- pqflow: unique_key=id
 -- pqflow: keep_history=true
-SELECT now() AS seen_at, id, category FROM products
+SELECT id, category FROM products
 '''
 "data/products.csv" = '''
 id,category
@@ -66,8 +29,8 @@ id,category
 2,stoves
 '''
 
-[[detour.day]]
-[detour.day.files]
+[[obvious.day]]
+[obvious.day.files]
 "data/products.csv" = '''
 id,category
 1,camping
