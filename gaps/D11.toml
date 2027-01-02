@@ -1,5 +1,6 @@
 # Order 2 was written in the same second as order 1, but the first run came between them. A model that only appends reads what is
-# newer than its newest row, and order 2 isn't. pqflow's documentation says so.
+# newer than its newest row, and order 2 isn't. The run ends well
+# and warns of it, as pqflow's documentation says.
 
 [obvious]
 config = '''

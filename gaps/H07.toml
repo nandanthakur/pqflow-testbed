@@ -15,7 +15,6 @@ model = "SELECT id FROM orders"
 database = "exports/shop.db"
 query = "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('report', 'old_report')"
 right = [["report"]]
-error = "unrecognized subcommand 'clean'"
 
 [[obvious.day]]
 move = { "pqflow.toml" = "new.toml" }
@@ -39,4 +38,4 @@ publish = { type = "sqlite", connection = "exports/shop.db", table = "old_report
 [[obvious.day]]
 move = { "new.toml" = "pqflow.toml" }
 remove = ["models/old_report.sql"]
-commands = [["run"], ["clean"]]
+commands = [["run"], ["clean", "--yes", "--tables"]]

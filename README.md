@@ -153,5 +153,5 @@ checks it.
 ## A new pqflow
 
 Put its image into `pqflow-version`, run `./testbed gaps`, and change `expect` in `requirements.toml` where a result
-is different. A release has a name such as `v0.4.2`. Other images are named after commits of pqflow's `main`; a commit that changed only
-documents has none. [The report on v0.4.2](docs/report-v0.4.2.md) has what was found in the last one, and why.
+is different. A release has a name such as `v0.5.0`. Other images are named after commits of pqflow's `main`; a commit that changed only
+documents has none. [The report on v0.5.0](docs/report-v0.5.0.md) has what was found in the last one.

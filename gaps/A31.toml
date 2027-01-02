@@ -10,32 +10,7 @@ orders = "data/orders.json"
 '''
 model = "SELECT * FROM orders WHERE id > 1000"
 right = [["1001", "SPRING"]]
-wrong = [["1001"]]
 
 [[obvious.day]]
 [obvious.day.files]
-"data/orders.json" = { line = '{"id": {n}}', times = 1000, tail = '{"id": 1001, "voucher": "SPRING"}' }
-
-# Read each line as text, with a delimiter that isn't in it, and take the field out.
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-orders = { path = "data/orders.json", format = "csv", has_header = false, delimiter = "~", columns = { column_1 = "text" } }
-'''
-model = '''
-SELECT id, voucher
-FROM (
-  SELECT
-    CAST(regexp_match(column_1, '"id": *([0-9]+)')[1] AS BIGINT) AS id,
-    regexp_match(column_1, '"voucher": *"([^"]*)"')[1] AS voucher
-  FROM orders
-) o
-WHERE id > 1000
-'''
-right = [["1001", "SPRING"]]
-
-[[detour.day]]
-[detour.day.files]
 "data/orders.json" = { line = '{"id": {n}}', times = 1000, tail = '{"id": 1001, "voucher": "SPRING"}' }

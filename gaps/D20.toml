@@ -1,5 +1,5 @@
-# People ask to be erased. No query finds them in the published SQLite file any more, but their names are still in its bytes: SQLite only
-# marks the place as free. Whoever gets the file can read them.
+# People ask to be erased. Their names must not stay in the bytes of the published SQLite file either, where
+# SQLite only marks the place of a deleted row as free.
 
 [obvious]
 config = '''
@@ -20,7 +20,6 @@ SELECT id, name, is_erased, changed FROM customers
 '''
 query = "SELECT contains(hex(content), hex('Benedikt Aigner')) FROM read_blob('exports/shop.db')"
 right = [["False"]]
-wrong = [["True"]]
 
 # Many of them, as SQLite writes another row over some of the places.
 [[obvious.day]]

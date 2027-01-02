@@ -90,7 +90,7 @@ def release(environment: dict[str, str], day: int, crm: Crm, bucket: Bucket) -> 
     good = told(published(bucket) == before and crm.received == received, "the trial published nothing")
     good &= only_the_plan(sorted(path.stem for path in (TRIAL / "models").rglob("*.sql")))
     apply_changes(day, PROJECT)
-    # H06: pqflow would start a new history under the new name, and say nothing.
+    # H06: pqflow would start a new history under the new name. `pqflow rename` does this too, since 0.5.0.
     (WORK / "out" / OLD_MODEL).rename(WORK / "out" / NEW_MODEL)
     return Went(good, built)
 

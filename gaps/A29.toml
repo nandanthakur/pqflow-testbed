@@ -1,5 +1,6 @@
 # A service, such as a language model, names the topic of a ticket, and wants money for each request. The topic of a ticket stays, so
-# three tickets need three requests. `each` asks again for every ticket in every run.
+# three tickets need three requests. With `keep` an incremental model asks
+# only for the tickets that it doesn't have yet.
 
 [obvious]
 config = '''
@@ -11,10 +12,10 @@ tickets = "data/tickets.csv"
 [sources.topics]
 type = "http_api"
 url = "{web}/topics?ticket={id}"
-each = { source = "tickets", column = "id" }
+each = { source = "tickets", column = "id", keep = true }
 columns = { topic = "text" }
 '''
-model = "SELECT id, topic FROM topics"
+model = "SELECT id, topic FROM ticket_topics"
 requests = { "/topics" = 3 }
 right = [["1", "delivery"], ["2", "delivery"], ["3", "delivery"]]
 
@@ -22,7 +23,13 @@ right = [["1", "delivery"], ["2", "delivery"], ["3", "delivery"]]
 json = '[{"topic": "delivery"}]'
 
 [[obvious.day]]
-files = { "data/tickets.csv" = "id\n1\n2\n" }
+[obvious.day.files]
+"data/tickets.csv" = "id\n1\n2\n"
+"models/ticket_topics.sql" = '''
+-- pqflow: materialized=incremental
+-- pqflow: updated_at=asked_at
+SELECT id, topic, now() AS asked_at FROM topics
+'''
 
 [[obvious.day]]
 files = { "data/tickets.csv" = "id\n1\n2\n3\n" }

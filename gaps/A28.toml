@@ -1,41 +1,18 @@
-# A payment provider numbers its payouts with 20 digits, and writes amounts as JSON numbers.
+# A payment provider numbers its payouts with 20 digits, and writes amounts as JSON numbers. Without declared types both are DOUBLE,
+# and pqflow warns only of the first.
 
 [obvious]
 config = '''
 output_dir = "out"
 
 [sources]
-payouts = "data/payouts.json"
+payouts = { path = "data/payouts.json", columns = { id = "decimal(38, 0)", amount = "decimal(10, 2)" } }
 '''
 model = "SELECT max(id) AS id, sum(amount) = 0.3 AS right_sum FROM payouts"
 right = [["12345678901234567891", "true"]]
-wrong = [["1.2345678901234567e+19", "false"]]
 
 [[obvious.day]]
 [obvious.day.files]
-"data/payouts.json" = '''
-{"id": 12345678901234567891, "amount": 0.1}
-{"id": 12345678901234567891, "amount": 0.2}
-'''
-
-# Read each line as text, with a delimiter that isn't in it, and take the numbers out.
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-payouts = { path = "data/payouts.json", format = "csv", has_header = false, delimiter = "~", columns = { column_1 = "text" } }
-'''
-model = '''
-SELECT
-  max(regexp_match(column_1, '"id": *([0-9]+)')[1]) AS id,
-  sum(CAST(regexp_match(column_1, '"amount": *([0-9.]+)')[1] AS DECIMAL(20, 2))) = 0.3 AS right_sum
-FROM payouts
-'''
-right = [["12345678901234567891", "true"]]
-
-[[detour.day]]
-[detour.day.files]
 "data/payouts.json" = '''
 {"id": 12345678901234567891, "amount": 0.1}
 {"id": 12345678901234567891, "amount": 0.2}

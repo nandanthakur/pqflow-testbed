@@ -1,5 +1,5 @@
-# Support renames `minutes` to `duration`. The columns of the source are declared, and `pqflow test` would find it, but
-# `run --test` doesn't check sources: it builds the report with a NULL for ticket 2.
+# Support renames `minutes` to `duration`. The columns of the source are declared, so `run --test` stops before it builds
+# the report with a NULL for ticket 2.
 
 [obvious]
 config = '''
@@ -23,29 +23,4 @@ commands = [["run", "--test"]]
 [[obvious.day]]
 commands = [["run", "--test"]]
 [obvious.day.files]
-"data/tickets/2.json" = '{"id": 2, "duration": 7}'
-
-# A check of the first model that reads it. It finds the missing values, not the new name.
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-tickets = { path = "data/tickets", format = "json" }
-
-[tests.stg_tickets]
-minutes = ["not_null"]
-'''
-model = "SELECT id, minutes FROM stg_tickets"
-must_fail = "1 of 1 tests failed"
-
-[[detour.day]]
-commands = [["run", "--test"]]
-[detour.day.files]
-"models/stg_tickets.sql" = "SELECT id, minutes FROM tickets"
-"data/tickets/1.json" = '{"id": 1, "minutes": 5}'
-
-[[detour.day]]
-commands = [["run", "--test"]]
-[detour.day.files]
 "data/tickets/2.json" = '{"id": 2, "duration": 7}'

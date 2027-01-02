@@ -14,38 +14,10 @@ model = '''
 SELECT id, changed FROM orders
 '''
 right = [["1", "2026-03-01 10:00:00"], ["2", "2026-03-02 10:00:00"]]
-error = "unknown setting 'full_refresh'"
 
 [[obvious.day]]
 files = { "data/orders.csv" = "id,changed\n1,2026-03-01T10:00:00\n" }
 
 [[obvious.day]]
-commands = [["run"], ["run", "--full-refresh"]]
-files = { "data/orders.csv" = "id,changed\n2,2026-03-02T10:00:00\n" }
-
-# A model with history is never emptied. It has two more columns, `valid_from` and `valid_to`, and needs a key.
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-orders = "data/orders.csv"
-'''
-model = '''
--- pqflow: materialized=incremental
--- pqflow: updated_at=changed
--- pqflow: unique_key=id
--- pqflow: keep_history=true
-SELECT id, changed FROM orders
-'''
-right = [
-  ["1", "2026-03-01 10:00:00", "2026-03-01 10:00:00", "NULL"],
-  ["2", "2026-03-02 10:00:00", "2026-03-02 10:00:00", "NULL"],
-]
-
-[[detour.day]]
-files = { "data/orders.csv" = "id,changed\n1,2026-03-01T10:00:00\n" }
-
-[[detour.day]]
 commands = [["run"], ["run", "--full-refresh"]]
 files = { "data/orders.csv" = "id,changed\n2,2026-03-02T10:00:00\n" }

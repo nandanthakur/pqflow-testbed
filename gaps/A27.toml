@@ -1,16 +1,15 @@
 # The database accepts the connection and then says nothing, as behind a broken proxy. The run should give up and say so, and not
-# keep the next one waiting for hours.
+# keep the next one waiting for hours. Without `timeout` it gives up after 30 seconds.
 
 [obvious]
 config = '''
 output_dir = "out"
 
 [sources]
-orders = { type = "postgres", connection = "postgres://etl@{host}/shop", table = "orders" }
+orders = { type = "postgres", connection = "postgres://etl@{host}/shop", table = "orders", timeout = "3s" }
 '''
 model = "SELECT id FROM orders"
 must_fail = "timed out"
-error = "still running after 10 seconds"
 
 [[obvious.web]]
 never = true

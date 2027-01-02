@@ -1,26 +1,14 @@
 # What pqflow can and can't do for Halden Outdoor
 
-Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:v0.4.2`. Don't edit it.
+Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:v0.5.0`. Don't edit it.
 
-128 of 128 requirements are measured: 13 wrong, 15 gap, 32 workaround, 3 costly, 65 native.
+128 of 128 requirements are measured: 1 wrong, 12 gap, 25 workaround, 0 costly, 90 native.
 
 ## Wrong, without an error
 
 | ID | Requirement | What happens | Detour | Issue |
 |---|---|---|---|---|
-| A23 | A Delta table, without the rows that were replaced or deleted | [['1', '5'], ['1', '8'], ['2', '3']] instead of [['1', '8']] | [yes](gaps/A23.toml) | nandanthakur/pqflow#367 |
-| A25 | A source that renames or drops a field stops the run | no error | [yes](gaps/A25.toml) | nandanthakur/pqflow#368 |
-| A28 | Long numbers and amounts in JSON, to the last digit | [['1.2345678901234567e+19', 'false']] instead of [['12345678901234567891', 'true']] | [yes](gaps/A28.toml) | nandanthakur/pqflow#369 |
-| A30 | A decimal that first appears after row 1,000 of a JSON file | [['1001', '2'], ['1002', '-2']] instead of [['1001', '2.75'], ['1002', '-2.75']] | [yes](gaps/A30.toml) | nandanthakur/pqflow#386 |
-| A31 | A field that first appears after row 1,000 of a JSON file | [['1001']] instead of [['1001', 'SPRING']] | [yes](gaps/A31.toml) | nandanthakur/pqflow#386 |
 | D11 | A row with the same time as the newest one | [['1', '2026-03-01 10:00:00'], ['3', '2026-03-02 10:00:00']] instead of [['1', '2026-03-01 10:00:00'], ['2', '2026-03-01 10:00:00'], ['3', '2026-03-02 10:00:00']] | [yes](gaps/D11.toml) | nandanthakur/pqflow#366 |
-| D12 | Rows without a time of change are noticed | [['a row left out, no warning']] instead of [['noticed']] | [yes](gaps/D12.toml) | nandanthakur/pqflow#365 |
-| D16 | Half a delivery doesn't delete the other half | [['3']] instead of [['1000']] | [yes](gaps/D16.toml) | nandanthakur/pqflow#364 |
-| D19 | An empty delivery doesn't delete the last days | [['5', '2026-01-01']] instead of [['10', '2026-03-01'], ['20', '2026-03-02'], ['5', '2026-01-01']] | [yes](gaps/D19.toml) | nandanthakur/pqflow#364 |
-| D20 | An erased person is not in the bytes of a published file either | [['True']] instead of [['False']] | - | nandanthakur/pqflow#387 |
-| F07 | A misspelled part of `pqflow.toml` is an error | no error | - | nandanthakur/pqflow#327 |
-| G16 | A web API that refuses some of the rows | no error | - | nandanthakur/pqflow#370 |
-| H06 | A renamed model keeps its history | [['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL']] instead of [['1', 'Berlin', '2026-01-01 00:00:00', '2026-01-01 00:00:00', '2026-03-01 00:00:00'], ['1', 'Hamburg', '2026-03-01 00:00:00', '2026-03-01 00:00:00', 'NULL']] | [yes](gaps/H06.toml) | nandanthakur/pqflow#371 |
 
 ## Gaps
 
@@ -30,7 +18,6 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:v0.4.2`. Don't edit i
 | A13 | XML | format "xml" is not supported | - | - |
 | A18 | Files from SFTP | unsupported location 'sftp:// | - | - |
 | A24 | An Iceberg table as a source | type "iceberg" is not supported | - | nandanthakur/pqflow#243 |
-| A27 | A source that accepts a connection and never answers | still running after 10 seconds | - | nandanthakur/pqflow#373 |
 | B11 | Pseudonyms with a secret key | Invalid function 'hmac' | - | - |
 | B12 | Mark and mask personal data | unknown field `personal` | - | - |
 | B13 | One rule used by many models | only supports a single SQL statement | - | - |
@@ -39,8 +26,6 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:v0.4.2`. Don't edit i
 | G07 | Two schedules at the same time | `./testbed run` checks it with rep_revenue_per_day | - | - |
 | G10 | Descriptions and owners of tables | unknown field `description` | - | - |
 | G11 | Something before or after a run, such as a grant | unknown field `after` | - | - |
-| H03 | See what a run would build, and why | unexpected argument '--dry-run' | - | nandanthakur/pqflow#376 |
-| H07 | A removed model leaves nothing behind | unrecognized subcommand 'clean' | - | nandanthakur/pqflow#374 |
 
 ## Only with a detour
 
@@ -50,21 +35,18 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:v0.4.2`. Don't edit i
 | A11 | Lines before the header, totals at the end, rows of uneven length | unequal lengths | [yes](gaps/A11.toml) | - |
 | A12 | Fixed-width files with several record types | format "fixed" is not supported | [yes](gaps/A12.toml) | - |
 | A19 | A change log with several, unordered changes per key | sets late, but its updated_at is bigint | [yes](gaps/A19.toml) | nandanthakur/pqflow#329 |
+| A23 | A Delta table, without the rows that were replaced or deleted | is a Delta table | [yes](gaps/A23.toml) | nandanthakur/pqflow#367 |
 | B03 | Compare names without accents (`Müller`, `Muller`) | Invalid function 'unaccent' | [yes](gaps/B03.toml) | - |
 | B04 | Similar names | Invalid function 'jaro_winkler_similarity' | [yes](gaps/B04.toml) | - |
-| B07 | Small lookup tables kept with the project | table 'datafusion.public.statuses' not found | [yes](gaps/B07.toml) | - |
+| B07 | Small lookup tables kept with the project | unknown key 'seeds' | [yes](gaps/B07.toml) | - |
 | C02 | History when it has none, by comparing values | is incremental but sets no updated_at column | [yes](gaps/C02.toml) | - |
 | C03 | Some columns with history, others without | keep_history must be true or false | [yes](gaps/C03.toml) | - |
 | D10 | Run again for some past days only | unexpected argument '--from' | [yes](gaps/D10.toml) | - |
-| D13 | A model that `--full-refresh` must not empty | unknown setting 'full_refresh' | [yes](gaps/D13.toml) | nandanthakur/pqflow#372 |
-| D14 | A column that grows, from whole numbers to decimals | changed type from Int64 to Float64 | [yes](gaps/D14.toml) | nandanthakur/pqflow#375 |
-| D18 | A row without an end is valid until 9999-12-31 | 9999-12-31 | [yes](gaps/D18.toml) | nandanthakur/pqflow#388 |
 | E07 | Months in columns to rows, and back | Unsupported ast node Pivot | [yes](gaps/E07.toml) | - |
 | E08 | A purchase path in order (view, cart, pay) | Unsupported ast node MatchRecognize | [yes](gaps/E08.toml) | - |
 | E09 | The latest three orders of each customer | OuterReferenceColumn | [yes](gaps/E09.toml) | - |
 | E11 | The nearest shop | Invalid function 'st_distance' | [yes](gaps/E11.toml) | - |
 | E17 | Amounts of two models below each other, each in a column of its own | Schema contains qualified field name earned.euros and unqualified field name euros which would be ambiguous | [yes](gaps/E17.toml) | nandanthakur/pqflow#335 |
-| E20 | A metric from two tables, such as orders per visit | expected one of `table`, `expression`, `dimensions` | [yes](gaps/E20.toml) | nandanthakur/pqflow#382 |
 | F03 | Fail only when more than 1% is bad | error_if | [yes](gaps/F03.toml) | - |
 | F04 | Far fewer rows than on other days | unknown variant `rows_per_value` | [yes](gaps/F04.toml) | - |
 | F06 | The run and the load time in each row | uses variable $run_id, which has no default | [yes](gaps/F06.toml) | - |
@@ -74,18 +56,6 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:v0.4.2`. Don't edit i
 | G09 | Alerts and a history of runs | unexpected argument '--notify' | [yes](gaps/G09.toml) | - |
 | G13 | Joins larger than memory | exceeded the memory_limit | [yes](gaps/G13.toml) | - |
 | G15 | Only the changed rows of a computed report | is incremental but sets no updated_at column | [yes](gaps/G15.toml) | - |
-| G17 | Tell a catalogue which run made which table (OpenLineage) | unexpected argument '--openlineage' | [yes](gaps/G17.toml) | nandanthakur/pqflow#383 |
-| H01 | Try a change without building everything | unexpected argument '--defer' | [yes](gaps/H01.toml) | nandanthakur/pqflow#378 |
-| H02 | See which rows a change alters, before it is live | unrecognized subcommand 'diff' | [yes](gaps/H02.toml) | nandanthakur/pqflow#379 |
-| H08 | Develop with a few days of data | unexpected argument '--sample' | [yes](gaps/H08.toml) | nandanthakur/pqflow#380 |
-
-## Right, but with more work than needed
-
-| ID | Requirement | What happens | Detour | Issue |
-|---|---|---|---|---|
-| A29 | One request per new row, such as asking a language model for the topic of a ticket | needlessly asked for /topics 2 times | - | nandanthakur/pqflow#381 |
-| H04 | A new comment builds nothing | needlessly built lines, built report | - | nandanthakur/pqflow#377 |
-| H05 | A new column builds only the models that use it | needlessly built report | - | nandanthakur/pqflow#377 |
 
 ## Works
 
@@ -106,7 +76,13 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:v0.4.2`. Don't edit i
 | A20 | Files in folders below the folder of a source | the right rows | - | nandanthakur/pqflow#330 |
 | A21 | Download only the new files of a folder in object storage | `./testbed run` checks it with stg_clicks | - | nandanthakur/pqflow#331 |
 | A22 | Files that a source doesn't read, such as `.DS_Store`, change nothing | an error, as it should be | - | nandanthakur/pqflow#332 |
+| A25 | A source that renames or drops a field stops the run | an error, as it should be | - | nandanthakur/pqflow#368 |
 | A26 | The change log of a database, as Debezium writes it | the right rows | - | - |
+| A27 | A source that accepts a connection and never answers | an error, as it should be | - | nandanthakur/pqflow#373 |
+| A28 | Long numbers and amounts in JSON, to the last digit | the right rows | - | nandanthakur/pqflow#369 |
+| A29 | One request per new row, such as asking a language model for the topic of a ticket | the right rows | - | nandanthakur/pqflow#381 |
+| A30 | A decimal that first appears after row 1,000 of a JSON file | the right rows | - | nandanthakur/pqflow#386 |
+| A31 | A field that first appears after row 1,000 of a JSON file | the right rows | - | nandanthakur/pqflow#386 |
 | B01 | Keep the newest of several copies | the right rows | - | - |
 | B02 | Normalise phone numbers and email addresses | the right rows | - | - |
 | B05 | Groups of matches (A = B, B = C) | the right rows | - | - |
@@ -130,8 +106,15 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:v0.4.2`. Don't edit i
 | D07 | A closed month that never changes, corrections in the next | the right rows | - | - |
 | D08 | Erase a person everywhere, also in history, snapshots and published copies | the right rows | - | nandanthakur/pqflow#336 |
 | D09 | Reports that depend on today's date | the right rows | - | nandanthakur/pqflow#328 |
+| D12 | Rows without a time of change are noticed | the right rows | - | nandanthakur/pqflow#365 |
+| D13 | A model that `--full-refresh` must not empty | the right rows | - | nandanthakur/pqflow#372 |
+| D14 | A column that grows, from whole numbers to decimals | the right rows | - | nandanthakur/pqflow#375 |
 | D15 | A report as it was known on an earlier day | the right rows | - | - |
+| D16 | Half a delivery doesn't delete the other half | the right rows | - | nandanthakur/pqflow#364 |
 | D17 | A backfill that fails on one of its days, and is run again, has no hole | the right rows | - | - |
+| D18 | A row without an end is valid until 9999-12-31 | the right rows | - | nandanthakur/pqflow#388 |
+| D19 | An empty delivery doesn't delete the last days | the right rows | - | nandanthakur/pqflow#364 |
+| D20 | An erased person is not in the bytes of a published file either | the right rows | - | nandanthakur/pqflow#387 |
 | E01 | Sessions from clicks | the right rows | - | - |
 | E02 | Credit shared over several campaigns | the right rows | - | - |
 | E03 | Membership revenue bridge | the right rows | - | - |
@@ -145,14 +128,26 @@ Made by `./testbed gaps` with `ghcr.io/nandanthakur/pqflow:v0.4.2`. Don't edit i
 | E16 | Tax on an amount, exact to the cent | the right rows | - | nandanthakur/pqflow#334 |
 | E18 | Working hours between two times | the right rows | - | - |
 | E19 | Items by their share of the revenue (ABC) | the right rows | - | - |
+| E20 | A metric from two tables, such as orders per visit | the right rows | - | nandanthakur/pqflow#382 |
 | F01 | Checks of columns, relations and types | an error, as it should be | - | - |
 | F02 | Systems have to agree, within a tolerance | an error, as it should be | - | - |
 | F05 | Bad data never replaces the output | the right rows | - | nandanthakur/pqflow#337 |
+| F07 | A misspelled part of `pqflow.toml` is an error | an error, as it should be | - | nandanthakur/pqflow#327 |
 | G01 | Only changed and deleted rows to a database and an API | the right rows | - | - |
 | G03 | Several tables that change together | the right rows | - | - |
 | G06 | Go on after a crash | `./testbed run` checks it with stg_clicks, crm_segments | - | - |
 | G08 | Billing is down, and other reports still arrive | the right rows | - | - |
 | G12 | Undo a run in object storage | `./testbed run` checks it with stg_plans | - | - |
 | G14 | Publish to a web API that wants OAuth | the right rows | - | - |
+| G16 | A web API that refuses some of the rows | an error, as it should be | - | nandanthakur/pqflow#370 |
+| G17 | Tell a catalogue which run made which table (OpenLineage) | the right rows | - | nandanthakur/pqflow#383 |
 | G18 | A full disk leaves the old output | the right rows | - | - |
+| H01 | Try a change without building everything | the right rows | - | nandanthakur/pqflow#378 |
+| H02 | See which rows a change alters, before it is live | the right rows | - | nandanthakur/pqflow#379 |
+| H03 | See what a run would build, and why | the right rows | - | nandanthakur/pqflow#376 |
+| H04 | A new comment builds nothing | the right rows | - | nandanthakur/pqflow#377 |
+| H05 | A new column builds only the models that use it | the right rows | - | nandanthakur/pqflow#377 |
+| H06 | A renamed model keeps its history | the right rows | - | nandanthakur/pqflow#371 |
+| H07 | A removed model leaves nothing behind | the right rows | - | nandanthakur/pqflow#374 |
+| H08 | Develop with a few days of data | the right rows | - | nandanthakur/pqflow#380 |
 | H09 | Outputs of the last three releases go on with a new pqflow | the right rows | - | - |

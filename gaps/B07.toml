@@ -10,7 +10,7 @@ output_dir = "out"
 statuses = "seeds/statuses.csv"
 '''
 model = "SELECT meaning FROM statuses"
-error = "table 'datafusion.public.statuses' not found"
+error = "unknown key 'seeds'"
 right = [
   ["paid"],
 ]

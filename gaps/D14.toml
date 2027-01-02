@@ -10,46 +10,13 @@ orders = "data/orders.csv"
 model = '''
 -- pqflow: materialized=incremental
 -- pqflow: updated_at=changed
--- pqflow: on_schema_change=append_new_columns
+-- pqflow: on_schema_change=widen
 SELECT id, changed, amount FROM orders
 '''
 right = [["1", "2026-03-01 10:00:00", "5.0"], ["2", "2026-03-02 10:00:00", "5.5"]]
-error = "changed type from Int64 to Float64"
 
 [[obvious.day]]
 files = { "data/orders.csv" = "id,changed,amount\n1,2026-03-01T10:00:00,5\n" }
 
 [[obvious.day]]
-files = { "data/orders.csv" = "id,changed,amount\n2,2026-03-02T10:00:00,5.5\n" }
-
-# Put the old output aside, and read it as a source with the new type. The folder has to stay.
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-orders = "data/orders.csv"
-old_orders = "before/report"
-'''
-model = '''
--- pqflow: materialized=incremental
--- pqflow: updated_at=changed
-SELECT id, changed, CAST(amount AS DOUBLE) AS amount FROM old_orders
-UNION ALL
-SELECT id, changed, CAST(amount AS DOUBLE) AS amount FROM orders
-'''
-right = [["1", "2026-03-01 10:00:00", "5.0"], ["2", "2026-03-02 10:00:00", "5.5"]]
-
-[[detour.day]]
-move = { "models/report.sql" = "new.sql" }
-[detour.day.files]
-"models/report.sql" = '''
--- pqflow: materialized=incremental
--- pqflow: updated_at=changed
-SELECT id, changed, amount FROM orders
-'''
-"data/orders.csv" = "id,changed,amount\n1,2026-03-01T10:00:00,5\n"
-
-[[detour.day]]
-move = { "out/report" = "before/report", "new.sql" = "models/report.sql" }
 files = { "data/orders.csv" = "id,changed,amount\n2,2026-03-02T10:00:00,5.5\n" }

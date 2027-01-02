@@ -1,4 +1,5 @@
 # The catalogue broke off after 3 of its 1,000 products. The shop's table has to keep the others. An error is fine.
+# Without `max_deleted` there is no limit.
 
 [obvious]
 config = '''
@@ -15,12 +16,12 @@ model = '''
 -- pqflow: updated_at=changed
 -- pqflow: unique_key=id
 -- pqflow: delete_missing=true
+-- pqflow: max_deleted=20%
 SELECT id, changed FROM products
 '''
 database = "exports/shop.db"
 query = "SELECT count(*) FROM products"
 right = [["1000"]]
-wrong = [["3"]]
 
 [[obvious.day]]
 [obvious.day.files]
@@ -30,40 +31,4 @@ wrong = [["3"]]
 [[obvious.day]]
 may_fail = true
 [obvious.day.files]
-"data/products.csv" = { text = "id,changed\n", line = "{n},2026-03-01T10:00:00", times = 3 }
-
-# A test for the least number of rows, before the output is replaced and published.
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-products = "data/products.csv"
-
-[models.report]
-publish = { type = "sqlite", connection = "exports/shop.db", table = "products" }
-'''
-model = '''
--- pqflow: materialized=incremental
--- pqflow: updated_at=changed
--- pqflow: unique_key=id
--- pqflow: delete_missing=true
--- pqflow: replace=after_tests
-SELECT id, changed FROM products
-'''
-database = "exports/shop.db"
-query = "SELECT count(*) FROM products"
-right = [["1000"]]
-
-[[detour.day]]
-commands = [["run", "--test"]]
-[detour.day.files]
-"exports/readme.txt" = "pqflow creates the database here, but not the folder.\n"
-"data_tests/enough.sql" = "SELECT n FROM (SELECT count(*) AS n FROM report) t WHERE n < 500"
-"data/products.csv" = { text = "id,changed\n", line = "{n},2026-03-01T10:00:00", times = 1000 }
-
-[[detour.day]]
-commands = [["run", "--test"]]
-may_fail = true
-[detour.day.files]
 "data/products.csv" = { text = "id,changed\n", line = "{n},2026-03-01T10:00:00", times = 3 }

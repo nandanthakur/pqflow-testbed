@@ -9,30 +9,9 @@ clicks = "data/clicks.csv"
 '''
 model = "SELECT day, count(*) AS clicks FROM stg_clicks GROUP BY day"
 right = [["2026-03-01", "1"], ["2026-03-02", "1"]]
-error = "unexpected argument '--sample'"
 
 [[obvious.day]]
 commands = [["run", "--sample", "3 days"]]
 [obvious.day.files]
 "models/stg_clicks.sql" = "SELECT id, day FROM clicks"
-"data/clicks.csv" = "id,day\n1,2026-01-01\n2,2026-03-01\n3,2026-03-02\n"
-
-# A variable, which every staging model has to use.
-[detour]
-config = '''
-output_dir = "out"
-
-[sources]
-clicks = "data/clicks.csv"
-
-[vars]
-since = "1900-01-01"
-'''
-model = "SELECT day, count(*) AS clicks FROM stg_clicks GROUP BY day"
-right = [["2026-03-01", "1"], ["2026-03-02", "1"]]
-
-[[detour.day]]
-commands = [["run", "--vars", "since=2026-02-28"]]
-[detour.day.files]
-"models/stg_clicks.sql" = "SELECT id, day FROM clicks WHERE day >= CAST($since AS DATE)"
 "data/clicks.csv" = "id,day\n1,2026-01-01\n2,2026-03-01\n3,2026-03-02\n"

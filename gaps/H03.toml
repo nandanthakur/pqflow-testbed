@@ -9,7 +9,6 @@ orders = "data/orders.csv"
 '''
 model = "SELECT count(*) AS orders FROM orders"
 right = [["2"]]
-error = "unexpected argument '--dry-run'"
 
 [[obvious.day]]
 [obvious.day.files]

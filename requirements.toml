@@ -98,7 +98,7 @@ issue = "nandanthakur/pqflow#332"
 
 [A23]
 title = "A Delta table, without the rows that were replaced or deleted"
-expect = "wrong"
+expect = "workaround"
 issue = "nandanthakur/pqflow#367"
 
 [A24]
@@ -108,7 +108,7 @@ issue = "nandanthakur/pqflow#243"
 
 [A25]
 title = "A source that renames or drops a field stops the run"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#368"
 
 [A26]
@@ -117,27 +117,27 @@ expect = "native"
 
 [A27]
 title = "A source that accepts a connection and never answers"
-expect = "gap"
+expect = "native"
 issue = "nandanthakur/pqflow#373"
 
 [A28]
 title = "Long numbers and amounts in JSON, to the last digit"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#369"
 
 [A29]
 title = "One request per new row, such as asking a language model for the topic of a ticket"
-expect = "costly"
+expect = "native"
 issue = "nandanthakur/pqflow#381"
 
 [A30]
 title = "A decimal that first appears after row 1,000 of a JSON file"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#386"
 
 [A31]
 title = "A field that first appears after row 1,000 of a JSON file"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#386"
 
 [B01]
@@ -284,17 +284,17 @@ issue = "nandanthakur/pqflow#366"
 
 [D12]
 title = "Rows without a time of change are noticed"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#365"
 
 [D13]
 title = "A model that `--full-refresh` must not empty"
-expect = "workaround"
+expect = "native"
 issue = "nandanthakur/pqflow#372"
 
 [D14]
 title = "A column that grows, from whole numbers to decimals"
-expect = "workaround"
+expect = "native"
 issue = "nandanthakur/pqflow#375"
 
 [D15]
@@ -303,7 +303,7 @@ expect = "native"
 
 [D16]
 title = "Half a delivery doesn't delete the other half"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#364"
 
 [D17]
@@ -312,17 +312,17 @@ expect = "native"
 
 [D18]
 title = "A row without an end is valid until 9999-12-31"
-expect = "workaround"
+expect = "native"
 issue = "nandanthakur/pqflow#388"
 
 [D19]
 title = "An empty delivery doesn't delete the last days"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#364"
 
 [D20]
 title = "An erased person is not in the bytes of a published file either"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#387"
 
 [E01]
@@ -405,7 +405,7 @@ expect = "native"
 
 [E20]
 title = "A metric from two tables, such as orders per visit"
-expect = "workaround"
+expect = "native"
 issue = "nandanthakur/pqflow#382"
 
 [F01]
@@ -435,7 +435,7 @@ expect = "workaround"
 
 [F07]
 title = "A misspelled part of `pqflow.toml` is an error"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#327"
 
 [G01]
@@ -503,12 +503,12 @@ expect = "workaround"
 
 [G16]
 title = "A web API that refuses some of the rows"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#370"
 
 [G17]
 title = "Tell a catalogue which run made which table (OpenLineage)"
-expect = "workaround"
+expect = "native"
 issue = "nandanthakur/pqflow#383"
 
 [G18]
@@ -517,42 +517,42 @@ expect = "native"
 
 [H01]
 title = "Try a change without building everything"
-expect = "workaround"
+expect = "native"
 issue = "nandanthakur/pqflow#378"
 
 [H02]
 title = "See which rows a change alters, before it is live"
-expect = "workaround"
+expect = "native"
 issue = "nandanthakur/pqflow#379"
 
 [H03]
 title = "See what a run would build, and why"
-expect = "gap"
+expect = "native"
 issue = "nandanthakur/pqflow#376"
 
 [H04]
 title = "A new comment builds nothing"
-expect = "costly"
+expect = "native"
 issue = "nandanthakur/pqflow#377"
 
 [H05]
 title = "A new column builds only the models that use it"
-expect = "costly"
+expect = "native"
 issue = "nandanthakur/pqflow#377"
 
 [H06]
 title = "A renamed model keeps its history"
-expect = "wrong"
+expect = "native"
 issue = "nandanthakur/pqflow#371"
 
 [H07]
 title = "A removed model leaves nothing behind"
-expect = "gap"
+expect = "native"
 issue = "nandanthakur/pqflow#374"
 
 [H08]
 title = "Develop with a few days of data"
-expect = "workaround"
+expect = "native"
 issue = "nandanthakur/pqflow#380"
 
 [H09]
